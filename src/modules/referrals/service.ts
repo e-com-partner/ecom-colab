@@ -119,33 +119,32 @@ export async function getOrCreateReferralCode(
   return { code: link.code, url };
 }
 
-/**
- * Resolves the public base URL for referral links in a production-safe manner.
- * Prioritizes NEXT_PUBLIC_APP_URL, then Vercel production variables,
- * falling back to the canonical production domain https://ecom-colab.vercel.app.
- */
+const CANONICAL_REFERRAL_ORIGIN = "https://e-com-partner.vercel.app";
+const RETIRED_REFERRAL_HOST = "ecom-colab.vercel.app";
+
+function normalizePublicReferralOrigin(value: string | undefined): string | undefined {
+  if (!value?.trim()) return undefined;
+  try {
+    const url = new URL(value.trim());
+    const hostname = url.hostname.toLowerCase().replace(/\.$/, "");
+    if (
+      url.protocol !== "https:" || url.username || url.password || url.port ||
+      hostname === RETIRED_REFERRAL_HOST || hostname === "localhost" ||
+      !hostname.includes(".") || /^\d+(?:\.\d+){3}$/.test(hostname) ||
+      url.search || url.hash || !/^\/*$/.test(url.pathname)
+    ) return undefined;
+    return `https://${hostname}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Use a public origin, never a private branch deployment or Auth.js URL. */
 export function getReferralBaseUrl(): string {
-  const publicAppUrl = process.env.NEXT_PUBLIC_APP_URL?.trim();
-  if (publicAppUrl) {
-    return publicAppUrl.replace(/\/+$/, "");
-  }
-
-  const vercelProdUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
-  if (vercelProdUrl) {
-    return `https://${vercelProdUrl.replace(/\/+$/, "")}`;
-  }
-
-  const vercelUrl = process.env.VERCEL_URL?.trim();
-  if (vercelUrl) {
-    return `https://${vercelUrl.replace(/\/+$/, "")}`;
-  }
-
-  const nextAuthUrl = (process.env.NEXTAUTH_URL || process.env.AUTH_URL)?.trim();
-  if (nextAuthUrl && !nextAuthUrl.includes("localhost") && !nextAuthUrl.includes("127.0.0.1")) {
-    return nextAuthUrl.replace(/\/+$/, "");
-  }
-
-  return "https://ecom-colab.vercel.app";
+  const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
+  return normalizePublicReferralOrigin(process.env.NEXT_PUBLIC_APP_URL)
+    ?? normalizePublicReferralOrigin(productionHost ? `https://${productionHost}` : undefined)
+    ?? CANONICAL_REFERRAL_ORIGIN;
 }
 
 /**

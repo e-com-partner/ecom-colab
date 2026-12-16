@@ -1,55 +1,63 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildReferralUrl, getReferralBaseUrl } from "@/modules/referrals/service";
 
+const canonical = "https://e-com-partner.vercel.app";
+const retired = "ecom-colab.vercel.app";
+
+beforeEach(() => {
+  for (const name of ["NEXT_PUBLIC_APP_URL", "VERCEL_PROJECT_PRODUCTION_URL", "VERCEL_URL", "NEXTAUTH_URL", "AUTH_URL"]) {
+    vi.stubEnv(name, undefined);
+  }
+});
+afterEach(() => vi.unstubAllEnvs());
+
 describe("Referral URL generation", () => {
-  const originalEnv = { ...process.env };
-
-  beforeEach(() => {
-    process.env = { ...originalEnv };
+  it("uses the new site by default", () => {
+    expect(buildReferralUrl("P001")).toBe(`${canonical}/register?ref=P001`);
   });
 
-  afterEach(() => {
-    process.env = { ...originalEnv };
+  it("trims and encodes distinct referral codes", () => {
+    expect(buildReferralUrl("  P999_PARTNER  ")).toBe(`${canonical}/register?ref=P999_PARTNER`);
+    expect(buildReferralUrl("P1+P2")).toBe(`${canonical}/register?ref=P1%2BP2`);
   });
 
-  it("generates production referral URL for code P001 by default", () => {
-    delete process.env.NEXT_PUBLIC_APP_URL;
-    delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
-    delete process.env.VERCEL_URL;
-    delete process.env.NEXTAUTH_URL;
-    delete process.env.AUTH_URL;
-
-    const url = buildReferralUrl("P001");
-    expect(url).toBe("https://ecom-colab.vercel.app/register?ref=P001");
+  it("uses a valid explicit public origin without trailing slashes", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "  https://partners.example.com///  ");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "e-com-partner.vercel.app");
+    expect(getReferralBaseUrl()).toBe("https://partners.example.com");
+    expect(buildReferralUrl("P001")).toBe("https://partners.example.com/register?ref=P001");
   });
 
-  it("dynamically supports any unique partner code", () => {
-    const url = buildReferralUrl("P999_PARTNER");
-    expect(url).toBe("https://ecom-colab.vercel.app/register?ref=P999_PARTNER");
+  it("falls back from a stale explicit base to the new Vercel production domain", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", `https://${retired}/`);
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "e-com-partner.vercel.app");
+    expect(buildReferralUrl("P001")).toBe(`${canonical}/register?ref=P001`);
   });
 
-  it("uses NEXT_PUBLIC_APP_URL when configured", () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://custom-domain.com";
-    expect(getReferralBaseUrl()).toBe("https://custom-domain.com");
-    expect(buildReferralUrl("P001")).toBe("https://custom-domain.com/register?ref=P001");
+  it("ignores obsolete aliases irrespective of case or a trailing DNS dot", () => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", `https://${retired.toUpperCase()}./`);
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", retired);
+    expect(getReferralBaseUrl()).toBe(canonical);
   });
 
-  it("safely strips trailing slashes to prevent duplicate slashes", () => {
-    process.env.NEXT_PUBLIC_APP_URL = "https://ecom-colab.vercel.app/";
-    const url = buildReferralUrl("P001");
-    expect(url).toBe("https://ecom-colab.vercel.app/register?ref=P001");
-    expect(url).not.toContain("//register");
+  it("uses Vercel's production hostname when explicitly available", () => {
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "partner-project.example.com");
+    expect(buildReferralUrl("P001")).toBe("https://partner-project.example.com/register?ref=P001");
   });
 
-  it("ignores localhost NEXTAUTH_URL in favor of production domain", () => {
-    delete process.env.NEXT_PUBLIC_APP_URL;
-    process.env.NEXTAUTH_URL = "http://localhost:3000";
-    const url = buildReferralUrl("P001");
-    expect(url).toBe("https://ecom-colab.vercel.app/register?ref=P001");
+  it("does not share an automatic preview domain or authentication origin", () => {
+    vi.stubEnv("VERCEL_URL", "private-preview.vercel.app");
+    vi.stubEnv("NEXTAUTH_URL", `https://${retired}`);
+    vi.stubEnv("AUTH_URL", "https://auth.example.com");
+    expect(buildReferralUrl("P001")).toBe(`${canonical}/register?ref=P001`);
   });
 
-  it("handles whitespace in referral codes cleanly", () => {
-    const url = buildReferralUrl("  P123  ");
-    expect(url).toBe("https://ecom-colab.vercel.app/register?ref=P123");
+  it.each([
+    "localhost:3000", "https://localhost", "https://127.0.0.1", "http://partners.example.com",
+    "https://username:password@partners.example.com", "https://partners.example.com/login",
+    "https://partners.example.com/?token=x", "https://partners.example.com/#auth",
+  ])("ignores public-origin override %s when unusable", (origin) => {
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", origin);
+    expect(getReferralBaseUrl()).toBe(canonical);
   });
 });
