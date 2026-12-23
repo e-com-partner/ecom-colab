@@ -486,8 +486,8 @@ export function AppShell({
         <main
           id="main-content"
           className={cn(
-            "mx-auto w-full flex-1 p-4 lg:p-6",
-            scope === "admin" ? "max-w-7xl" : "max-w-6xl pb-24 lg:pb-6",
+            "mx-auto w-full flex-1 p-4 pb-36 lg:p-6",
+            scope === "admin" ? "max-w-7xl" : "max-w-6xl",
           )}
         >
           <PageTransition>{children}</PageTransition>
