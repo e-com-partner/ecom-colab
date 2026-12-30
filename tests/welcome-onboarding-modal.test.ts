@@ -1,4 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
+import { fr, ar, en } from "@/lib/i18n/dictionaries";
 import { welcomeSettingsSchema } from "@/modules/announcements/schemas";
 import {
   getPendingPartnerPopup,
@@ -220,6 +221,44 @@ describe("Ecom Partner — First Login Welcome Onboarding Modal", () => {
           }),
         }),
       );
+    });
+  });
+
+  describe("Tunisian Darija Content & Forced RTL Modal Direction", () => {
+    it("uses identical Tunisian Darija welcomeModal strings across fr, ar, and en dictionaries", () => {
+      const expected = {
+        headline: "مرحبا بيك في E-com Partner 🤝",
+        subtitle: "حسابك تقبّل! يعطيك الصحة على الثقة، وبداية موفقة إن شاء الله.",
+        banner: "تبدا تجارتك من غير ما تشري ستوك ولا تخزّن حتى حاجة",
+        benefitsHeader: "مع E-com Partner:",
+        benefit1Title: "تختار المنتجات من الكتالوج",
+        benefit1Desc: "و كل منتج معاه Marketing Kit جاهز.",
+        benefit2Title: "تسجّل طلبات حرفائك",
+        benefit2Desc: "و الخلاص عند الاستلام.",
+        benefit3Title: "نحنا نتكفلو بالتوصيل",
+        benefit3Desc: "تجهيز الطلبات و التنسيق مع شركات التوصيل.",
+        benefit4Title: "ما نخليوكش وحدك",
+        benefit4Desc: "coaching و Formations مجانية و خبير media buying يرافقك.",
+        missionLabel: "وشنوة ربحك؟",
+        missionText:
+          "ربحك يتحسب حسب سعر كل منتج. وكل شريك عندو مستوى، وكل مستوى له نسبة عمولة قد تصل إلى 90٪ من هامش الربح.",
+        ctaButton: "شوف الكتالوج 🚀",
+      };
+
+      expect(fr.welcomeModal).toEqual(expected);
+      expect(ar.welcomeModal).toEqual(expected);
+      expect(en.welcomeModal).toEqual(expected);
+    });
+
+    it("renders WelcomeOnboardingModal with unconditional dir='rtl' regardless of interface language", async () => {
+      const fs = await import("node:fs");
+      const path = await import("node:path");
+      const modalSrc = fs.readFileSync(
+        path.resolve(process.cwd(), "src/components/announcements/welcome-onboarding-modal.tsx"),
+        "utf-8",
+      );
+      expect(modalSrc).toContain('dir="rtl"');
+      expect(modalSrc).not.toContain('dir={isRtl ? "rtl" : "ltr"}');
     });
   });
 });

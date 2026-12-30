@@ -92,7 +92,7 @@ export function WelcomeOnboardingModal({
   isClosing = false,
   isPreview = false,
 }: WelcomeOnboardingModalProps) {
-  const { t, isRtl } = useI18n();
+  const { t } = useI18n();
   const isClient = React.useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -107,28 +107,35 @@ export function WelcomeOnboardingModal({
   const defaultButtonText = t("welcomeModal.ctaButton");
   const defaultBannerText = t("welcomeModal.banner");
 
-  const resolvedTitle =
-    title && title.trim().length > 0 && title.trim() !== "Bienvenue chez Ecom Partner ! 🎉"
-      ? title.trim()
-      : defaultTitle;
+  const trimmedTitle = title?.trim() ?? "";
+  const isDefaultTitle =
+    trimmedTitle.length === 0 ||
+    trimmedTitle === "Bienvenue chez Ecom Partner ! 🎉" ||
+    /^Bienvenue chez Ecom Partner, .+ ! 🎉$/.test(trimmedTitle);
 
+  const resolvedTitle = isDefaultTitle ? defaultTitle : trimmedTitle;
+
+  const trimmedSubtitle = subtitle?.trim() ?? "";
   const resolvedSubtitle =
-    subtitle &&
-    subtitle.trim().length > 0 &&
-    subtitle.trim() !== "Votre compte partenaire a été validé avec succès. Félicitations !"
-      ? subtitle.trim()
+    trimmedSubtitle.length > 0 &&
+    trimmedSubtitle !== "Votre compte partenaire a été validé avec succès. Félicitations !"
+      ? trimmedSubtitle
       : defaultSubtitle;
 
+  const trimmedButtonText = buttonText?.trim() ?? "";
   const resolvedButtonText =
-    buttonText && buttonText.trim().length > 0 && buttonText.trim() !== "On est ensemble ! 🚀"
-      ? buttonText.trim()
+    trimmedButtonText.length > 0 &&
+    trimmedButtonText !== "On est ensemble ! 🚀" &&
+    trimmedButtonText !== "Découvrir mon espace"
+      ? trimmedButtonText
       : defaultButtonText;
 
+  const trimmedBannerText = bannerText?.trim() ?? "";
   const resolvedBannerText =
-    bannerText &&
-    bannerText.trim().length > 0 &&
-    bannerText.trim() !== "🚀 Bien plus qu’une simple plateforme de dropshipping !"
-      ? bannerText.trim()
+    trimmedBannerText.length > 0 &&
+    trimmedBannerText !== "🚀 Bien plus qu’une simple plateforme de dropshipping !" &&
+    trimmedBannerText !== "🚀 Bien plus qu'une simple plateforme de dropshipping !"
+      ? trimmedBannerText
       : badgeText &&
         badgeText.trim().length > 0 &&
         badgeText !== "Compte partenaire activé" &&
@@ -152,7 +159,7 @@ export function WelcomeOnboardingModal({
       aria-modal="true"
       aria-labelledby="welcome-onboarding-title"
       aria-describedby="welcome-onboarding-desc"
-      dir={isRtl ? "rtl" : "ltr"}
+      dir="rtl"
     >
       {/* Dynamic Celebration Confetti on Open (plays once for 3.5s) */}
       {!isPreview && <CelebrationConfetti duration={3500} />}
@@ -175,10 +182,7 @@ export function WelcomeOnboardingModal({
         <button
           type="button"
           onClick={onClose}
-          className={cn(
-            "absolute top-4 sm:top-6 rounded-full p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500",
-            isRtl ? "left-4 sm:left-6" : "right-4 sm:right-6"
-          )}
+          className="absolute top-4 left-4 sm:top-6 sm:left-6 rounded-full p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           aria-label={t("common.close")}
         >
           <X className="h-5 w-5" />
@@ -251,7 +255,7 @@ export function WelcomeOnboardingModal({
 
         {/* ── Section Header ── */}
         <div className="mt-4 sm:mt-5">
-          <h3 className={cn("text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100", isRtl ? "text-right" : "text-left")}>
+          <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 text-right">
             {t("welcomeModal.benefitsHeader")}
           </h3>
 
