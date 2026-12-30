@@ -149,7 +149,7 @@ export function AuthMarketingShowcase({
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-white truncate">{content.feature1Title}</p>
-                  <p className="text-[11px] text-slate-400 line-clamp-1">{content.feature1Desc}</p>
+                  <p className="text-[11px] text-slate-400 line-clamp-2">{content.feature1Desc}</p>
                 </div>
               </div>
 
@@ -166,7 +166,7 @@ export function AuthMarketingShowcase({
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-white truncate">{content.feature2Title}</p>
-                  <p className="text-[11px] text-slate-400 line-clamp-1">{content.feature2Desc}</p>
+                  <p className="text-[11px] text-slate-400 line-clamp-2">{content.feature2Desc}</p>
                 </div>
               </div>
 
@@ -183,7 +183,7 @@ export function AuthMarketingShowcase({
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-white truncate">{content.feature3Title}</p>
-                  <p className="text-[11px] text-slate-400 line-clamp-1">{content.feature3Desc}</p>
+                  <p className="text-[11px] text-slate-400 line-clamp-2">{content.feature3Desc}</p>
                 </div>
               </div>
             </div>

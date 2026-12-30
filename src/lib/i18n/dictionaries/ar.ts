@@ -546,7 +546,7 @@ export const ar: TranslationDictionary = {
       greeting: "مرحباً {name}!",
       subtitle: "إليك ملخص نشاطك التجاري ونتائج مبيعاتك اليوم.",
       balance: "الرصيد المتاح للسحب",
-      pendingBalance: "أرباح قيد التوصيل",
+      pendingBalance: "قيد التوصيل",
       ordersDelivered: "الطلبات المسلّمة",
       deliveryRate: "نسبة التوصيل",
       myRecentOrders: "أحدث طلباتي",
