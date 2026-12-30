@@ -38,6 +38,12 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/reinitialiser-mot-de-passe",
+        headers: [
+          { key: "Referrer-Policy", value: "no-referrer" },
+        ],
+      },
     ];
   },
 };

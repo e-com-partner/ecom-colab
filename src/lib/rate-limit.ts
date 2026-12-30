@@ -46,6 +46,12 @@ export const RATE_LIMITS = {
   CHAT_MESSAGE: { limit: 20, windowSeconds: 60 },
   /** Per user: anti-spam brake on chat abuse reports. */
   CHAT_REPORT: { limit: 10, windowSeconds: 300 },
+  /** Per IP: forgot-password request limit (5/hour). */
+  PASSWORD_RESET_REQUEST_IP: { limit: 5, windowSeconds: 3600 },
+  /** Per e-mail: forgot-password request limit (3/hour). */
+  PASSWORD_RESET_REQUEST_EMAIL: { limit: 3, windowSeconds: 3600 },
+  /** Per IP: reset-password submission limit (10/15min). */
+  PASSWORD_RESET_SUBMIT_IP: { limit: 10, windowSeconds: 900 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitKind = keyof typeof RATE_LIMITS;

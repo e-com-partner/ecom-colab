@@ -19,8 +19,50 @@ export interface AuthDictionary {
     pendingAlertTitle: string;
     pendingAlertText: string;
     invalidCredentialsError: string;
+    forgotPassword: string;
     devAccountsTitle: string;
     devAccountsSubtitle: string;
+  };
+  forgotPassword: {
+    title: string;
+    subtitle: string;
+    emailLabel: string;
+    emailPlaceholder: string;
+    submitButton: string;
+    submitting: string;
+    backToLogin: string;
+    sentTitle: string;
+    sentText: string;
+    unavailableTitle: string;
+    unavailableText: string;
+    invalidEmailError: string;
+    rateLimitError: string;
+    genericError: string;
+  };
+  resetPassword: {
+    title: string;
+    subtitle: string;
+    newPasswordLabel: string;
+    newPasswordPlaceholder: string;
+    confirmPasswordLabel: string;
+    confirmPasswordPlaceholder: string;
+    partnerHint: string;
+    strongHint: string;
+    submitButton: string;
+    submitting: string;
+    backToLogin: string;
+    invalidTitle: string;
+    invalidText: string;
+    requestNewLink: string;
+    successTitle: string;
+    successText: string;
+    signInButton: string;
+    mismatchError: string;
+    tooShortError: string;
+    tooLongError: string;
+    strongRuleError: string;
+    rateLimitError: string;
+    genericError: string;
   };
   register: {
     title: string;
@@ -106,8 +148,57 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
         "Votre compte partenaire est en attente de validation par l'administrateur.",
       invalidCredentialsError:
         "Identifiants invalides. Vérifiez votre e-mail et votre mot de passe.",
+      forgotPassword: "Mot de passe oublié ?",
       devAccountsTitle: "Comptes de test",
       devAccountsSubtitle: "Cliquez pour pré-remplir les identifiants",
+    },
+    forgotPassword: {
+      title: "Mot de passe oublié",
+      subtitle:
+        "Saisissez votre adresse e-mail pour recevoir un lien de réinitialisation.",
+      emailLabel: "Adresse e-mail",
+      emailPlaceholder: "votre@email.tn",
+      submitButton: "Envoyer le lien de réinitialisation",
+      submitting: "Envoi en cours…",
+      backToLogin: "Retour à la connexion",
+      sentTitle: "Vérifiez votre boîte e-mail",
+      sentText:
+        "Si un compte actif correspond à cette adresse e-mail, un lien de réinitialisation valable 1 heure vient d'être envoyé.",
+      unavailableTitle: "Service temporairement indisponible",
+      unavailableText:
+        "La réinitialisation du mot de passe est momentanément indisponible. Contactez l'administrateur.",
+      invalidEmailError: "Veuillez saisir une adresse e-mail valide.",
+      rateLimitError: "Trop de tentatives. Veuillez réessayer plus tard.",
+      genericError: "Une erreur est survenue. Veuillez réessayer.",
+    },
+    resetPassword: {
+      title: "Nouveau mot de passe",
+      subtitle: "Choisissez un nouveau mot de passe pour votre compte.",
+      newPasswordLabel: "Nouveau mot de passe",
+      newPasswordPlaceholder: "8 caractères minimum",
+      confirmPasswordLabel: "Confirmer le mot de passe",
+      confirmPasswordPlaceholder: "Répétez le mot de passe",
+      partnerHint: "Entre 8 et 128 caractères.",
+      strongHint:
+        "8 à 128 caractères, avec au moins une majuscule, une minuscule et un chiffre.",
+      submitButton: "Réinitialiser le mot de passe",
+      submitting: "Réinitialisation…",
+      backToLogin: "Retour à la connexion",
+      invalidTitle: "Lien expiré ou déjà utilisé",
+      invalidText:
+        "Ce lien de réinitialisation n'est plus valide (il expire après 1 heure et ne peut être utilisé qu'une seule fois).",
+      requestNewLink: "Demander un nouveau lien",
+      successTitle: "Mot de passe mis à jour",
+      successText:
+        "Votre mot de passe a été réinitialisé. Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.",
+      signInButton: "Se connecter",
+      mismatchError: "Les deux mots de passe ne correspondent pas.",
+      tooShortError: "Le mot de passe doit contenir au moins 8 caractères.",
+      tooLongError: "Le mot de passe ne doit pas dépasser 128 caractères.",
+      strongRuleError:
+        "Le mot de passe doit contenir au moins une majuscule, une minuscule et un chiffre.",
+      rateLimitError: "Trop de tentatives. Veuillez réessayer plus tard.",
+      genericError: "Une erreur est survenue. Veuillez réessayer.",
     },
     register: {
       title: "Créer un compte partenaire",
@@ -204,8 +295,56 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
         "حساب الشريك الخاص بك قيد انتظار التأكيد من قبل إدارة المنصة.",
       invalidCredentialsError:
         "بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.",
+      forgotPassword: "نسيت كلمة المرور؟",
       devAccountsTitle: "حسابات تجريبية",
       devAccountsSubtitle: "انقر للتعبئة التلقائية للبيانات",
+    },
+    forgotPassword: {
+      title: "نسيت كلمة المرور",
+      subtitle: "أدخل بريدك الإلكتروني لتلقي رابط إعادة تعيين كلمة المرور.",
+      emailLabel: "البريد الإلكتروني",
+      emailPlaceholder: "votre@email.tn",
+      submitButton: "إرسال رابط إعادة التعيين",
+      submitting: "جاري الإرسال…",
+      backToLogin: "العودة إلى تسجيل الدخول",
+      sentTitle: "تحقق من بريدك الإلكتروني",
+      sentText:
+        "إذا كان هناك حساب نشط مرتبط بهذا البريد الإلكتروني، فقد تم إرسال رابط إعادة التعيين (صالح لمدة ساعة واحدة).",
+      unavailableTitle: "الخدمة غير متوفرة مؤقتاً",
+      unavailableText:
+        "خدمة إعادة تعيين كلمة المرور غير متوفرة مؤقتاً. يرجى التواصل مع الإدارة.",
+      invalidEmailError: "يرجى إدخال بريد إلكتروني صحيح.",
+      rateLimitError: "تم تجاوز الحد المسموح من المحاولات. يرجى المحاولة لاحقاً.",
+      genericError: "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
+    },
+    resetPassword: {
+      title: "تعيين كلمة مرور جديدة",
+      subtitle: "اختر كلمة مرور جديدة لحسابك.",
+      newPasswordLabel: "كلمة المرور الجديدة",
+      newPasswordPlaceholder: "8 أحرف على الأقل",
+      confirmPasswordLabel: "تأكيد كلمة المرور",
+      confirmPasswordPlaceholder: "أعد كتابة كلمة المرور",
+      partnerHint: "بين 8 و128 حرفاً.",
+      strongHint:
+        "من 8 إلى 128 حرفاً، مع حرف كبير وحرف صغير ورقم واحد على الأقل.",
+      submitButton: "حفظ كلمة المرور الجديدة",
+      submitting: "جاري التحديث…",
+      backToLogin: "العودة إلى تسجيل الدخول",
+      invalidTitle: "الرابط منتهي الصلاحية أو مستخدم بالفعل",
+      invalidText:
+        "رابط إعادة التعيين هذا لم يعد صالحاً (ينتهي بعد ساعة واحدة ويُستخدم مرة واحدة فقط).",
+      requestNewLink: "طلب رابط جديد",
+      successTitle: "تم تحديث كلمة المرور بنجاح",
+      successText:
+        "تم تغيير كلمة المرور بنجاح. يمكنك الآن تسجيل الدخول بكلمة المرور الجديدة.",
+      signInButton: "تسجيل الدخول",
+      mismatchError: "كلمتا المرور غير متطابقتين.",
+      tooShortError: "يجب أن تتكون كلمة المرور من 8 أحرف على الأقل.",
+      tooLongError: "يجب ألا تتجاوز كلمة المرور 128 حرفاً.",
+      strongRuleError:
+        "يجب أن تحتوي كلمة المرور على حرف كبير وحرف صغير ورقم واحد على الأقل.",
+      rateLimitError: "تم تجاوز الحد المسموح من المحاولات. يرجى المحاولة لاحقاً.",
+      genericError: "حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.",
     },
     register: {
       title: "إنشاء حساب شريك",
@@ -302,8 +441,56 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
         "Your partner account is pending administrator validation.",
       invalidCredentialsError:
         "Invalid credentials. Please verify your email and password.",
+      forgotPassword: "Forgot password?",
       devAccountsTitle: "Test accounts",
       devAccountsSubtitle: "Click to quick-fill credentials",
+    },
+    forgotPassword: {
+      title: "Forgot password",
+      subtitle: "Enter your email address to receive a password reset link.",
+      emailLabel: "Email address",
+      emailPlaceholder: "your@email.com",
+      submitButton: "Send reset link",
+      submitting: "Sending…",
+      backToLogin: "Back to Sign In",
+      sentTitle: "Check your inbox",
+      sentText:
+        "If an active account matches this email address, a password reset link valid for 1 hour has been sent.",
+      unavailableTitle: "Temporarily unavailable",
+      unavailableText:
+        "Password reset is temporarily unavailable. Please contact an administrator.",
+      invalidEmailError: "Please enter a valid email address.",
+      rateLimitError: "Too many attempts. Please try again later.",
+      genericError: "An error occurred. Please try again.",
+    },
+    resetPassword: {
+      title: "Set a new password",
+      subtitle: "Choose a new password for your account.",
+      newPasswordLabel: "New password",
+      newPasswordPlaceholder: "Minimum 8 characters",
+      confirmPasswordLabel: "Confirm password",
+      confirmPasswordPlaceholder: "Repeat password",
+      partnerHint: "Between 8 and 128 characters.",
+      strongHint:
+        "8 to 128 characters, including at least one uppercase letter, one lowercase letter, and one digit.",
+      submitButton: "Reset password",
+      submitting: "Resetting…",
+      backToLogin: "Back to Sign In",
+      invalidTitle: "Link expired or already used",
+      invalidText:
+        "This reset link is no longer valid (links expire after 1 hour and can only be used once).",
+      requestNewLink: "Request a new link",
+      successTitle: "Password updated",
+      successText:
+        "Your password has been reset. You can now sign in with your new password.",
+      signInButton: "Sign in",
+      mismatchError: "Passwords do not match.",
+      tooShortError: "Password must be at least 8 characters long.",
+      tooLongError: "Password must not exceed 128 characters.",
+      strongRuleError:
+        "Password must include at least one uppercase letter, one lowercase letter, and one digit.",
+      rateLimitError: "Too many attempts. Please try again later.",
+      genericError: "An error occurred. Please try again.",
     },
     register: {
       title: "Create Partner Account",

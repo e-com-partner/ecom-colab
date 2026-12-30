@@ -182,12 +182,20 @@ export function LoginForm({ devAccounts, authDesign }: LoginFormProps) {
 
           {/* Password input */}
           <div className="space-y-1.5">
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-foreground"
-            >
-              {t.login.passwordLabel}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-foreground"
+              >
+                {t.login.passwordLabel}
+              </label>
+              <Link
+                href="/mot-de-passe-oublie"
+                className="text-xs font-medium text-primary underline-offset-4 transition-colors hover:underline hover:text-primary/90"
+              >
+                {t.login.forgotPassword}
+              </Link>
+            </div>
             <div className="relative">
               <div
                 className={cn(
