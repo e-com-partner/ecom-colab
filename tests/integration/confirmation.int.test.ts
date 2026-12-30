@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -111,11 +112,11 @@ async function getPartnerBalances() {
 
 describe("Confirmation Service — Real PostgreSQL Integration", () => {
   beforeAll(async () => {
-    const passwordHash = await bcrypt.hash("TestPass123!", 10);
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString("base64url"), 10);
 
     const admin = await prisma.user.create({
       data: {
-        email: `conf-int-admin-${stamp}@test.local`,
+        email: `conf-int-admin-${stamp}@example.test`,
         passwordHash,
         firstName: "Conf",
         lastName: "Admin",
@@ -127,7 +128,7 @@ describe("Confirmation Service — Real PostgreSQL Integration", () => {
 
     const a1 = await prisma.user.create({
       data: {
-        email: `conf-int-agent1-${stamp}@test.local`,
+        email: `conf-int-agent1-${stamp}@example.test`,
         passwordHash,
         firstName: "Agent",
         lastName: "One",
@@ -139,7 +140,7 @@ describe("Confirmation Service — Real PostgreSQL Integration", () => {
 
     const a2 = await prisma.user.create({
       data: {
-        email: `conf-int-agent2-${stamp}@test.local`,
+        email: `conf-int-agent2-${stamp}@example.test`,
         passwordHash,
         firstName: "Agent",
         lastName: "Two",
@@ -151,7 +152,7 @@ describe("Confirmation Service — Real PostgreSQL Integration", () => {
 
     const pUser = await prisma.user.create({
       data: {
-        email: `conf-int-partner-${stamp}@test.local`,
+        email: `conf-int-partner-${stamp}@example.test`,
         passwordHash,
         firstName: "Partner",
         lastName: "Conf",
@@ -562,8 +563,8 @@ describe("Confirmation Service — Real PostgreSQL Integration", () => {
     // Isolate a fresh partner for exact ledger table reconstruction
     const freshUser = await prisma.user.create({
       data: {
-        email: `conf-recon-${stamp}@test.local`,
-        passwordHash: "hash",
+        email: `conf-recon-${stamp}@example.test`,
+        passwordHash: crypto.randomBytes(16).toString("hex"),
         firstName: "Recon",
         lastName: "Partner",
         role: "PARTNER",

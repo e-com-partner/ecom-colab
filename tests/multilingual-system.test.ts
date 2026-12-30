@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   LOCALES,
@@ -104,21 +106,21 @@ describe("Multilingual System — Dictionaries & Types", () => {
   it("interpolates parameters accurately", () => {
     expect(
       translateKey(fr, "adminManagement.editModalTitle", {
-        email: "karim@example.com",
+        email: "karim@example.test",
       })
-    ).toBe("Modifier l'administrateur : karim@example.com");
+    ).toBe("Modifier l'administrateur : karim@example.test");
 
     expect(
       translateKey(en, "adminManagement.editModalTitle", {
-        email: "karim@example.com",
+        email: "karim@example.test",
       })
-    ).toBe("Edit Administrator: karim@example.com");
+    ).toBe("Edit Administrator: karim@example.test");
 
     expect(
       translateKey(ar, "adminManagement.editModalTitle", {
-        email: "karim@example.com",
+        email: "karim@example.test",
       })
-    ).toBe("تعديل حساب المدير: karim@example.com");
+    ).toBe("تعديل حساب المدير: karim@example.test");
   });
 
   it("handles getDictionary for all locales with fallback", () => {
@@ -127,5 +129,21 @@ describe("Multilingual System — Dictionaries & Types", () => {
     expect(getDictionary("ar")).toBe(ar);
     // @ts-expect-error testing invalid locale
     expect(getDictionary("es")).toBe(fr);
+  });
+
+  it("provides translations for all account.* keys used in AccountSettingsForm", () => {
+    const src = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/account/account-settings-form.tsx"),
+      "utf8",
+    );
+    const keys = Array.from(src.matchAll(/t\("(account\.[^"]+)"\)/g), (m) => m[1]);
+    expect(keys.length).toBeGreaterThan(10);
+    for (const key of keys) {
+      for (const dict of [fr, en, ar]) {
+        const value = translateKey(dict, key);
+        expect(value, `Missing key ${key}`).not.toBe(key);
+        expect(value.trim().length).toBeGreaterThan(0);
+      }
+    }
   });
 });

@@ -35,9 +35,23 @@ vi.mock("next/server", async (importOriginal) => {
 import { POST as forgotPasswordPost } from "@/app/api/auth/forgot-password/route";
 import { POST as resetPasswordPost } from "@/app/api/auth/reset-password/route";
 
+function randomStrongPassword(): string {
+  return `${crypto.randomBytes(12).toString("base64url")}Aa1`;
+}
+
+function randomLowercaseAlpha(length = 10): string {
+  const bytes = crypto.randomBytes(length);
+  return Array.from(bytes, (b) => String.fromCharCode(97 + (b % 26))).join("");
+}
+
+function randomUppercaseAlpha(length = 10): string {
+  const bytes = crypto.randomBytes(length);
+  return Array.from(bytes, (b) => String.fromCharCode(65 + (b % 26))).join("");
+}
+
 const TEST_CONFIG = {
-  smtpUser: "ecom.partenaire@gmail.com",
-  smtpAppPassword: "test-app-password",
+  smtpUser: "noreply@example.test",
+  smtpAppPassword: crypto.randomBytes(12).toString("hex"),
   smtpHost: "127.0.0.1",
   smtpPort: 2525,
   appBaseUrl: "https://e-com-partner.vercel.app",
@@ -45,32 +59,34 @@ const TEST_CONFIG = {
 
 describe("password-reset config & link building", () => {
   it("returns null when required env vars are missing or empty", () => {
+    const appSecret = crypto.randomBytes(12).toString("hex");
     expect(getPasswordResetConfig({})).toBeNull();
     expect(
       getPasswordResetConfig({
-        SMTP_USER: "ecom.partenaire@gmail.com",
+        SMTP_USER: "noreply@example.test",
         SMTP_APP_PASSWORD: "",
         APP_BASE_URL: "https://e-com-partner.vercel.app",
       }),
     ).toBeNull();
     expect(
       getPasswordResetConfig({
-        SMTP_USER: "ecom.partenaire@gmail.com",
-        SMTP_APP_PASSWORD: "secret",
+        SMTP_USER: "noreply@example.test",
+        SMTP_APP_PASSWORD: appSecret,
         APP_BASE_URL: "",
       }),
     ).toBeNull();
   });
 
   it("reads defaults for SMTP_HOST and SMTP_PORT and builds URL from APP_BASE_URL", () => {
+    const appSecret = crypto.randomBytes(12).toString("hex");
     const cfg = getPasswordResetConfig({
-      SMTP_USER: "ecom.partenaire@gmail.com",
-      SMTP_APP_PASSWORD: "secret",
+      SMTP_USER: "noreply@example.test",
+      SMTP_APP_PASSWORD: appSecret,
       APP_BASE_URL: "https://e-com-partner.vercel.app/",
     });
     expect(cfg).toEqual({
-      smtpUser: "ecom.partenaire@gmail.com",
-      smtpAppPassword: "secret",
+      smtpUser: "noreply@example.test",
+      smtpAppPassword: appSecret,
       smtpHost: "smtp.gmail.com",
       smtpPort: 465,
       appBaseUrl: "https://e-com-partner.vercel.app",
@@ -110,12 +126,12 @@ describe("password-reset email templates", () => {
 
 describe("password-reset role password rules", () => {
   it("allows 8..128 chars for PARTNER without uppercase/digit", () => {
-    expect(validatePasswordForRole("simplepass", "PARTNER")).toEqual({ valid: true });
-    expect(validatePasswordForRole("short", "PARTNER")).toEqual({
+    expect(validatePasswordForRole(randomLowercaseAlpha(10), "PARTNER")).toEqual({ valid: true });
+    expect(validatePasswordForRole(randomLowercaseAlpha(5), "PARTNER")).toEqual({
       valid: false,
       code: "TOO_SHORT",
     });
-    expect(validatePasswordForRole("a".repeat(129), "PARTNER")).toEqual({
+    expect(validatePasswordForRole(randomLowercaseAlpha(129), "PARTNER")).toEqual({
       valid: false,
       code: "TOO_LONG",
     });
@@ -123,19 +139,21 @@ describe("password-reset role password rules", () => {
 
   it("requires uppercase, lowercase, and digit for SUPER_ADMIN, ADMIN, CONFIRMATION_AGENT", () => {
     for (const role of ["SUPER_ADMIN", "ADMIN", "CONFIRMATION_AGENT"] as const) {
-      expect(validatePasswordForRole("lowercase1", role)).toEqual({
+      expect(validatePasswordForRole(`${randomLowercaseAlpha(9)}1`, role)).toEqual({
         valid: false,
         code: "MISSING_UPPERCASE",
       });
-      expect(validatePasswordForRole("UPPERCASE1", role)).toEqual({
+      expect(validatePasswordForRole(`${randomUppercaseAlpha(9)}1`, role)).toEqual({
         valid: false,
         code: "MISSING_LOWERCASE",
       });
-      expect(validatePasswordForRole("UpperLower", role)).toEqual({
+      expect(
+        validatePasswordForRole(`${randomUppercaseAlpha(5)}${randomLowercaseAlpha(5)}`, role),
+      ).toEqual({
         valid: false,
         code: "MISSING_DIGIT",
       });
-      expect(validatePasswordForRole("ValidPass1", role)).toEqual({ valid: true });
+      expect(validatePasswordForRole(randomStrongPassword(), role)).toEqual({ valid: true });
     }
   });
 });
@@ -159,11 +177,11 @@ describe("password-reset rate limits", () => {
 
     for (let i = 0; i < 3; i++) {
       expect(
-        (await checkRateLimit("PASSWORD_RESET_REQUEST_EMAIL", "u@example.com", now)).allowed,
+        (await checkRateLimit("PASSWORD_RESET_REQUEST_EMAIL", "u@example.test", now)).allowed,
       ).toBe(true);
     }
     expect(
-      (await checkRateLimit("PASSWORD_RESET_REQUEST_EMAIL", "u@example.com", now)).allowed,
+      (await checkRateLimit("PASSWORD_RESET_REQUEST_EMAIL", "u@example.test", now)).allowed,
     ).toBe(false);
 
     for (let i = 0; i < 10; i++) {
@@ -191,7 +209,7 @@ describe("password-reset service & routes", () => {
     const req = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email: "partner@example.tn", lang: "fr" }),
+      body: JSON.stringify({ email: "partner@example.test", lang: "fr" }),
     });
 
     const res = await forgotPasswordPost(req);
@@ -215,7 +233,7 @@ describe("password-reset service & routes", () => {
         host: "evil.attacker.example",
         "x-forwarded-for": "10.0.0.1",
       },
-      body: JSON.stringify({ email: "unknown@example.tn", lang: "fr" }),
+      body: JSON.stringify({ email: "unknown@example.test", lang: "fr" }),
     });
 
     const res = await forgotPasswordPost(req);
@@ -238,7 +256,7 @@ describe("password-reset service & routes", () => {
       const req = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": "20.0.0.1" },
-        body: JSON.stringify({ email: "same@example.tn" }),
+        body: JSON.stringify({ email: "same@example.test" }),
       });
       expect((await forgotPasswordPost(req)).status).toBe(200);
     }
@@ -246,7 +264,7 @@ describe("password-reset service & routes", () => {
     const emailBlockedReq = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "20.0.0.2" },
-      body: JSON.stringify({ email: "same@example.tn" }),
+      body: JSON.stringify({ email: "same@example.test" }),
     });
     expect((await forgotPasswordPost(emailBlockedReq)).status).toBe(429);
 
@@ -254,30 +272,39 @@ describe("password-reset service & routes", () => {
       const req = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": "30.0.0.1" },
-        body: JSON.stringify({ email: `u${i}@example.tn` }),
+        body: JSON.stringify({ email: `u${i}@example.test` }),
       });
       expect((await forgotPasswordPost(req)).status).toBe(200);
     }
     const ipBlockedReq = new NextRequest("http://localhost:3000/api/auth/forgot-password", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "30.0.0.1" },
-      body: JSON.stringify({ email: "u99@example.tn" }),
+      body: JSON.stringify({ email: "u99@example.test" }),
     });
     expect((await forgotPasswordPost(ipBlockedReq)).status).toBe(429);
 
     vi.spyOn(prisma.passwordResetToken, "findUnique").mockResolvedValue(null);
+    const badSubmitPassword = randomStrongPassword();
     for (let i = 0; i < 10; i++) {
       const req = new NextRequest("http://localhost:3000/api/auth/reset-password", {
         method: "POST",
         headers: { "content-type": "application/json", "x-forwarded-for": "40.0.0.1" },
-        body: JSON.stringify({ token: "bad", newPassword: "Password1!", confirmPassword: "Password1!" }),
+        body: JSON.stringify({
+          token: "bad",
+          newPassword: badSubmitPassword,
+          confirmPassword: badSubmitPassword,
+        }),
       });
       expect((await resetPasswordPost(req)).status).toBe(400);
     }
     const submitBlockedReq = new NextRequest("http://localhost:3000/api/auth/reset-password", {
       method: "POST",
       headers: { "content-type": "application/json", "x-forwarded-for": "40.0.0.1" },
-      body: JSON.stringify({ token: "bad", newPassword: "Password1!", confirmPassword: "Password1!" }),
+      body: JSON.stringify({
+        token: "bad",
+        newPassword: badSubmitPassword,
+        confirmPassword: badSubmitPassword,
+      }),
     });
     expect((await resetPasswordPost(submitBlockedReq)).status).toBe(429);
   });
@@ -288,7 +315,7 @@ describe("password-reset service & routes", () => {
 
     vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce(null);
     const unknownRes = await processPasswordResetRequest({
-      email: "nobody@example.tn",
+      email: "nobody@example.test",
       lang: "fr",
       config: TEST_CONFIG,
       sendEmail,
@@ -297,13 +324,13 @@ describe("password-reset service & routes", () => {
 
     vi.spyOn(prisma.user, "findUnique").mockResolvedValueOnce({
       id: "u-disabled",
-      email: "disabled@example.tn",
+      email: "disabled@example.test",
       firstName: "Ali",
       status: "DISABLED",
       role: "PARTNER",
     } as never);
     const disabledRes = await processPasswordResetRequest({
-      email: "disabled@example.tn",
+      email: "disabled@example.test",
       lang: "fr",
       config: TEST_CONFIG,
       sendEmail,
@@ -317,7 +344,7 @@ describe("password-reset service & routes", () => {
     const sendEmail = vi.fn();
     vi.spyOn(prisma.user, "findUnique").mockResolvedValue({
       id: "u-1",
-      email: "u1@example.tn",
+      email: "u1@example.test",
       firstName: "Sami",
       status: "ACTIVE",
       role: "PARTNER",
@@ -326,7 +353,7 @@ describe("password-reset service & routes", () => {
     const txSpy = vi.spyOn(prisma, "$transaction");
 
     const res = await processPasswordResetRequest({
-      email: "u1@example.tn",
+      email: "u1@example.test",
       lang: "fr",
       config: TEST_CONFIG,
       sendEmail,
@@ -340,7 +367,7 @@ describe("password-reset service & routes", () => {
     const sendEmail = vi.fn().mockResolvedValue(undefined);
     vi.spyOn(prisma.user, "findUnique").mockResolvedValue({
       id: "u-active",
-      email: "partner@example.tn",
+      email: "partner@example.test",
       firstName: "Nour",
       status: "ACTIVE",
       role: "PARTNER",
@@ -372,7 +399,7 @@ describe("password-reset service & routes", () => {
     });
 
     const res = await processPasswordResetRequest({
-      email: "partner@example.tn",
+      email: "partner@example.test",
       lang: "en",
       ip: "1.2.3.4",
       config: TEST_CONFIG,
@@ -418,11 +445,12 @@ describe("password-reset service & routes", () => {
       expiresAt: new Date("2026-12-30T11:59:59.000Z"),
       user: { id: "u-1", role: "PARTNER", status: "ACTIVE" },
     } as never);
+    const partnerResetPw = randomLowercaseAlpha(10);
     expect(
       await resetPasswordWithToken({
         token: "tok-exp",
-        newPassword: "newpassword1",
-        confirmPassword: "newpassword1",
+        newPassword: partnerResetPw,
+        confirmPassword: partnerResetPw,
         now,
       }),
     ).toEqual({ ok: false, code: "INVALID_OR_EXPIRED_TOKEN" });
@@ -446,8 +474,8 @@ describe("password-reset service & routes", () => {
     expect(
       await resetPasswordWithToken({
         token: "tok-used",
-        newPassword: "newpassword1",
-        confirmPassword: "newpassword1",
+        newPassword: partnerResetPw,
+        confirmPassword: partnerResetPw,
         now,
       }),
     ).toEqual({ ok: false, code: "INVALID_OR_EXPIRED_TOKEN" });
@@ -500,17 +528,19 @@ describe("password-reset service & routes", () => {
       throw new Error("Expected interactive transaction");
     });
 
+    const racePw1 = randomStrongPassword();
+    const racePw2 = randomStrongPassword();
     const [res1, res2] = await Promise.all([
       resetPasswordWithToken({
         token: rawToken,
-        newPassword: "NewAdminPassword1",
-        confirmPassword: "NewAdminPassword1",
+        newPassword: racePw1,
+        confirmPassword: racePw1,
         now,
       }),
       resetPasswordWithToken({
         token: rawToken,
-        newPassword: "NewAdminPassword2",
-        confirmPassword: "NewAdminPassword2",
+        newPassword: racePw2,
+        confirmPassword: racePw2,
         now,
       }),
     ]);
@@ -532,10 +562,11 @@ describe("password-reset service & routes", () => {
     } as never);
     const txSpy = vi.spyOn(prisma, "$transaction");
 
+    const weakAdminPw = randomLowercaseAlpha(12);
     const res = await resetPasswordWithToken({
       token: "valid-token",
-      newPassword: "alllowercase",
-      confirmPassword: "alllowercase",
+      newPassword: weakAdminPw,
+      confirmPassword: weakAdminPw,
       now,
     });
 

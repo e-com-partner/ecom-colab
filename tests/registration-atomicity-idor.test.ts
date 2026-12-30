@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { Prisma, type Partner, type ReferralLink } from "@prisma/client";
 
@@ -31,12 +32,13 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
   // Task 1: Transactional Atomicity in registerPartner
   // ==========================================================================
   describe("Task 1.1: registerPartner Transactional Atomicity (Orphan Prevention)", () => {
+    const generatedPassword = `${crypto.randomBytes(12).toString("base64url")}Aa1!`;
     const validCandidatePayload = {
       fullName: "Nour Ben Salah",
-      email: "nour.bensalah@example.tn",
+      email: "nour.bensalah@example.test",
       phone: "98123456",
-      password: "Password123!",
-      confirmPassword: "Password123!",
+      password: generatedPassword,
+      confirmPassword: generatedPassword,
       invitationCode: "PREF01",
       experience: "INTERMEDIAIRE" as const,
       termsAccepted: true,
@@ -48,7 +50,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
       displayName: "Karim Referrer",
       code: "PREF01",
       status: "ACTIVE",
-      email: "referrer@example.com",
+      email: "referrer@example.test",
       phone: "22111222",
     };
 
@@ -208,12 +210,13 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
   // Task 1.2: registerPartner Rejection of Unapproved Partner Codes
   // ==========================================================================
   describe("Task 1.2: registerPartner Unapproved Partner Codes (PENDING, SUSPENDED, REJECTED, CLOSED)", () => {
+    const basePassword = `${crypto.randomBytes(12).toString("base64url")}Aa1!`;
     const baseCandidate = {
       fullName: "Sami Ben Amor",
-      email: "sami@example.tn",
+      email: "sami@example.test",
       phone: "22333444",
-      password: "Password123!",
-      confirmPassword: "Password123!",
+      password: basePassword,
+      confirmPassword: basePassword,
       experience: "DEBUTANT" as const,
       termsAccepted: true,
     };
@@ -236,7 +239,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
             code: `P_${status}`,
             status: status, // Non-ACTIVE!
             phone: "98111222",
-            user: { id: `user-${status.toLowerCase()}`, email: `${status.toLowerCase()}@example.com` },
+            user: { id: `user-${status.toLowerCase()}`, email: `${status.toLowerCase()}@example.test` },
           },
         };
 
@@ -271,7 +274,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
           code: `P00_${status}`,
           status: status, // Non-ACTIVE!
           phone: "98111222",
-          user: { id: `user-${status.toLowerCase()}`, email: `direct_${status.toLowerCase()}@example.com` },
+          user: { id: `user-${status.toLowerCase()}`, email: `direct_${status.toLowerCase()}@example.test` },
         } as unknown as PartnerWithUser);
 
         const result = await registerPartner({
@@ -348,7 +351,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
     it("REJECTS partner session when partnerId is missing / null", async () => {
       vi.spyOn(rbacModule, "requireSession").mockResolvedValue({
         id: "user-orphan-session",
-        email: "orphan@example.tn",
+        email: "orphan@example.test",
         role: "PARTNER",
         firstName: "Orphan",
         lastName: "User",
@@ -366,7 +369,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
     it("REJECTS partner session when partner status is PENDING (ReferralAuthorizationError)", async () => {
       vi.spyOn(rbacModule, "requireSession").mockResolvedValue({
         id: "user-p-pending",
-        email: "pending@example.tn",
+        email: "pending@example.test",
         role: "PARTNER",
         firstName: "Pending",
         lastName: "Partner",
@@ -391,7 +394,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
     it("REJECTS partner session when partner status is SUSPENDED", async () => {
       vi.spyOn(rbacModule, "requireSession").mockResolvedValue({
         id: "user-p-suspended",
-        email: "suspended@example.tn",
+        email: "suspended@example.test",
         role: "PARTNER",
         firstName: "Suspended",
         lastName: "Partner",
@@ -417,7 +420,7 @@ describe("Milestone 2 Challenger 2: Registration Atomicity & IDOR Verification",
       const activePartnerId = "partner-session-123";
       vi.spyOn(rbacModule, "requireSession").mockResolvedValue({
         id: "user-session-123",
-        email: "active@example.tn",
+        email: "active@example.test",
         role: "PARTNER",
         firstName: "Active",
         lastName: "Partner",

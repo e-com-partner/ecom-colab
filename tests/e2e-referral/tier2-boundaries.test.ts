@@ -231,14 +231,14 @@ describe("Tier 2: Boundary & Corner Cases", () => {
         displayName: "Hedi",
         code: "P008",
         status: "ACTIVE",
-        email: "hedi@example.com",
+        email: "hedi@example.test",
         phone: "+216 98 765 432", // phone formatted with country code and spaces
         level: 1,
         qualifiedReferralsCount: 0,
       };
 
       // Candidate provides local 8-digit phone without country code
-      const candidateLocal = { email: "cand@example.com", phone: "98765432" };
+      const candidateLocal = { email: "cand@example.test", phone: "98765432" };
       const intakeLocal = validateReferralIntakeOracle({
         referrer: baseReferrer,
         candidate: candidateLocal,
@@ -248,7 +248,7 @@ describe("Tier 2: Boundary & Corner Cases", () => {
       expect(intakeLocal.error).toMatch(/matching phone/i);
 
       // Candidate provides 00216 prefix
-      const candidateIntl = { email: "cand@example.com", phone: "0021698765432" };
+      const candidateIntl = { email: "cand@example.test", phone: "0021698765432" };
       const intakeIntl = validateReferralIntakeOracle({
         referrer: baseReferrer,
         candidate: candidateIntl,

@@ -7,7 +7,6 @@ import { signIn } from "next-auth/react";
 import { toast } from "sonner";
 import {
   Loader2,
-  FlaskConical,
   Eye,
   EyeOff,
   Clock,
@@ -24,15 +23,11 @@ import { useAuthLanguage } from "@/components/auth/auth-language-context";
 import type { AuthPagesDesign } from "@/modules/branding/defaults";
 import { cn } from "@/lib/utils";
 
-/** Only ever populated on the server, and only outside production builds. */
-export type DevAccount = { role: string; email: string; password: string };
-
 interface LoginFormProps {
-  devAccounts?: DevAccount[];
   authDesign?: AuthPagesDesign | null;
 }
 
-export function LoginForm({ devAccounts, authDesign }: LoginFormProps) {
+export function LoginForm({ authDesign }: LoginFormProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { t, isRtl } = useAuthLanguage();
@@ -80,8 +75,6 @@ export function LoginForm({ devAccounts, authDesign }: LoginFormProps) {
       setLoading(false);
     }
   }
-
-  const hasDevAccounts = Array.isArray(devAccounts) && devAccounts.length > 0;
 
   return (
     <div
@@ -272,36 +265,6 @@ export function LoginForm({ devAccounts, authDesign }: LoginFormProps) {
             </Link>
           </p>
         </form>
-
-        {/* Dev quick-fill panel */}
-        {hasDevAccounts && (
-          <div className="mt-8 space-y-2 rounded-xl border border-border/80 bg-muted/40 p-3.5">
-            <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{t.login.devAccountsTitle}</span>
-              <span className="text-[11px] opacity-75">· {t.login.devAccountsSubtitle}</span>
-            </p>
-            <div className="grid gap-1.5">
-              {devAccounts!.map((a) => (
-                <button
-                  key={a.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(a.email);
-                    setPassword(a.password);
-                    setAuthError(null);
-                  }}
-                  className="flex items-center justify-between gap-2 rounded-lg border border-border/60 bg-card px-3 py-2 text-left text-xs transition-colors hover:bg-accent hover:text-accent-foreground cursor-pointer"
-                >
-                  <span className="shrink-0 font-medium text-foreground">{a.role}</span>
-                  <span className="truncate font-mono text-[11px] text-muted-foreground">
-                    {a.email} · {a.password}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

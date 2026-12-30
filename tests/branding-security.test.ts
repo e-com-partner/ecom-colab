@@ -59,7 +59,7 @@ describe("Branding Security & IDOR Defense", () => {
       id: "user-rogue",
       role: "PARTNER",
       partnerId: null, // No partner profile attached
-      email: "rogue@example.com",
+      email: "rogue@example.test",
       firstName: "Rogue",
       lastName: "User",
     });
@@ -80,7 +80,7 @@ describe("Branding Security & IDOR Defense", () => {
       id: "user-42",
       role: "PARTNER",
       partnerId: authenticPartnerId,
-      email: "partner42@example.com",
+      email: "partner42@example.test",
       firstName: "Partner",
       lastName: "FortyTwo",
     });

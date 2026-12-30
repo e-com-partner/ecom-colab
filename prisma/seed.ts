@@ -1,12 +1,13 @@
+import crypto from "node:crypto";
 import { PrismaClient, type Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 /**
- * SAFETY GUARD — this seed creates development fixtures with well-known
- * passwords (see SEED_USERS). Running it against production would leave a
- * publicly-known admin login in place, so refuse unless explicitly allowed.
+ * SAFETY GUARD — this seed creates development fixtures from environment
+ * variables (or one-time random local passwords). Running it against production
+ * would modify accounts unexpectedly, so refuse unless explicitly allowed.
  *
  * Escape hatch: ALLOW_DEMO_SEED=1 (local/testing only — never on production).
  */
@@ -33,11 +34,36 @@ if (process.env.ALLOW_DEMO_SEED !== "1") {
   }
 }
 
-/** Dev/seed credentials — development only, never reuse in production. */
+function generateLocalSeedPassword(): string {
+  return `${crypto.randomBytes(12).toString("base64url")}Aa1!`;
+}
+
+function resolveSeedCredential(emailEnv: string, passwordEnv: string, defaultEmail: string) {
+  const email = process.env[emailEnv]?.trim().toLowerCase() || defaultEmail;
+  const envPassword = process.env[passwordEnv]?.trim();
+  if (envPassword) {
+    return { email, password: envPassword, generated: false };
+  }
+  return { email, password: generateLocalSeedPassword(), generated: true };
+}
+
+/** Dev/seed credentials — resolved from env vars or generated randomly per local run. */
 export const SEED_USERS = {
-  superAdmin: { email: "admin@ecomcolab.tn", password: "Admin123!" },
-  admin: { email: "ops@ecomcolab.tn", password: "Ops12345!" },
-  partner: { email: "nour@partner.tn", password: "Partner123!" },
+  superAdmin: resolveSeedCredential(
+    "SEED_SUPER_ADMIN_EMAIL",
+    "SEED_SUPER_ADMIN_PASSWORD",
+    "superadmin@example.test",
+  ),
+  admin: resolveSeedCredential(
+    "SEED_ADMIN_EMAIL",
+    "SEED_ADMIN_PASSWORD",
+    "ops@example.test",
+  ),
+  partner: resolveSeedCredential(
+    "SEED_PARTNER_EMAIL",
+    "SEED_PARTNER_PASSWORD",
+    "partner-1@example.test",
+  ),
 };
 
 const PARTNERS = [
@@ -132,6 +158,29 @@ async function main() {
   // ── Users ──
   const passwordHash = (pw: string) => bcrypt.hashSync(pw, 12);
 
+  const generatedCredentials: { role: string; email: string; password: string }[] = [];
+  if (SEED_USERS.superAdmin.generated) {
+    generatedCredentials.push({
+      role: "SUPER_ADMIN",
+      email: SEED_USERS.superAdmin.email,
+      password: SEED_USERS.superAdmin.password,
+    });
+  }
+  if (SEED_USERS.admin.generated) {
+    generatedCredentials.push({
+      role: "ADMIN",
+      email: SEED_USERS.admin.email,
+      password: SEED_USERS.admin.password,
+    });
+  }
+  if (SEED_USERS.partner.generated) {
+    generatedCredentials.push({
+      role: "PARTNER",
+      email: SEED_USERS.partner.email,
+      password: SEED_USERS.partner.password,
+    });
+  }
+
   await prisma.user.upsert({
     where: { email: SEED_USERS.superAdmin.email },
     create: {
@@ -159,7 +208,7 @@ async function main() {
   const partnerEmails = [
     SEED_USERS.partner.email,
     ...PARTNERS.slice(1).map((n) =>
-      `${n.split(" ")[0].toLowerCase()}@partner.tn`,
+      `${slugify(n.split(" ")[0] ?? "partner")}@example.test`,
     ),
   ];
 
@@ -298,13 +347,13 @@ async function main() {
 
   console.log("✅ Seed terminé :");
   console.log(
-    `   SUPER_ADMIN  ${SEED_USERS.superAdmin.email} / ${SEED_USERS.superAdmin.password}`,
+    `   SUPER_ADMIN  ${SEED_USERS.superAdmin.email} / ${SEED_USERS.superAdmin.generated ? SEED_USERS.superAdmin.password : "(env)"}`,
   );
   console.log(
-    `   ADMIN        ${SEED_USERS.admin.email} / ${SEED_USERS.admin.password}`,
+    `   ADMIN        ${SEED_USERS.admin.email} / ${SEED_USERS.admin.generated ? SEED_USERS.admin.password : "(env)"}`,
   );
   console.log(
-    `   PARTNER      ${SEED_USERS.partner.email} / ${SEED_USERS.partner.password}`,
+    `   PARTNER      ${SEED_USERS.partner.email} / ${SEED_USERS.partner.generated ? SEED_USERS.partner.password : "(env)"}`,
   );
   console.log(`   ${partners.length} partenaires, ${products.length} produits.`);
 }

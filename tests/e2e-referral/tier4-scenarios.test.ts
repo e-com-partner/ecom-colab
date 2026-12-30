@@ -26,7 +26,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
       displayName: "Alice",
       code: "P-ALICE",
       status: "ACTIVE",
-      email: "alice@example.com",
+      email: "alice@example.test",
       phone: "21698111222",
       level: 1,
       qualifiedReferralsCount: 0,
@@ -35,7 +35,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
     // 2. Partner B (Bob) registers using Alice's code
     const bobIntake = validateReferralIntakeOracle({
       referrer: alice,
-      candidate: { id: "partner-bob", email: "bob@example.com", phone: "21698333444" },
+      candidate: { id: "partner-bob", email: "bob@example.test", phone: "21698333444" },
       existingAttributions: [],
     });
     expect(bobIntake.valid).toBe(true);
@@ -55,7 +55,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
       displayName: "Bob",
       code: "P-BOB",
       status: "PENDING",
-      email: "bob@example.com",
+      email: "bob@example.test",
       phone: "21698333444",
       level: 1,
       qualifiedReferralsCount: 0,
@@ -142,7 +142,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
       displayName: "Influencer Pro",
       code: "P-INF",
       status: "ACTIVE",
-      email: "influencer@example.com",
+      email: "influencer@example.test",
       phone: "21698777888",
       level: 1,
       qualifiedReferralsCount: 0,
@@ -248,7 +248,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
       displayName: "Victim",
       code: "P-VIC",
       status: "ACTIVE",
-      email: "victim@example.com",
+      email: "victim@example.test",
       phone: "21698111000",
       level: 1,
       qualifiedReferralsCount: 0,
@@ -257,7 +257,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
     // Attack 1: Self-referral evasion via phone number format masking
     const attack1 = validateReferralIntakeOracle({
       referrer: victimPartner,
-      candidate: { id: "p-attack1", email: "other@example.com", phone: "+216 98 111 000" },
+      candidate: { id: "p-attack1", email: "other@example.test", phone: "+216 98 111 000" },
       existingAttributions: [],
     });
     expect(attack1.valid).toBe(false);
@@ -271,7 +271,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
     // Candidate C attempts to refer Partner A
     const attack2 = validateReferralIntakeOracle({
       referrer: { ...victimPartner, id: "p-c" },
-      candidate: { id: "p-a", email: "a@example.com", phone: "21622000111" },
+      candidate: { id: "p-a", email: "a@example.test", phone: "21622000111" },
       existingAttributions: existingRing,
     });
     expect(attack2.valid).toBe(false);
@@ -281,7 +281,7 @@ describe("Tier 4: Real-World Application Scenarios", () => {
     const suspendedPartner: PartnerRecord = { ...victimPartner, status: "SUSPENDED" };
     const attack3 = validateReferralIntakeOracle({
       referrer: suspendedPartner,
-      candidate: { email: "cand@example.com", phone: "21622333444" },
+      candidate: { email: "cand@example.test", phone: "21622333444" },
       existingAttributions: [],
     });
     expect(attack3.valid).toBe(false);

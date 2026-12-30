@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
   getOrCreateReferralCode,
@@ -29,6 +30,10 @@ type PartnerWithUser = Prisma.PartnerGetPayload<{
     user: { select: { id: true; email: true } };
   };
 }>;
+
+function randomTestPassword(): string {
+  return `${crypto.randomBytes(12).toString("base64url")}Aa1!`;
+}
 
 type UserWithPartner = Prisma.UserGetPayload<{
   include: { partner: true };
@@ -207,7 +212,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
           code: "P001",
           status: "ACTIVE",
           phone: "21698123456",
-          user: { id: "user-1", email: "karim@example.com" },
+          user: { id: "user-1", email: "karim@example.test" },
         },
       };
 
@@ -221,7 +226,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       expect(res.valid).toBe(true);
       expect(res.referrerPartnerId).toBe("partner-1");
       expect(res.referrer?.displayName).toBe("Karim Ben Salah");
-      expect(res.referrer?.email).toBe("karim@example.com");
+      expect(res.referrer?.email).toBe("karim@example.test");
     });
 
     it("validates code from Partner.code fallback when partner is ACTIVE", async () => {
@@ -232,7 +237,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         code: "P002",
         status: "ACTIVE",
         phone: "21698765432",
-        user: { id: "user-2", email: "sarra@example.com" },
+        user: { id: "user-2", email: "sarra@example.test" },
       };
 
       const mockDb = {
@@ -258,7 +263,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         partner: {
           id: "partner-1",
           status: "ACTIVE",
-          user: { email: "k@ex.com" },
+          user: { email: "k@example.test" },
         },
       };
 
@@ -283,7 +288,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         partner: {
           id: "partner-pend",
           status: "PENDING",
-          user: { email: "p@ex.com" },
+          user: { email: "p@example.test" },
         },
       };
 
@@ -336,7 +341,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       code: "P001",
       status: "ACTIVE",
       phone: "98123456",
-      user: { id: "user-ref-1", email: "referrer@example.com" },
+      user: { id: "user-ref-1", email: "referrer@example.test" },
     };
 
     it("accepts a completely distinct valid candidate", async () => {
@@ -351,7 +356,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const res = await validateReferralEligibility(
         activeReferrer.id,
-        { email: "candidate@example.com", phone: "22111222" },
+        { email: "candidate@example.test", phone: "22111222" },
         mockDb,
       );
       expect(res.valid).toBe(true);
@@ -366,7 +371,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const res = await validateReferralEligibility(
         activeReferrer.id,
-        { id: activeReferrer.id, email: "other@example.com", phone: "22000000" },
+        { id: activeReferrer.id, email: "other@example.test", phone: "22000000" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -384,7 +389,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const res = await validateReferralEligibility(
         activeReferrer.id,
-        { email: "REFERRER@example.com", phone: "22000000" },
+        { email: "REFERRER@example.test", phone: "22000000" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -403,7 +408,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       // candidate enters +216 98 123 456
       const res = await validateReferralEligibility(
         activeReferrer.id,
-        { email: "other@example.com", phone: "+216 98 123 456" },
+        { email: "other@example.test", phone: "+216 98 123 456" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -430,7 +435,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const res = await validateReferralEligibility(
         activeReferrer.id,
-        { id: candidateId, email: "cand@example.com", phone: "22555666" },
+        { id: candidateId, email: "cand@example.test", phone: "22555666" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -458,7 +463,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const res = await validateReferralEligibility(
         activeReferrer.id, // A invites B
-        { id: candidateId, email: "b@example.com", phone: "22777888" },
+        { id: candidateId, email: "b@example.test", phone: "22777888" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -478,7 +483,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         code: "P003",
         status: "ACTIVE",
         phone: "98333333",
-        user: { id: "user-c", email: "c@example.com" },
+        user: { id: "user-c", email: "c@example.test" },
       };
 
       const mockDb = {
@@ -505,7 +510,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       // Partner C attempts to refer Partner A
       const res = await validateReferralEligibility(
         partnerC.id,
-        { id: partnerAId, email: "a@example.com", phone: "98111111" },
+        { id: partnerAId, email: "a@example.test", phone: "98111111" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -526,7 +531,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const res = await validateReferralEligibility(
         activeReferrer.id,
-        { email: "cand@example.com", phone: "22111222" },
+        { email: "cand@example.test", phone: "22111222" },
         mockDb,
       );
       expect(res.valid).toBe(false);
@@ -540,12 +545,13 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
   // 4. Registration Schema Validation
   // ==========================================================================
   describe("Registration Schema with Referral Code", () => {
+    const schemaPassword = randomTestPassword();
     const baseValid = {
       fullName: "Nouveau Partenaire",
-      email: "new@example.com",
+      email: "new@example.test",
       phone: "+216 22 111 222",
-      password: "Password123!",
-      confirmPassword: "Password123!",
+      password: schemaPassword,
+      confirmPassword: schemaPassword,
       experience: "INTERMEDIAIRE",
       termsAccepted: true,
     };
@@ -608,12 +614,13 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
   describe("Registration Flow (registerPartner)", () => {
     it("Admin invitation code creates User & Partner without ReferralAttribution", async () => {
       // Test admin case
+      const regPassword = randomTestPassword();
       const validAdminPayload = {
         fullName: "Karim Admin Invited",
-        email: "karim.admin@example.tn",
+        email: "karim.admin@example.test",
         phone: "22123456",
-        password: "Password123!",
-        confirmPassword: "Password123!",
+        password: regPassword,
+        confirmPassword: regPassword,
         invitationCode: "admin",
         experience: "DEBUTANT",
         termsAccepted: true,
@@ -646,13 +653,14 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       const { prisma } = await import("@/lib/prisma");
       const linkSpy = vi.spyOn(prisma.referralLink, "findUnique").mockResolvedValue(null);
       const partnerSpy = vi.spyOn(prisma.partner, "findUnique").mockResolvedValue(null);
+      const regPassword = randomTestPassword();
 
       const payload = {
         fullName: "Test User",
-        email: "test.invalid@example.tn",
+        email: "test.invalid@example.test",
         phone: "22123456",
-        password: "Password123!",
-        confirmPassword: "Password123!",
+        password: regPassword,
+        confirmPassword: regPassword,
         invitationCode: "INVALID_CODE_999",
         experience: "DEBUTANT",
         termsAccepted: true,
@@ -676,7 +684,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         code: "PREF01",
         status: "ACTIVE",
         phone: "98111222",
-        user: { id: "user-ref-email", email: "match@example.com" },
+        user: { id: "user-ref-email", email: "match@example.test" },
       };
 
       const linkSpy = vi.spyOn(prisma.referralLink, "findUnique").mockResolvedValue({
@@ -686,13 +694,14 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         partner: activeReferrer,
       } as unknown as ReferralLinkWithPartner);
       const partnerSpy = vi.spyOn(prisma.partner, "findUnique").mockResolvedValue(activeReferrer as any);
+      const regPassword = randomTestPassword();
 
       const res = await registerPartner({
         fullName: "Candidate Same Email",
-        email: "match@example.com",
+        email: "match@example.test",
         phone: "22999888",
-        password: "Password123!",
-        confirmPassword: "Password123!",
+        password: regPassword,
+        confirmPassword: regPassword,
         invitationCode: "PREF01",
         experience: "DEBUTANT",
         termsAccepted: true,
@@ -716,7 +725,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         code: "PREF02",
         status: "ACTIVE",
         phone: "98123456",
-        user: { id: "user-ref-phone", email: "other@example.com" },
+        user: { id: "user-ref-phone", email: "other@example.test" },
       };
 
       const linkSpy = vi.spyOn(prisma.referralLink, "findUnique").mockResolvedValue({
@@ -729,12 +738,13 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       const partnerSpy = vi.spyOn(prisma.partner, "findUnique").mockResolvedValue(activeReferrer as unknown as PartnerWithUser);
       const userSpy = vi.spyOn(prisma.user, "findUnique").mockResolvedValue(null);
 
+      const regPassword = randomTestPassword();
       const res = await registerPartner({
         fullName: "Candidate Same Phone",
-        email: "candidate.new@example.com",
+        email: "candidate.new@example.test",
         phone: "+216 98 123 456",
-        password: "Password123!",
-        confirmPassword: "Password123!",
+        password: regPassword,
+        confirmPassword: regPassword,
         invitationCode: "PREF02",
         experience: "DEBUTANT",
         termsAccepted: true,
@@ -761,7 +771,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         userId: "user-r1",
         status: "ACTIVE",
         phone: "98111222",
-        user: { id: "user-r1", email: "r1@example.com" },
+        user: { id: "user-r1", email: "r1@example.test" },
       };
 
       const mockTx = {
@@ -799,7 +809,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         id: "partner-r1",
         userId: "user-r1",
         status: "SUSPENDED",
-        user: { id: "user-r1", email: "r1@example.com" },
+        user: { id: "user-r1", email: "r1@example.test" },
       };
 
       const mockTx = {
@@ -820,7 +830,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       const rbacModule = await import("@/lib/rbac");
       const requireSessionSpy = vi.spyOn(rbacModule, "requireSession").mockResolvedValue({
         id: "user-no-partner",
-        email: "admin@ecomcolab.tn",
+        email: "partner-no-id@example.test",
         role: Role.PARTNER,
         firstName: "Test",
         lastName: "User",
@@ -842,7 +852,7 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       const requireSessionSpy = vi.spyOn(rbacModule, "requireSession").mockResolvedValue({
         id: "user-p1",
-        email: "p1@partner.tn",
+        email: "p1@example.test",
         role: Role.PARTNER,
         firstName: "Nour",
         lastName: "Salah",
@@ -880,10 +890,11 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
   // ==========================================================================
   describe("Auth Redirect Loop Resolution in authorizeCredentials", () => {
     it("rejects PENDING partner at login with PendingPartnerError (code=pending)", async () => {
-      const passwordHash = await bcrypt.hash("Password123!", 10);
+      const testPassword = randomTestPassword();
+      const passwordHash = await bcrypt.hash(testPassword, 10);
       const pendingUser = {
         id: "user-pending",
-        email: "pending@example.com",
+        email: "pending@example.test",
         passwordHash,
         firstName: "Mouna",
         lastName: "Trabelsi",
@@ -901,15 +912,15 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
 
       await expect(
         authorizeCredentials({
-          email: "pending@example.com",
-          password: "Password123!",
+          email: "pending@example.test",
+          password: testPassword,
         }),
       ).rejects.toThrow(PendingPartnerError);
 
       try {
         await authorizeCredentials({
-          email: "pending@example.com",
-          password: "Password123!",
+          email: "pending@example.test",
+          password: testPassword,
         });
       } catch (err: unknown) {
         expect((err as PendingPartnerError).code).toBe("pending");
@@ -919,10 +930,11 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
     });
 
     it("rejects SUSPENDED partner at login returning null", async () => {
-      const passwordHash = await bcrypt.hash("Password123!", 10);
+      const testPassword = randomTestPassword();
+      const passwordHash = await bcrypt.hash(testPassword, 10);
       const suspendedUser = {
         id: "user-suspended",
-        email: "suspended@example.com",
+        email: "suspended@example.test",
         passwordHash,
         firstName: "Ali",
         lastName: "Ben",
@@ -938,8 +950,8 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       const findUniqueSpy = vi.spyOn(prisma.user, "findUnique").mockResolvedValue(suspendedUser as unknown as UserWithPartner);
 
       const result = await authorizeCredentials({
-        email: "suspended@example.com",
-        password: "Password123!",
+        email: "suspended@example.test",
+        password: testPassword,
       });
       expect(result).toBeNull();
 
@@ -947,10 +959,11 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
     });
 
     it("allows ACTIVE partner to log in and returns session user payload", async () => {
-      const passwordHash = await bcrypt.hash("Password123!", 10);
+      const testPassword = randomTestPassword();
+      const passwordHash = await bcrypt.hash(testPassword, 10);
       const activeUser = {
         id: "user-active",
-        email: "active@example.com",
+        email: "active@example.test",
         passwordHash,
         firstName: "Nour",
         lastName: "Ben Salah",
@@ -966,13 +979,13 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       const findUniqueSpy = vi.spyOn(prisma.user, "findUnique").mockResolvedValue(activeUser as unknown as UserWithPartner);
 
       const result = await authorizeCredentials({
-        email: "active@example.com",
-        password: "Password123!",
+        email: "active@example.test",
+        password: testPassword,
       });
 
       expect(result).toEqual({
         id: "user-active",
-        email: "active@example.com",
+        email: "active@example.test",
         name: "Nour Ben Salah",
         firstName: "Nour",
         lastName: "Ben Salah",
@@ -984,10 +997,11 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
     });
 
     it("allows ADMIN user without partner profile to log in normally", async () => {
-      const passwordHash = await bcrypt.hash("AdminPassword123!", 10);
+      const testPassword = randomTestPassword();
+      const passwordHash = await bcrypt.hash(testPassword, 10);
       const adminUser = {
         id: "user-admin",
-        email: "admin@ecomcolab.tn",
+        email: "admin@example.test",
         passwordHash,
         firstName: "Super",
         lastName: "Admin",
@@ -1000,13 +1014,13 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
       const findUniqueSpy = vi.spyOn(prisma.user, "findUnique").mockResolvedValue(adminUser as unknown as UserWithPartner);
 
       const result = await authorizeCredentials({
-        email: "admin@ecomcolab.tn",
-        password: "AdminPassword123!",
+        email: "admin@example.test",
+        password: testPassword,
       });
 
       expect(result).toMatchObject({
         id: "user-admin",
-        email: "admin@ecomcolab.tn",
+        email: "admin@example.test",
         role: "SUPER_ADMIN",
         partnerId: null,
       });

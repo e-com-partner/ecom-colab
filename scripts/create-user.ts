@@ -16,11 +16,11 @@
  *  - idempotent: re-running updates/promotes the account instead of duplicating it.
  *
  * Usage (PowerShell):
- *   $env:USER_EMAIL='ops2@ecomcolab.tn'; $env:USER_PASSWORD='…'; $env:USER_ROLE='ADMIN'
+ *   $env:USER_EMAIL='ops2@example.test'; $env:USER_PASSWORD='…'; $env:USER_ROLE='ADMIN'
  *   npx tsx scripts/create-user.ts
  *
  * PARTNER account (also creates the Partner + Wallet records):
- *   $env:USER_EMAIL='sami@partner.tn'; $env:USER_PASSWORD='…'; $env:USER_ROLE='PARTNER'
+ *   $env:USER_EMAIL='sami@example.test'; $env:USER_PASSWORD='…'; $env:USER_ROLE='PARTNER'
  *   $env:PARTNER_NAME='Sami Bouazizi'        # optional, defaults to the name
  *   $env:PARTNER_CODE='P011'                 # optional, defaults to the next P###
  *   npx tsx scripts/create-user.ts

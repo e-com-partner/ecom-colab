@@ -94,9 +94,11 @@ node scripts/check-drift.mjs  # vérifie schema.prisma == base
 
 ## 6. Créer le premier compte administrateur
 
-`npm run db:seed` est **interdit en production** : il crée des comptes de
-démonstration à mots de passe connus et il **refuse** de s'exécuter si
-`DATABASE_URL` ne pointe pas sur une base locale (ou si `NODE_ENV=production`).
+`npm run db:seed` est **interdit en production** : il **refuse** de s'exécuter
+si `DATABASE_URL` ne pointe pas sur une base locale (ou si `NODE_ENV=production`).
+Variables supportées en développement : `ALLOW_DEMO_SEED`,
+`SEED_SUPER_ADMIN_EMAIL`, `SEED_SUPER_ADMIN_PASSWORD`, `SEED_ADMIN_EMAIL`,
+`SEED_ADMIN_PASSWORD`, `SEED_PARTNER_EMAIL`, `SEED_PARTNER_PASSWORD`.
 
 Créer l'administrateur via un script ponctuel, avec un mot de passe fourni par
 variable d'environnement :
@@ -116,7 +118,7 @@ le mot de passe et le rôle à jour au lieu de créer un doublon.
 
 ```bash
 # Compte opérations (back-office, hors SUPER_ADMIN)
-USER_EMAIL=ops2@ecomcolab.tn USER_PASSWORD=… USER_ROLE=ADMIN npx tsx scripts/create-user.ts
+USER_EMAIL=… USER_PASSWORD=… USER_ROLE=ADMIN npx tsx scripts/create-user.ts
 
 # Compte partenaire : crée aussi la fiche Partner et le Wallet associés
 USER_EMAIL=… USER_PASSWORD=… USER_ROLE=PARTNER PARTNER_NAME='…' npx tsx scripts/create-user.ts

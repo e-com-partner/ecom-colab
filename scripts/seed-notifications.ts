@@ -21,8 +21,16 @@ const prisma = new PrismaClient();
 const ADMIN: { id: string; role: "SUPER_ADMIN" | "ADMIN" } = { id: "", role: "ADMIN" };
 
 async function main() {
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+  if (!adminEmail) {
+    console.error(
+      "\n[seed-notifications] Variable d'environnement manquante : définir ADMIN_EMAIL.\n",
+    );
+    process.exit(1);
+  }
+
   const admin = await prisma.user.findUniqueOrThrow({
-    where: { email: "admin@ecomcolab.tn" },
+    where: { email: adminEmail },
     select: { id: true, role: true },
   });
   ADMIN.id = admin.id;

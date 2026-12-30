@@ -89,7 +89,7 @@ describe("Milestone 5: Admin & Partner Dashboards UI & Actions", () => {
     it("allows SUPER_ADMIN and ADMIN sessions to pass the authorization gate", async () => {
       const mockAdminUser: rbacModule.SessionUser = {
         id: "admin-user-1",
-        email: "admin@platform.tn",
+        email: "admin@example.test",
         role: "ADMIN",
         firstName: "Super",
         lastName: "Admin",
@@ -111,7 +111,7 @@ describe("Milestone 5: Admin & Partner Dashboards UI & Actions", () => {
     it("strictly isolates queries to session.user.partnerId (IDOR protection)", async () => {
       const partnerASession: rbacModule.SessionUser = {
         id: "user-partner-a",
-        email: "partner.a@platform.tn",
+        email: "partner.a@example.test",
         role: "PARTNER",
         firstName: "Alice",
         lastName: "Partner",
@@ -139,7 +139,7 @@ describe("Milestone 5: Admin & Partner Dashboards UI & Actions", () => {
     it("rejects partner access if session has no partnerId (orphan user)", async () => {
       const orphanPartner: rbacModule.SessionUser = {
         id: "user-orphan",
-        email: "orphan@platform.tn",
+        email: "orphan@example.test",
         role: "PARTNER",
         firstName: "Orphan",
         lastName: "User",
@@ -171,7 +171,7 @@ describe("Milestone 5: Admin & Partner Dashboards UI & Actions", () => {
   describe("Suite 3: Admin Server Actions Validation & Transitions", () => {
     const mockAdminUser: rbacModule.SessionUser = {
       id: "admin-actor-1",
-      email: "admin@platform.tn",
+      email: "admin@example.test",
       role: "ADMIN",
       firstName: "Admin",
       lastName: "Ops",

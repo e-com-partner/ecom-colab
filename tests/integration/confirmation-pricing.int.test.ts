@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -61,10 +62,10 @@ describe("Dynamic Confirmation Pricing — Real PostgreSQL Integration", () => {
     // Ensure clean pricing baseline (1.200 / 1.000 / 0.200)
     await prisma.systemSetting.deleteMany({ where: { key: { in: PRICING_KEYS } } });
 
-    const passwordHash = await bcrypt.hash("TestPass123!", 10);
+    const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString("base64url"), 10);
     const admin = await prisma.user.create({
       data: {
-        email: `pricing-admin-${stamp}@test.local`,
+        email: `pricing-admin-${stamp}@example.test`,
         passwordHash,
         firstName: "Pricing",
         lastName: "Admin",
@@ -76,7 +77,7 @@ describe("Dynamic Confirmation Pricing — Real PostgreSQL Integration", () => {
 
     const agent = await prisma.user.create({
       data: {
-        email: `pricing-agent-${stamp}@test.local`,
+        email: `pricing-agent-${stamp}@example.test`,
         passwordHash,
         firstName: "Pricing",
         lastName: "Agent",
@@ -88,7 +89,7 @@ describe("Dynamic Confirmation Pricing — Real PostgreSQL Integration", () => {
 
     const pUser = await prisma.user.create({
       data: {
-        email: `pricing-partner-${stamp}@test.local`,
+        email: `pricing-partner-${stamp}@example.test`,
         passwordHash,
         firstName: "Pricing",
         lastName: "Partner",
