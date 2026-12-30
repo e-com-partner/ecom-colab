@@ -1,8 +1,13 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
+  computeCatalogueEstimatedProfit,
   listAssignedProducts,
   getPartnerCatalogueStats,
 } from "@/modules/products/partner-catalogue";
+import {
+  calculateOrderContribution,
+  resolveContributionRate,
+} from "@/modules/finance/contribution-engine";
 import { prisma } from "@/lib/prisma";
 import type { Category, PartnerProduct } from "@prisma/client";
 
@@ -225,5 +230,197 @@ describe("Partner Catalogue Service", () => {
     const prod2 = assignments[1].product;
     expect(prod2.sellingPrice).toBe(45.0);
     expect(prod2.purchaseCost).toBeNull();
+  });
+
+  it("selects partnerProduct commission fields and product packagingCost/deliveryCost", async () => {
+    const findManySpy = vi.spyOn(prisma.partnerProduct, "findMany").mockResolvedValue([]);
+    await listAssignedProducts(mockPartnerId);
+
+    expect(findManySpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          commissionType: true,
+          commissionValue: true,
+          product: expect.objectContaining({
+            select: expect.objectContaining({
+              packagingCost: true,
+              deliveryCost: true,
+              purchaseCost: true,
+              sellingPrice: true,
+            }),
+          }),
+        }),
+      }),
+    );
+  });
+});
+
+describe("computeCatalogueEstimatedProfit — parity with Nouvelle commande", () => {
+  const baseProduct = {
+    sellingPrice: 80,
+    purchaseCost: 30,
+    packagingCost: 3,
+    deliveryCost: 7,
+  };
+  // Contribution = 80 - (30 + 3 + 7) = 40.00 DT
+  const globalCommission = { commissionType: "PERCENTAGE" as const, commissionValue: 30 };
+  const minContribution = 7;
+
+  function expectedNewOrderProfit(params: {
+    partnerProduct?: { commissionType?: "PERCENTAGE" | "FIXED" | null; commissionValue?: number | null };
+    partner?: { defaultCommissionType?: "PERCENTAGE" | "FIXED" | null; defaultCommissionValue?: number | null; performanceLevel?: { id: string; name: string; sharePercentage: number; isActive: boolean } | null };
+    product?: typeof baseProduct;
+  }) {
+    const prod = params.product ?? baseProduct;
+    const rule = resolveContributionRate({
+      partnerProduct: params.partnerProduct,
+      partner: {
+        commissionType: params.partner?.defaultCommissionType,
+        commissionValue: params.partner?.defaultCommissionValue,
+      },
+      performanceLevel: params.partner?.performanceLevel,
+      global: globalCommission,
+    });
+    const calc = calculateOrderContribution({
+      sellingPrice: prod.sellingPrice,
+      quantity: 1,
+      purchaseCost: prod.purchaseCost,
+      packagingCost: prod.packagingCost,
+      deliveryCost: prod.deliveryCost,
+      discount: 0,
+      minContributionThreshold: minContribution,
+      rateRule: rule,
+    });
+    if (!calc.isEligible || calc.partnerEarning.lte(0)) return null;
+    return calc.partnerEarning.toNumber();
+  }
+
+  it("matches Nouvelle commande with partner+product override (PERCENTAGE and FIXED)", () => {
+    const pctProfit = computeCatalogueEstimatedProfit({
+      partnerProduct: { commissionType: "PERCENTAGE", commissionValue: 45 },
+      partner: {
+        defaultCommissionType: "PERCENTAGE",
+        defaultCommissionValue: 25,
+        performanceLevel: { id: "lvl-1", name: "Gold", sharePercentage: 40, isActive: true },
+      },
+      globalCommission,
+      minContribution,
+      product: baseProduct,
+    });
+    expect(pctProfit).toBe(18); // 40 * 45% = 18
+    expect(pctProfit).toBe(
+      expectedNewOrderProfit({
+        partnerProduct: { commissionType: "PERCENTAGE", commissionValue: 45 },
+        partner: {
+          defaultCommissionType: "PERCENTAGE",
+          defaultCommissionValue: 25,
+          performanceLevel: { id: "lvl-1", name: "Gold", sharePercentage: 40, isActive: true },
+        },
+      }),
+    );
+
+    const fixedProfit = computeCatalogueEstimatedProfit({
+      partnerProduct: { commissionType: "FIXED", commissionValue: 15.5 },
+      partner: { defaultCommissionType: "PERCENTAGE", defaultCommissionValue: 25 },
+      globalCommission,
+      minContribution,
+      product: baseProduct,
+    });
+    expect(fixedProfit).toBe(15.5);
+    expect(fixedProfit).toBe(
+      expectedNewOrderProfit({
+        partnerProduct: { commissionType: "FIXED", commissionValue: 15.5 },
+        partner: { defaultCommissionType: "PERCENTAGE", defaultCommissionValue: 25 },
+      }),
+    );
+  });
+
+  it("matches Nouvelle commande with partner admin override", () => {
+    const profit = computeCatalogueEstimatedProfit({
+      partnerProduct: { commissionType: null, commissionValue: null },
+      partner: {
+        defaultCommissionType: "PERCENTAGE",
+        defaultCommissionValue: 35,
+        performanceLevel: { id: "lvl-1", name: "Gold", sharePercentage: 50, isActive: true },
+      },
+      globalCommission,
+      minContribution,
+      product: baseProduct,
+    });
+    expect(profit).toBe(14); // 40 * 35% = 14
+    expect(profit).toBe(
+      expectedNewOrderProfit({
+        partner: {
+          defaultCommissionType: "PERCENTAGE",
+          defaultCommissionValue: 35,
+          performanceLevel: { id: "lvl-1", name: "Gold", sharePercentage: 50, isActive: true },
+        },
+      }),
+    );
+  });
+
+  it("matches Nouvelle commande with active performance level", () => {
+    const level = { id: "lvl-1", name: "Gold", sharePercentage: 42.5, isActive: true };
+    const profit = computeCatalogueEstimatedProfit({
+      partnerProduct: { commissionType: null, commissionValue: null },
+      partner: {
+        defaultCommissionType: null,
+        defaultCommissionValue: null,
+        performanceLevel: level,
+      },
+      globalCommission,
+      minContribution,
+      product: baseProduct,
+    });
+    expect(profit).toBe(17); // 40 * 42.5% = 17
+    expect(profit).toBe(expectedNewOrderProfit({ partner: { performanceLevel: level } }));
+  });
+
+  it("matches Nouvelle commande with global default (including inactive level fallback)", () => {
+    const inactiveLevel = { id: "lvl-1", name: "Gold", sharePercentage: 50, isActive: false };
+    const profit = computeCatalogueEstimatedProfit({
+      partnerProduct: { commissionType: null, commissionValue: null },
+      partner: {
+        defaultCommissionType: null,
+        defaultCommissionValue: null,
+        performanceLevel: inactiveLevel,
+      },
+      globalCommission,
+      minContribution,
+      product: baseProduct,
+    });
+    expect(profit).toBe(12); // 40 * 30% = 12
+    expect(profit).toBe(expectedNewOrderProfit({ partner: { performanceLevel: inactiveLevel } }));
+  });
+
+  it("returns null for ineligible products (contribution <= minContribution) and zero earning", () => {
+    // Contribution = 47 - (30 + 3 + 7) = 7.00 <= 7.00 -> ineligible
+    const atThresholdProduct = {
+      sellingPrice: 47,
+      purchaseCost: 30,
+      packagingCost: 3,
+      deliveryCost: 7,
+    };
+    expect(
+      computeCatalogueEstimatedProfit({
+        partnerProduct: {},
+        partner: {},
+        globalCommission,
+        minContribution,
+        product: atThresholdProduct,
+      }),
+    ).toBeNull();
+    expect(expectedNewOrderProfit({ product: atThresholdProduct })).toBeNull();
+
+    // Explicit 0% override -> partnerEarning = 0 -> returns null
+    expect(
+      computeCatalogueEstimatedProfit({
+        partnerProduct: { commissionType: "PERCENTAGE", commissionValue: 0 },
+        partner: {},
+        globalCommission,
+        minContribution,
+        product: baseProduct,
+      }),
+    ).toBeNull();
   });
 });

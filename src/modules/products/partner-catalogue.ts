@@ -1,6 +1,12 @@
-import { Prisma } from "@prisma/client";
+import { Prisma, type CommissionType } from "@prisma/client";
+import type Decimal from "decimal.js";
 import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
+import {
+  calculateOrderContribution,
+  resolveContributionRate,
+  type LevelInput,
+} from "@/modules/finance/contribution-engine";
 
 export const CATALOGUE_PAGE_SIZE = 12;
 
@@ -61,6 +67,8 @@ const assignedProductCardSelect = {
   productId: true,
   status: true,
   assignedAt: true,
+  commissionType: true,
+  commissionValue: true,
   product: {
     select: {
       id: true,
@@ -68,6 +76,8 @@ const assignedProductCardSelect = {
       description: true,
       sellingPrice: true,
       purchaseCost: true,
+      packagingCost: true,
+      deliveryCost: true,
       status: true,
       isWinning: true,
       isRecommended: true,
@@ -266,4 +276,60 @@ export async function getAssignedProduct(partnerId: string, productId: string) {
     notFound();
   }
   return assignment;
+}
+
+/**
+ * Computes the partner's estimated profit for a 1-item delivered order
+ * using the canonical contribution engine (without confirmation service).
+ * Returns null when the contribution does not exceed the minimum threshold
+ * or when the partner earning is zero/negative.
+ */
+export function computeCatalogueEstimatedProfit(params: {
+  partnerProduct: {
+    commissionType?: CommissionType | null;
+    commissionValue?: Decimal | number | string | null;
+  };
+  partner: {
+    defaultCommissionType?: CommissionType | null;
+    defaultCommissionValue?: Decimal | number | string | null;
+    performanceLevel?: LevelInput;
+  };
+  globalCommission: {
+    commissionType?: CommissionType;
+    commissionValue?: Decimal | number | string;
+  };
+  minContribution: Decimal | number | string;
+  product: {
+    sellingPrice: Decimal | number | string;
+    purchaseCost: Decimal | number | string;
+    packagingCost: Decimal | number | string;
+    deliveryCost: Decimal | number | string;
+  };
+}): number | null {
+  const rateRule = resolveContributionRate({
+    partnerProduct: params.partnerProduct,
+    partner: {
+      commissionType: params.partner.defaultCommissionType,
+      commissionValue: params.partner.defaultCommissionValue,
+    },
+    performanceLevel: params.partner.performanceLevel,
+    global: params.globalCommission,
+  });
+
+  const calc = calculateOrderContribution({
+    sellingPrice: params.product.sellingPrice,
+    quantity: 1,
+    purchaseCost: params.product.purchaseCost,
+    packagingCost: params.product.packagingCost,
+    deliveryCost: params.product.deliveryCost,
+    discount: 0,
+    minContributionThreshold: params.minContribution,
+    rateRule,
+  });
+
+  if (!calc.isEligible || calc.partnerEarning.lte(0)) {
+    return null;
+  }
+
+  return calc.partnerEarning.toNumber();
 }

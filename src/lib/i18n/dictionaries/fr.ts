@@ -526,6 +526,7 @@ export const fr = {
       myAssignedProducts: "Mes produits assignés",
       catalogPrice: "Prix de vente",
       estimatedProfit: "Votre gain estimé",
+      estimatedProfitNote: "Commande d'1 pièce livrée · emballage et livraison déduits · hors service de confirmation",
       inStock: "En stock",
       outOfStock: "Rupture de stock",
       viewMarketingKit: "Kit marketing",

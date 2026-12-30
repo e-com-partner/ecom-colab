@@ -27,6 +27,7 @@ export type PartnerProductItem = {
   description: string | null;
   sellingPrice: number | string;
   purchaseCost: number | string | null;
+  estimatedProfit?: number | null;
   status: string;
   isWinning: boolean;
   isRecommended: boolean;
@@ -105,6 +106,10 @@ export function PartnerProductCard({ product }: PartnerProductCardProps) {
       ? Number(product.purchaseCost)
       : null;
   const purchaseCostFormatted = purchaseCostNum ? formatPrice(purchaseCostNum) : null;
+  const estimatedProfitFormatted =
+    product.estimatedProfit != null && Number(product.estimatedProfit) > 0
+      ? formatPrice(product.estimatedProfit)
+      : null;
 
   const lightboxProduct: LightboxProduct = {
     id: product.id,
@@ -234,6 +239,26 @@ export function PartnerProductCard({ product }: PartnerProductCardProps) {
               )}
             </div>
           </div>
+
+          {estimatedProfitFormatted && (
+            <div
+              data-testid="estimated-profit-banner"
+              className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3.5 py-2.5 dark:border-emerald-500/25 dark:bg-emerald-500/15"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                  {t.estimatedProfit}
+                </span>
+                <div className="flex items-baseline gap-1 text-base sm:text-lg font-bold tracking-tight text-emerald-700 dark:text-emerald-300">
+                  <span>{estimatedProfitFormatted}</span>
+                  <span className="text-xs font-semibold">{currencySymbol}</span>
+                </div>
+              </div>
+              <p className="mt-1 text-[11px] leading-snug text-emerald-700/85 dark:text-emerald-300/80">
+                {t.estimatedProfitNote}
+              </p>
+            </div>
+          )}
 
           {/* Bottom Bar: Action link & Media kit badge */}
           <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/40 text-xs">

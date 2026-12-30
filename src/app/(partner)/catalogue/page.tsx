@@ -11,7 +11,13 @@ import {
   X,
 } from "lucide-react";
 import { requireSession } from "@/lib/rbac";
+import { getPartnerById } from "@/modules/partners/queries";
 import {
+  getGlobalCommission,
+  getMinOrderContribution,
+} from "@/modules/settings/service";
+import {
+  computeCatalogueEstimatedProfit,
   getPartnerCatalogueStats,
   listAssignedProductsPage,
 } from "@/modules/products/partner-catalogue";
@@ -55,7 +61,16 @@ export default async function CataloguePage({
   const search = params.q?.trim();
   const page = Math.max(1, Number(params.page) || 1);
 
-  const [stats, { items: assignments, totalPages }] = await Promise.all([
+  const [
+    partner,
+    globalCommission,
+    minContribution,
+    stats,
+    { items: assignments, totalPages },
+  ] = await Promise.all([
+    getPartnerById(user.partnerId!),
+    getGlobalCommission(),
+    getMinOrderContribution(),
     getPartnerCatalogueStats(user.partnerId!),
     listAssignedProductsPage(user.partnerId!, {
       categoryId: categoryId || undefined,
@@ -236,35 +251,54 @@ export default async function CataloguePage({
         )
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {assignments.map(({ product }) => (
-            <PartnerProductCard
-              key={product.id}
-              product={{
-                id: product.id,
-                name: product.name,
-                description: product.description,
-                sellingPrice: product.sellingPrice.toString(),
-                purchaseCost: product.purchaseCost ? product.purchaseCost.toString() : null,
-                status: product.status,
-                isWinning: product.isWinning,
-                isRecommended: product.isRecommended,
-                isNew: product.isNew,
-                categoryRef: product.categoryRef,
-                media: product.media.map((m) => ({
-                  id: m.id,
-                  type: m.type,
-                  googleDriveUrl: m.googleDriveUrl,
-                  title: m.title,
-                  sortOrder: m.sortOrder,
-                })),
-                marketingAssets: product.marketingAssets.map((a) => ({
-                  id: a.id,
-                  kind: a.kind,
-                  title: a.title,
-                })),
-              }}
-            />
-          ))}
+          {assignments.map((assignment) => {
+            const { product } = assignment;
+            const estimatedProfit = computeCatalogueEstimatedProfit({
+              partnerProduct: {
+                commissionType: assignment.commissionType,
+                commissionValue: assignment.commissionValue,
+              },
+              partner,
+              globalCommission,
+              minContribution,
+              product: {
+                sellingPrice: product.sellingPrice,
+                purchaseCost: product.purchaseCost,
+                packagingCost: product.packagingCost,
+                deliveryCost: product.deliveryCost,
+              },
+            });
+            return (
+              <PartnerProductCard
+                key={product.id}
+                product={{
+                  id: product.id,
+                  name: product.name,
+                  description: product.description,
+                  sellingPrice: product.sellingPrice.toString(),
+                  purchaseCost: product.purchaseCost ? product.purchaseCost.toString() : null,
+                  estimatedProfit,
+                  status: product.status,
+                  isWinning: product.isWinning,
+                  isRecommended: product.isRecommended,
+                  isNew: product.isNew,
+                  categoryRef: product.categoryRef,
+                  media: product.media.map((m) => ({
+                    id: m.id,
+                    type: m.type,
+                    googleDriveUrl: m.googleDriveUrl,
+                    title: m.title,
+                    sortOrder: m.sortOrder,
+                  })),
+                  marketingAssets: product.marketingAssets.map((a) => ({
+                    id: a.id,
+                    kind: a.kind,
+                    title: a.title,
+                  })),
+                }}
+              />
+            );
+          })}
         </div>
       )}
 
