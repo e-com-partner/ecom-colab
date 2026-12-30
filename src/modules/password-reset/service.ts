@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/modules/audit/service";
 import type { AuthLang } from "@/components/auth/auth-i18n";
@@ -21,6 +22,23 @@ export function generateResetToken(): string {
 
 export function hashResetToken(rawToken: string): string {
   return crypto.createHash("sha256").update(rawToken).digest("hex");
+}
+
+export type PasswordResetTx = Pick<Prisma.TransactionClient, "passwordResetToken">;
+
+/**
+ * Invalidates all unused password-reset tokens for a user inside an active transaction.
+ */
+export async function invalidateUserPasswordResetTokens(
+  tx: PasswordResetTx,
+  userId: string,
+  now: Date = new Date(),
+): Promise<number> {
+  const result = await tx.passwordResetToken.updateMany({
+    where: { userId, usedAt: null },
+    data: { usedAt: now },
+  });
+  return result.count;
 }
 
 export type ProcessResetRequestResult =
@@ -75,10 +93,7 @@ export async function processPasswordResetRequest(params: {
   const expiresAt = new Date(now.getTime() + PASSWORD_RESET_TOKEN_TTL_MS);
 
   await prisma.$transaction(async (tx) => {
-    await tx.passwordResetToken.updateMany({
-      where: { userId: user.id, usedAt: null },
-      data: { usedAt: now },
-    });
+    await invalidateUserPasswordResetTokens(tx, user.id, now);
 
     const created = await tx.passwordResetToken.create({
       data: {

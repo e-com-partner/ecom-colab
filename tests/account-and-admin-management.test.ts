@@ -197,6 +197,9 @@ describe("Account Settings & Administrator Management", () => {
           findUniqueOrThrow: vi.fn().mockResolvedValue(mockUser),
           update: vi.fn().mockResolvedValue({}),
         },
+        passwordResetToken: {
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
         auditLog: {
           create: vi.fn().mockResolvedValue({}),
         },
@@ -226,6 +229,12 @@ describe("Account Settings & Administrator Management", () => {
       const updatedHash = mockTx.user.update.mock.calls[0][0].data.passwordHash;
       const isMatch = await bcrypt.compare("BrandNewSecurePassword2026!", updatedHash);
       expect(isMatch).toBe(true);
+
+      // Verify pending reset tokens were invalidated
+      expect(mockTx.passwordResetToken.updateMany).toHaveBeenCalledWith({
+        where: { userId: "user_1", usedAt: null },
+        data: { usedAt: expect.any(Date) },
+      });
 
       // Verify audit log
       expect(mockTx.auditLog.create).toHaveBeenCalledWith(
@@ -491,6 +500,9 @@ describe("Account Settings & Administrator Management", () => {
         user: {
           update: vi.fn().mockResolvedValue({}),
         },
+        passwordResetToken: {
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
         auditLog: {
           create: vi.fn().mockResolvedValue({}),
         },
@@ -502,6 +514,10 @@ describe("Account Settings & Administrator Management", () => {
 
       const res = await resetAdminPassword("actor_super", "admin_1", "NewSuperAdminPass2026!");
       expect(res.success).toBe(true);
+      expect(mockTx.passwordResetToken.updateMany).toHaveBeenCalledWith({
+        where: { userId: "admin_1", usedAt: null },
+        data: { usedAt: expect.any(Date) },
+      });
 
       const updatedHash = mockTx.user.update.mock.calls[0][0].data.passwordHash;
       const isMatch = await bcrypt.compare("NewSuperAdminPass2026!", updatedHash);

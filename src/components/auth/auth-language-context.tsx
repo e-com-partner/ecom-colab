@@ -51,9 +51,26 @@ export function AuthLanguageProvider({ children }: { children: React.ReactNode }
   const setLang = useCallback((newLang: AuthLang) => {
     try {
       localStorage.setItem("ep_auth_lang", newLang);
-      window.dispatchEvent(new Event("ep-lang-change"));
     } catch {
       // LocalStorage access restricted
+    }
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.has("lang")) {
+          url.searchParams.set("lang", newLang);
+          window.history.replaceState(
+            window.history.state,
+            "",
+            `${url.pathname}${url.search}${url.hash}`,
+          );
+        }
+      } catch {
+        // History replaceState restricted
+      }
+      document.documentElement.lang = newLang;
+      document.documentElement.dir = newLang === "ar" ? "rtl" : "ltr";
+      window.dispatchEvent(new Event("ep-lang-change"));
     }
   }, []);
 

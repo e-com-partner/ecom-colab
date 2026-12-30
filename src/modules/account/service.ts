@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/modules/audit/service";
+import { invalidateUserPasswordResetTokens } from "@/modules/password-reset/service";
 
 export type UserAccountDTO = {
   id: string;
@@ -177,12 +178,13 @@ export async function changeAccountPassword(
       throw new Error("Le nouveau mot de passe doit être différent de l'actuel.");
     }
 
-    // 3. Hash and store new password
+    // 3. Hash and store new password, and invalidate any pending reset tokens
     const newHash = await bcrypt.hash(parsed.newPassword, 12);
     await tx.user.update({
       where: { id: userId },
       data: { passwordHash: newHash },
     });
+    await invalidateUserPasswordResetTokens(tx, userId);
 
     // 4. Audit Log record
     await recordAudit(tx, {

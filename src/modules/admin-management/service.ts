@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Role, UserStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/modules/audit/service";
+import { invalidateUserPasswordResetTokens } from "@/modules/password-reset/service";
 import { getSetting } from "@/modules/settings/service";
 import { SETTING_KEYS } from "@/modules/settings/defaults";
 import { PERMISSIONS, type Permission } from "@/lib/permissions";
@@ -316,6 +317,7 @@ export async function resetAdminPassword(
       where: { id: adminId },
       data: { passwordHash },
     });
+    await invalidateUserPasswordResetTokens(tx, adminId);
 
     await recordAudit(tx, {
       actorId,

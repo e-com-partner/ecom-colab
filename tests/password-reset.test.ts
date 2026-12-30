@@ -14,6 +14,7 @@ import { validatePasswordForRole } from "@/modules/password-reset/schemas";
 import {
   BCRYPT_COST,
   hashResetToken,
+  invalidateUserPasswordResetTokens,
   processPasswordResetRequest,
   resetPasswordWithToken,
   validateResetTokenStatus,
@@ -545,5 +546,20 @@ describe("password-reset service & routes", () => {
       requiresStrongPassword: true,
     });
     expect(txSpy).not.toHaveBeenCalled();
+  });
+
+  it("invalidateUserPasswordResetTokens marks all unused tokens used inside the transaction", async () => {
+    const now = new Date("2026-12-30T15:00:00.000Z");
+    const updateMany = vi.fn().mockResolvedValue({ count: 2 });
+    const count = await invalidateUserPasswordResetTokens(
+      { passwordResetToken: { updateMany } } as unknown as Prisma.TransactionClient,
+      "u-42",
+      now,
+    );
+    expect(count).toBe(2);
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { userId: "u-42", usedAt: null },
+      data: { usedAt: now },
+    });
   });
 });
