@@ -113,7 +113,7 @@ export function HeroSection() {
                 <span className="h-3 w-3 rounded-full bg-amber-500/80 inline-block" />
                 <span className="h-3 w-3 rounded-full bg-emerald-500/80 inline-block" />
                 <span className="ml-2 hidden sm:inline font-mono text-[11px] text-slate-500">
-                  https://app.ecompartner.tn/tableau-de-bord
+                  https://e-com-partner.vercel.app/tableau-de-bord
                 </span>
               </div>
               <div className="flex items-center gap-2">

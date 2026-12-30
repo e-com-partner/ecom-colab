@@ -6,6 +6,7 @@ import { Copy, Check, Share2, Sparkles, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
+import { useI18n } from "@/lib/i18n";
 
 export function ReferralLinkCard({
   code,
@@ -14,6 +15,7 @@ export function ReferralLinkCard({
   code: string;
   url: string;
 }) {
+  const { t } = useI18n();
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -24,10 +26,10 @@ export function ReferralLinkCard({
     try {
       await navigator.clipboard.writeText(fullUrl);
       setCopiedLink(true);
-      toast.success("Lien de parrainage copié dans le presse-papier !");
+      toast.success(t("partnerPortal.referrals.linkCopiedToast"));
       setTimeout(() => setCopiedLink(false), 2000);
     } catch {
-      toast.error("Impossible de copier le lien.");
+      toast.error(t("partnerPortal.referrals.linkCopyErrorToast"));
     }
   };
 
@@ -35,42 +37,42 @@ export function ReferralLinkCard({
     try {
       await navigator.clipboard.writeText(code);
       setCopiedCode(true);
-      toast.success("Code de parrainage copié !");
+      toast.success(t("partnerPortal.referrals.codeCopiedToast"));
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      toast.error("Impossible de copier le code.");
+      toast.error(t("partnerPortal.referrals.codeCopyErrorToast"));
     }
   };
 
   const shareText = encodeURIComponent(
-    `Rejoignez notre réseau de partenaires e-commerce avec mon code de parrainage ${code} : ${fullUrl}`,
+    t("partnerPortal.referrals.whatsappShareText", { code, url: fullUrl }),
   );
   const whatsappUrl = `https://wa.me/?text=${shareText}`;
 
   return (
     <Card className="shadow-soft border-primary/20 bg-gradient-to-br from-card to-primary/5">
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-lg flex items-center gap-2 text-foreground">
-            <Sparkles className="h-5 w-5 text-primary" />
-            Votre lien & code de parrainage
+            <Sparkles className="h-5 w-5 shrink-0 text-primary" />
+            {t("partnerPortal.referrals.linkCardTitle")}
           </CardTitle>
-          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-            Actif
+          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary shrink-0">
+            {t("partnerPortal.referrals.activeBadge")}
           </span>
         </div>
         <CardDescription>
-          Invitez de nouveaux partenaires avec votre lien unique. Dès qu&apos;ils livrent leur première commande qualifiée, vous percevez des commissions sur leur activité.
+          {t("partnerPortal.referrals.linkCardDesc")}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Code display */}
         <div>
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-            Votre code de parrainage :
+            {t("partnerPortal.referrals.yourCodeLabel")}
           </label>
           <div className="flex items-center gap-2">
-            <div className="rounded-lg border bg-muted/50 px-4 py-2 font-mono text-base font-extrabold tracking-wider text-foreground">
+            <div dir="ltr" className="rounded-lg border bg-muted/50 px-4 py-2 font-mono text-base font-extrabold tracking-wider text-foreground">
               {code}
             </div>
             <Button
@@ -85,7 +87,7 @@ export function ReferralLinkCard({
               ) : (
                 <Copy className="h-4 w-4" />
               )}
-              {copiedCode ? "Copié" : "Copier le code"}
+              {copiedCode ? t("partnerPortal.referrals.copiedCode") : t("partnerPortal.referrals.copyCode")}
             </Button>
           </div>
         </div>
@@ -93,13 +95,14 @@ export function ReferralLinkCard({
         {/* Link input & copy */}
         <div>
           <label className="text-xs font-semibold text-muted-foreground mb-1 block">
-            Votre lien direct d&apos;inscription :
+            {t("partnerPortal.referrals.yourDirectLinkLabel")}
           </label>
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <Input
               readOnly
+              dir="ltr"
               value={fullUrl}
-              className="font-mono text-xs bg-muted/30 text-foreground selection:bg-primary/20"
+              className="font-mono text-xs bg-muted/30 text-foreground selection:bg-primary/20 text-left"
             />
             <Button
               type="button"
@@ -112,7 +115,7 @@ export function ReferralLinkCard({
               ) : (
                 <Copy className="h-4 w-4" />
               )}
-              {copiedLink ? "Lien copié !" : "Copier le lien"}
+              {copiedLink ? t("partnerPortal.referrals.copiedCode") : t("partnerPortal.referrals.copyLink")}
             </Button>
             <Button
               asChild
@@ -123,7 +126,7 @@ export function ReferralLinkCard({
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                title="Partager sur WhatsApp"
+                title={t("partnerPortal.referrals.shareWhatsappTitle")}
               >
                 <MessageCircle className="h-4 w-4" />
                 WhatsApp
@@ -135,7 +138,7 @@ export function ReferralLinkCard({
         <div className="rounded-lg bg-muted/40 p-3 text-xs text-muted-foreground flex items-center gap-2">
           <Share2 className="h-4 w-4 shrink-0 text-primary" />
           <span>
-            Astuce : Vos filleuls doivent simplement s&apos;inscrire via ce lien ou saisir votre code lors de leur enregistrement.
+            {t("partnerPortal.referrals.linkTip")}
           </span>
         </div>
       </CardContent>

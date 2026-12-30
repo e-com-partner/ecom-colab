@@ -9,12 +9,16 @@ import { AccountSettingsForm } from "@/components/account/account-settings-form"
 import { PushOptInCard } from "@/components/push/push-opt-in-card";
 import { PartnerPushSettings } from "@/components/push/partner-push-settings";
 import { sendTestPushPartnerAction } from "@/app/(admin)/parametres/notifications/actions";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export const metadata: Metadata = { title: "Paramètres du compte" };
 export const dynamic = "force-dynamic";
 
 export default async function PartnerAccountSettingsPage() {
   const user = await requireSession(["PARTNER"]);
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
   const [account, devices, prefs, notifPage] = await Promise.all([
     getUserAccount(user.id),
     listUserPushDevices(user.id),
@@ -26,9 +30,9 @@ export default async function PartnerAccountSettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Paramètres du compte</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{dict.account.pageTitle}</h1>
         <p className="text-sm text-muted-foreground">
-          Gérez vos informations personnelles, vos préférences de notifications et la sécurité de votre compte partenaire.
+          {dict.account.partnerPageSubtitle}
         </p>
       </div>
 
@@ -44,8 +48,8 @@ export default async function PartnerAccountSettingsPage() {
           lastSeenAt: d.lastSeenAt.toISOString(),
         }))}
         onSendTest={sendTestPushPartnerAction}
-        title="Notifications Push mobiles"
-        description="Recevez vos statuts de commandes, commissions et annonces directement sur votre smartphone."
+        title={dict.account.pushCardTitle}
+        description={dict.account.pushCardDesc}
       />
 
       <PartnerPushSettings

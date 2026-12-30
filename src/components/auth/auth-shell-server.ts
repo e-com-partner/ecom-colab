@@ -3,24 +3,17 @@ import {
   getDeliveryPartnersConfig,
   getPlatformBranding,
 } from "@/modules/branding/service";
-import type { AuthPagesDesign, ResolvedBranding } from "@/modules/branding/defaults";
-import { getServerLocale } from "@/lib/i18n/server";
+import type { ResolvedBranding } from "@/modules/branding/defaults";
 
 export async function getAuthPageShellData() {
-  const [authDesign, platformBranding, deliveryPartnersConfig, locale] =
+  const [authDesign, platformBranding, deliveryPartnersConfig] =
     await Promise.all([
       getAuthPagesDesign(),
       getPlatformBranding(),
       getDeliveryPartnersConfig(),
-      getServerLocale(),
     ]);
 
-  const localizedAuthDesign: AuthPagesDesign = {
-    ...authDesign,
-    content: {
-      [locale]: authDesign.content[locale],
-    } as AuthPagesDesign["content"],
-  };
+  const localizedAuthDesign = authDesign;
 
   const branding: ResolvedBranding = {
     name: platformBranding.platformName,

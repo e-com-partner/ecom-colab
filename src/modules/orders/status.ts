@@ -14,6 +14,7 @@ import {
 } from "@/modules/push/service";
 import type { PushEventKey } from "@/modules/push/events";
 import { buildEarningReversalBody, buildStatusBody, ORDER_STATUS_LABELS } from "@/modules/orders/labels";
+import { checkAndQualifyOrder } from "@/modules/referrals/qualification";
 import { checkTransition } from "./transitions";
 
 export class StatusError extends Error {}
@@ -148,6 +149,7 @@ export async function changeOrderStatus(opts: {
         confirmationFee: order.confirmationFee,
         grossPartnerEarning: order.grossPartnerEarning,
       });
+      await checkAndQualifyOrder(orderId, tx);
       financeNote = {
         earning: earning?.amount.toFixed(3) ?? "0.000",
         settlementDueAt: settlementDueAt?.toISOString() ?? null,

@@ -42,16 +42,18 @@ type ProductOption = {
 
 const initialState: OrderActionState = { ok: false };
 
-function getSourceLabel(source: string, levelName?: string | null) {
+type TranslateFn = (path: string, params?: Record<string, string | number>) => string;
+
+function getSourceLabel(t: TranslateFn, source: string, levelName?: string | null) {
   switch (source) {
     case "PARTNER_PRODUCT":
-      return "produit personnalisé";
+      return t("orders.sourceProduct");
     case "PARTNER":
-      return "admin partenaire";
+      return t("orders.sourcePartner");
     case "PERFORMANCE_LEVEL":
-      return levelName ? `niveau ${levelName}` : "niveau de performance";
+      return levelName ? t("orders.sourceLevel", { level: levelName }) : t("orders.sourceLevelFallback");
     case "GLOBAL":
-      return "défaut global";
+      return t("orders.sourceDefault");
     default:
       return source;
   }
@@ -82,12 +84,6 @@ export function OrderForm({
 
   const product = products.find((p) => p.id === productId);
 
-  useEffect(() => {
-    if (product) {
-      setSellingPriceInput(String(product.sellingPrice));
-    }
-  }, [productId, product]);
-
   const parsedPrice = parseFloat(sellingPriceInput);
   const hasValidPrice = !isNaN(parsedPrice) && parsedPrice > 0;
   const effectiveSellingPrice = hasValidPrice ? parsedPrice : (product?.sellingPrice ?? 0);
@@ -115,12 +111,12 @@ export function OrderForm({
 
   useEffect(() => {
     if (state.ok) {
-      toast.success(state.message ?? "Commande enregistrée.");
+      toast.success(state.message ?? t("orders.orderSavedFallback"));
       router.push("/mes-commandes");
       router.refresh();
     }
     if (!state.ok && state.error) toast.error(state.error);
-  }, [state, router]);
+  }, [state, router, t]);
 
   // Pure canonical contribution calculation
   const calculation: ContributionCalculationResult | null = useMemo(() => {
@@ -159,11 +155,18 @@ export function OrderForm({
                 id="productId"
                 name="productId"
                 value={productId}
-                onChange={(e) => setProductId(e.target.value)}
+                onChange={(e) => {
+                  const nextId = e.target.value;
+                  setProductId(nextId);
+                  const nextProduct = products.find((p) => p.id === nextId);
+                  if (nextProduct) {
+                    setSellingPriceInput(String(nextProduct.sellingPrice));
+                  }
+                }}
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} — stock {p.stockQuantity}
+                    {t("orders.productStockOption", { name: p.name, stock: p.stockQuantity })}
                   </option>
                 ))}
               </NativeSelect>
@@ -331,6 +334,7 @@ export function OrderForm({
                 <Row
                   label={t("orders.minThresholdRequired")}
                   value={`> ${formatMoney(calculation.minContributionThreshold)}`}
+                  valueDir="ltr"
                 />
                 <div className="my-2 border-t" />
                 {calculation.isEligible ? (
@@ -338,7 +342,7 @@ export function OrderForm({
                     <Row
                       label={
                         confirmationMethod === "PLATFORM_SERVICE"
-                          ? "Commission brute estimée"
+                          ? t("orders.grossCommissionEstimated")
                           : t("orders.partnerEarning")
                       }
                       value={formatMoney(calculation.partnerEarning)}
@@ -348,11 +352,11 @@ export function OrderForm({
                     {confirmationMethod === "PLATFORM_SERVICE" && (
                       <>
                         <Row
-                          label="Frais service confirmation (si confirmée)"
+                          label={t("orders.confirmationServiceFeeRow")}
                           value={`− ${formatMoney(confirmationServiceFee)}`}
                         />
                         <Row
-                          label="Commission nette estimée"
+                          label={t("orders.netCommissionEstimated")}
                           value={formatMoney(
                             Math.max(
                               0,
@@ -372,8 +376,11 @@ export function OrderForm({
                     <p className="text-xs text-muted-foreground">
                       {product?.commissionType === "PERCENTAGE"
                         ? `${product.commissionValue} %`
-                        : `Forfait ${formatMoney(product?.commissionValue ?? 0)}`}{" "}
-                      ({getSourceLabel(product?.commissionSource ?? "", product?.performanceLevelName)})
+                        : t("orders.fixedFeeCalculation", {
+                            fee: formatMoney(product?.commissionValue ?? 0),
+                            qty: quantity,
+                          })}{" "}
+                      ({getSourceLabel(t, product?.commissionSource ?? "", product?.performanceLevelName)})
                     </p>
                   </>
                 ) : (
@@ -422,7 +429,7 @@ export function OrderForm({
                 <>
                   <div className="space-y-2.5">
                     <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      Méthode de confirmation *
+                      {t("orders.confirmationMethodLabel")}
                     </p>
 
                     {/* Option A: Partner Confirmation */}
@@ -442,17 +449,17 @@ export function OrderForm({
                         onChange={() => setConfirmationMethod("PARTNER")}
                         className="mt-1 h-4 w-4 accent-primary"
                       />
-                      <div className="space-y-1 text-xs">
+                      <div className="min-w-0 flex-1 space-y-1 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-foreground">
-                            Confirmation par le partenaire
+                            {t("orders.confirmByPartnerTitle")}
                           </span>
-                          <Badge variant="outline" className="text-[10px]">
-                            0.000 DT
+                          <Badge variant="outline" className="text-[10px]" dir="ltr">
+                            {formatMoney(0)}
                           </Badge>
                         </div>
                         <p className="text-muted-foreground leading-relaxed">
-                          Le partenaire contacte lui-même le client et confirme la commande.
+                          {t("orders.confirmByPartnerDesc")}
                         </p>
                       </div>
                     </label>
@@ -477,24 +484,28 @@ export function OrderForm({
                         onChange={() => setConfirmationMethod("PLATFORM_SERVICE")}
                         className="mt-1 h-4 w-4 accent-primary"
                       />
-                      <div className="space-y-1 text-xs">
+                      <div className="min-w-0 flex-1 space-y-1 text-xs">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-foreground">
-                            Confirmation par notre service
+                            {t("orders.confirmByServiceTitle")}
                           </span>
-                          <Badge variant="secondary" className="text-[10px] font-semibold">
-                            {confirmationServiceFee.toFixed(3)} DT
+                          <Badge variant="secondary" className="text-[10px] font-semibold" dir="ltr">
+                            {formatMoney(confirmationServiceFee)}
                           </Badge>
                         </div>
                         <p className="text-muted-foreground leading-relaxed">
-                          Notre équipe contacte le client et s&apos;occupe de la confirmation.
+                          {t("orders.confirmByServiceDesc")}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          Frais de {confirmationServiceFee.toFixed(3)} DT déduits de votre commission uniquement si la commande est confirmée par notre service.
+                          {t("orders.confirmServiceFeeDeduction", {
+                            fee: formatMoney(confirmationServiceFee),
+                          })}
                         </p>
                         {!serviceEligible && calculation && calculation.isEligible && (
                           <p className="font-medium text-destructive">
-                            Commission brute insuffisante (&lt; {confirmationServiceFee.toFixed(3)} DT) pour utiliser ce service.
+                            {t("orders.insufficientGrossCommissionForService", {
+                              fee: formatMoney(confirmationServiceFee),
+                            })}
                           </p>
                         )}
                       </div>
@@ -529,12 +540,12 @@ export function OrderForm({
                   <Button type="submit" className="w-full" disabled={!canSubmit}>
                     {pending && <Loader2 className="h-4 w-4 animate-spin" />}
                     {effectiveMethod === "PLATFORM_SERVICE"
-                      ? "Envoyer au service de confirmation"
+                      ? t("orders.submitToConfirmationService")
                       : t("orders.confirmSubmitButton")}
                   </Button>
                   <p className="text-center text-[11px] text-muted-foreground">
                     {effectiveMethod === "PLATFORM_SERVICE"
-                      ? "Statut initial : En attente de confirmation (transmise en logistique après confirmation)."
+                      ? t("orders.initialStatusPendingService")
                       : t("orders.initialStatusNotice")}
                   </p>
                 </>
@@ -552,16 +563,21 @@ function Row({
   value,
   bold,
   highlight,
+  valueDir,
 }: {
   label: string;
   value: string;
   bold?: boolean;
   highlight?: boolean;
+  valueDir?: "ltr" | "rtl";
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
       <span className="text-muted-foreground">{label}</span>
-      <span className={cn(bold && "font-semibold", highlight && "font-semibold text-primary")}>
+      <span
+        dir={valueDir}
+        className={cn(bold && "font-semibold", highlight && "font-semibold text-primary")}
+      >
         {value}
       </span>
     </div>

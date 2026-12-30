@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useI18n } from "@/lib/i18n";
 import type { PartnerPushPreferencesSnapshot } from "@/modules/push/preferences";
 import { togglePartnerPushPreferenceAction } from "@/app/(partner)/mon-compte/push-actions";
 import {
@@ -30,6 +31,8 @@ type Props = {
 };
 
 export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props) {
+  const { t, locale } = useI18n();
+  const dateLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-GB" : "fr-FR";
   const [prefs, setPrefs] = useState(initialPrefs);
   const [items, setItems] = useState(recentNotifications);
   const [pending, startTransition] = useTransition();
@@ -43,9 +46,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
     startTransition(async () => {
       try {
         await togglePartnerPushPreferenceAction(actionKey, checked);
-        toast.success("Préférence enregistrée.");
+        toast.success(t("account.pushPrefsUpdated"));
       } catch {
-        toast.error("Impossible de mettre à jour cette préférence.");
+        toast.error(t("account.pushPrefsError"));
       }
     });
   }
@@ -67,7 +70,7 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
       if (res.ok) {
         const now = new Date().toISOString();
         setItems((prev) => prev.map((n) => ({ ...n, readAt: n.readAt ?? now })));
-        toast.success("Toutes les notifications ont été marquées comme lues.");
+        toast.success(t("account.notifMarkedAllRead"));
       }
     });
   }
@@ -79,9 +82,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
           <div className="flex items-center gap-2">
             <Bell className="h-5 w-5 text-primary" />
             <div>
-              <CardTitle className="text-base">Préférences de notifications Push</CardTitle>
+              <CardTitle className="text-base">{t("account.pushPrefsTitle")}</CardTitle>
               <CardDescription>
-                Choisissez les catégories de notifications que vous souhaitez recevoir.
+                {t("account.pushPrefsSubtitle")}
               </CardDescription>
             </div>
           </div>
@@ -95,9 +98,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                 onCheckedChange={(v) => handleToggle("pushEnabled", "PUSH_ENABLED", Boolean(v))}
               />
               <div>
-                <div className="text-sm font-medium">Activer les notifications Push</div>
+                <div className="text-sm font-medium">{t("account.pushMasterLabel")}</div>
                 <div className="text-xs text-muted-foreground">
-                  Interrupteur principal pour vos appareils enregistrés
+                  {t("account.pushMasterDesc")}
                 </div>
               </div>
             </label>
@@ -109,9 +112,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                 onCheckedChange={(v) => handleToggle("ordersEnabled", "CAT_ORDERS", Boolean(v))}
               />
               <div>
-                <div className="text-sm font-medium">Commandes</div>
+                <div className="text-sm font-medium">{t("account.pushOrdersLabel")}</div>
                 <div className="text-xs text-muted-foreground">
-                  Soumission, confirmation, expédition, livraison, retours
+                  {t("account.pushOrdersDesc")}
                 </div>
               </div>
             </label>
@@ -123,9 +126,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                 onCheckedChange={(v) => handleToggle("financeEnabled", "CAT_FINANCE", Boolean(v))}
               />
               <div>
-                <div className="text-sm font-medium">Finances & retraits</div>
+                <div className="text-sm font-medium">{t("account.pushFinanceLabel")}</div>
                 <div className="text-xs text-muted-foreground">
-                  Commissions créditées, solde, validation ou refus de retrait
+                  {t("account.pushFinanceDesc")}
                 </div>
               </div>
             </label>
@@ -139,9 +142,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                 }
               />
               <div>
-                <div className="text-sm font-medium">Annonces & nouveautés</div>
+                <div className="text-sm font-medium">{t("account.pushAnnouncementsLabel")}</div>
                 <div className="text-xs text-muted-foreground">
-                  Nouveaux produits, offres et communications de l&apos;administration
+                  {t("account.pushAnnouncementsDesc")}
                 </div>
               </div>
             </label>
@@ -150,7 +153,7 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
           <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
             <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600" />
             <span>
-              Les alertes critiques liées à la sécurité ou au statut de votre compte restent actives conformément à la politique de la plateforme.
+              {t("account.pushSecurityNotice")}
             </span>
           </div>
         </CardContent>
@@ -160,9 +163,9 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-base">Historique récent de vos notifications</CardTitle>
+              <CardTitle className="text-base">{t("account.recentNotificationsTitle")}</CardTitle>
               <CardDescription>
-                Notifications personnelles et annonces reçues sur votre compte.
+                {t("account.recentNotificationsSubtitle")}
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -174,13 +177,13 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                 disabled={pending || items.every((i) => i.readAt !== null)}
               >
                 <CheckCheck className="me-1.5 h-3.5 w-3.5" />
-                Tout marquer comme lu
+                {t("account.markAllRead")}
               </Button>
               <Link
                 href="/mes-notifications"
                 className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
               >
-                Tout voir
+                {t("account.viewAll")}
                 <ExternalLink className="h-3 w-3" />
               </Link>
             </div>
@@ -188,7 +191,7 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
         </CardHeader>
         <CardContent>
           {items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucune notification pour le moment.</p>
+            <p className="text-sm text-muted-foreground">{t("account.noNotificationsYet")}</p>
           ) : (
             <div className="divide-y divide-border">
               {items.map((n) => (
@@ -197,12 +200,12 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-foreground">{n.title}</span>
                       <Badge variant={n.readAt ? "outline" : "default"} className="text-[10px]">
-                        {n.readAt ? "Lu" : "Nouveau"}
+                        {n.readAt ? t("account.notifRead") : t("account.notifNew")}
                       </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground">{n.body}</p>
                     <p className="text-[11px] text-muted-foreground">
-                      {new Date(n.createdAt).toLocaleString("fr-FR")}
+                      {new Date(n.createdAt).toLocaleString(dateLocale)}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
@@ -215,7 +218,7 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                         onClick={() => handleMarkRead(n.id)}
                         disabled={pending}
                       >
-                        Marquer lu
+                        {t("account.notifMarkRead")}
                       </Button>
                     )}
                     {n.link && (
@@ -223,7 +226,7 @@ export function PartnerPushSettings({ initialPrefs, recentNotifications }: Props
                         href={n.link}
                         className="text-xs font-medium text-primary hover:underline"
                       >
-                        Ouvrir
+                        {t("account.notifOpen")}
                       </Link>
                     )}
                   </div>

@@ -63,7 +63,7 @@ export function PartnerBreakdownModal({
       <Dialog.Trigger asChild>
         <Button variant="ghost" size="sm" className="gap-1 text-xs text-primary hover:text-primary hover:bg-primary/10">
           <Calculator className="h-3.5 w-3.5" />
-          {locale === "ar" ? "تفاصيل الحساب ($R, E, P, A, B, C$)" : locale === "en" ? "Breakdown ($R, E, P, A, B, C$)" : "Détails ($R, E, P, A, B, C$)"}
+          {locale === "ar" ? "تفاصيل احتساب العمولة" : locale === "en" ? "Calculation Details" : "Détails du calcul"}
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -117,7 +117,7 @@ export function PartnerBreakdownModal({
             <div className="divide-y rounded-lg border bg-card">
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-medium text-foreground">1. {locale === "ar" ? "الإيرادات المحصلة ($R$)" : locale === "en" ? "Collected Turnover ($R$)" : "Chiffre d'affaires collecté ($R$)"}</span>
+                  <span className="font-medium text-foreground">1. {locale === "ar" ? "الإيرادات المحصلة" : locale === "en" ? "Collected Revenue" : "Chiffre d'affaires encaissé"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "صافي قيمة الطلب" : locale === "en" ? "Net order value" : "Revenu net réglé de la commande"}</p>
                 </div>
                 <span className="font-mono font-semibold text-foreground">
@@ -127,7 +127,7 @@ export function PartnerBreakdownModal({
 
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-medium text-foreground">2. {locale === "ar" ? "المصاريف المباشرة ($E$)" : locale === "en" ? "Direct Costs ($E$)" : "Dépenses d'exploitation ($E$)"}</span>
+                  <span className="font-medium text-foreground">2. {locale === "ar" ? "المصاريف المباشرة" : locale === "en" ? "Direct Expenses" : "Dépenses d'exploitation"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "تكاليف الشحن والمصاريف المباشرة" : locale === "en" ? "Shipping and direct fees" : "Coûts d'expédition et frais directs"}</p>
                 </div>
                 <span className="font-mono font-semibold text-danger-600">
@@ -137,7 +137,7 @@ export function PartnerBreakdownModal({
 
               <div className="flex items-center justify-between bg-muted/20 p-2.5">
                 <div>
-                  <span className="font-semibold text-foreground">3. {locale === "ar" ? "هامش الربح ($P = R - E$)" : locale === "en" ? "Profit Margin ($P = R - E$)" : "Marge bénéficiaire ($P = R - E$)"}</span>
+                  <span className="font-semibold text-foreground">3. {locale === "ar" ? "صافي الربح (الإيرادات ناقص المصاريف)" : locale === "en" ? "Net Profit (Revenue minus Expenses)" : "Marge bénéficiaire (Revenus moins dépenses)"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "صافي ربح العملية" : locale === "en" ? "Net operating profit" : "Bénéfice net d'opération"}</p>
                 </div>
                 <span className="font-mono font-bold text-foreground">
@@ -147,7 +147,7 @@ export function PartnerBreakdownModal({
 
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-medium text-foreground">4. {locale === "ar" ? "حصة المنصة ($A = 70\\% \\times P$)" : locale === "en" ? "Platform Share ($A = 70\\% \\times P$)" : "Part plateforme ($A = 70\\% \\times P$)"}</span>
+                  <span className="font-medium text-foreground">4. {locale === "ar" ? "حصة المنصة (70% من صافي الربح)" : locale === "en" ? "Platform Share (70% of Net Profit)" : "Part plateforme (70 % du bénéfice net)"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "إدارة وتسيير المنصة" : locale === "en" ? "Platform management share" : "Part de gestion de la plateforme"}</p>
                 </div>
                 <span className="font-mono text-muted-foreground">
@@ -157,7 +157,7 @@ export function PartnerBreakdownModal({
 
               <div className="flex items-center justify-between bg-primary/5 p-2.5">
                 <div>
-                  <span className="font-semibold text-primary">5. {locale === "ar" ? "وعاء العمولة المؤهل ($B = 30\\% \\times P$)" : locale === "en" ? "Commission Pool ($B = 30\\% \\times P$)" : "Pool éligible ($B = 30\\% \\times P$)"}</span>
+                  <span className="font-semibold text-primary">5. {locale === "ar" ? "الوعاء المخصص للعمولات (30% من صافي الربح)" : locale === "en" ? "Referral Pool (30% of Net Profit)" : "Part réservée au parrainage (30 % du bénéfice net)"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "وعاء احتساب العمولة (30%)" : locale === "en" ? "Commission calculation base (30%)" : "Assiette de votre commission (30%)"}</p>
                 </div>
                 <span className="font-mono font-bold text-primary">
@@ -167,9 +167,15 @@ export function PartnerBreakdownModal({
 
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-medium text-foreground">6. {locale === "ar" ? "نسبتك المستحقة ($r$)" : locale === "en" ? "Your Rate ($r$)" : "Votre taux ($r$)"}</span>
+                  <span className="font-medium text-foreground">6. {locale === "ar" ? "نسبة العمولة الخاصة بمستواك" : locale === "en" ? "Your Applied Rate" : "Votre taux de parrainage"}</span>
                   <p className="text-muted-foreground">
-                    {referrerLevel ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}` : "Taux de palier"}
+                    {referrerLevel
+                      ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}`
+                      : locale === "ar"
+                        ? "نسبة المستوى"
+                        : locale === "en"
+                          ? "Tier Rate"
+                          : "Taux du palier"}
                   </p>
                 </div>
                 <Badge variant="secondary" className="font-mono font-bold">
@@ -180,7 +186,7 @@ export function PartnerBreakdownModal({
               <div className="flex items-center justify-between bg-success-50/70 p-3">
                 <div>
                   <span className="font-bold text-success-800">
-                    7. {locale === "ar" ? "عمولة الإحالة المستحقة ($C = B \\times r$)" : locale === "en" ? "Your Referral Commission ($C = B \\times r$)" : "Votre commission de parrainage ($C = B \\times r$)"}
+                    7. {locale === "ar" ? "عمولة الإحالة المستحقة (الوعاء × نسبتك)" : locale === "en" ? "Your Referral Commission (Pool × Rate)" : "Votre commission de parrainage (Part parrainage × taux)"}
                   </span>
                   <p className="text-success-700">{locale === "ar" ? "المبلغ المضاف إلى رصيدك" : locale === "en" ? "Amount credited to your wallet" : "Montant crédité à votre compte"}</p>
                 </div>

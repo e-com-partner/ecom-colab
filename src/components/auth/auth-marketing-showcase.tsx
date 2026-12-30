@@ -100,7 +100,7 @@ export function AuthMarketingShowcase({
                   style={{ backgroundColor: primaryColor }}
                 />
               </span>
-              <span className="font-mono text-[11px] text-slate-300">app.ecompartner.tn</span>
+              <span className="font-mono text-[11px] text-slate-300">e-com-partner.vercel.app</span>
             </div>
             <div
               className="flex items-center gap-1.5 text-[11px] font-semibold px-2 py-0.5 rounded-full border border-white/10"
@@ -149,7 +149,7 @@ export function AuthMarketingShowcase({
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-white truncate">{content.feature1Title}</p>
-                  <p className="text-[11px] text-slate-400 line-clamp-1">{content.feature1Desc}</p>
+                  <p className="text-[11px] text-slate-400 line-clamp-2">{content.feature1Desc}</p>
                 </div>
               </div>
 
@@ -166,7 +166,7 @@ export function AuthMarketingShowcase({
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-white truncate">{content.feature2Title}</p>
-                  <p className="text-[11px] text-slate-400 line-clamp-1">{content.feature2Desc}</p>
+                  <p className="text-[11px] text-slate-400 line-clamp-2">{content.feature2Desc}</p>
                 </div>
               </div>
 
@@ -183,7 +183,7 @@ export function AuthMarketingShowcase({
                 </div>
                 <div className="min-w-0">
                   <p className="font-semibold text-white truncate">{content.feature3Title}</p>
-                  <p className="text-[11px] text-slate-400 line-clamp-1">{content.feature3Desc}</p>
+                  <p className="text-[11px] text-slate-400 line-clamp-2">{content.feature3Desc}</p>
                 </div>
               </div>
             </div>
@@ -196,11 +196,23 @@ export function AuthMarketingShowcase({
         <div className="flex flex-wrap items-center gap-3 pt-2 text-xs text-slate-300">
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1">
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" style={{ color: primaryColor }} />
-            <span>Paiements hebdomadaires garantis</span>
+            <span>
+              {currentLang === "ar"
+                ? "سحوبات يومية · بعد 48 ساعة من التسليم"
+                : currentLang === "en"
+                  ? "Daily payouts · 48h after delivery"
+                  : "Retraits quotidiens · 48h après livraison"}
+            </span>
           </div>
           <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.02] px-3 py-1">
             <ShieldCheck className="h-3.5 w-3.5 shrink-0" style={{ color: accentColor }} />
-            <span>Confirmation d&apos;appels qualifiée</span>
+            <span>
+              {currentLang === "ar"
+                ? "تأكيد احترافي للطلبيات"
+                : currentLang === "en"
+                  ? "Qualified call confirmation"
+                  : "Confirmation d'appels qualifiée"}
+            </span>
           </div>
         </div>
       )}

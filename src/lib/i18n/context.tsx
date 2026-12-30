@@ -9,6 +9,7 @@ import React, {
   useMemo,
   useTransition,
 } from "react";
+import { useRouter } from "next/navigation";
 import { DEFAULT_LOCALE, LOCALES, isRTL, type Locale, LOCALE_INFOS, type LocaleInfo } from "./types";
 import type { TranslationDictionary } from "./dictionaries/fr";
 import { translateKey } from "./translate";
@@ -68,6 +69,7 @@ export function I18nProvider({
     () => (initialDict ? { [initialLocale]: initialDict } : {}),
   );
   const [, startTransition] = useTransition();
+  const router = useRouter();
 
   // Dynamically load active locale dictionary if it differs from SSR initialLocale
   useEffect(() => {
@@ -134,11 +136,12 @@ export function I18nProvider({
       // Ignore storage errors
     }
 
-    // 5. Persist to server session/database in background
+    // 5. Persist to server session/database in background and refresh server components
     startTransition(async () => {
       await saveUserLanguagePreferenceAction(newLocale).catch(() => {});
+      router.refresh();
     });
-  }, []);
+  }, [router]);
 
   const dict = useMemo(
     () =>

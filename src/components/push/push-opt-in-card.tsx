@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/lib/i18n";
 import {
   detectDeviceEnvironment,
   isFirebaseClientConfigured,
@@ -39,9 +40,13 @@ type Props = {
 export function PushOptInCard({
   initialDevices,
   onSendTest,
-  title = "Notifications Push sur cet appareil",
-  description = "Recevez les alertes importantes en temps réel sur votre smartphone ou ordinateur, même lorsque l'application est fermée.",
+  title,
+  description,
 }: Props) {
+  const { t, locale } = useI18n();
+  const displayTitle = title ?? t("account.pushCardTitle");
+  const displayDescription = description ?? t("account.pushCardDesc");
+  const dateLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-GB" : "fr-FR";
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -81,9 +86,9 @@ export function PushOptInCard({
           ...filtered,
         ];
       });
-      toast.success("Appareil enregistré pour les notifications Push !");
+      toast.success(t("account.pushActivatedSuccess"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Erreur lors de l'activation.");
+      toast.error(err instanceof Error ? err.message : t("account.pushActivationFailed"));
     } finally {
       setRegistering(false);
     }
@@ -95,9 +100,9 @@ export function PushOptInCard({
     });
     if (res.ok) {
       setDevices((prev) => prev.filter((d) => d.id !== deviceId));
-      toast.success("Appareil supprimé.");
+      toast.success(t("account.pushDeviceRemovedSuccess"));
     } else {
-      toast.error("Impossible de supprimer cet appareil.");
+      toast.error(t("account.pushDeviceRemoveError"));
     }
   }
 
@@ -107,12 +112,21 @@ export function PushOptInCard({
     startTestTransition(async () => {
       const res = await onSendTest();
       if (res.ok) {
-        const msg = `Envoyée avec succès à ${res.successCount}/${res.deviceCount} appareil(s).`;
+        const msg = t("account.pushTestSentSuccess", {
+          sent: res.successCount,
+          total: res.deviceCount,
+        });
         setTestResult(msg);
         toast.success(msg);
       } else {
-        const errDetail = res.errors.join(" | ") || "Échec de l'envoi.";
-        setTestResult(`Échec (${res.failureCount}/${res.deviceCount}) : ${errDetail}`);
+        const errDetail = res.errors.join(" | ") || t("account.pushTestFailed");
+        setTestResult(
+          t("account.pushTestFailedDetail", {
+            failed: res.failureCount,
+            total: res.deviceCount,
+            detail: errDetail,
+          }),
+        );
         toast.error(errDetail);
       }
     });
@@ -127,19 +141,19 @@ export function PushOptInCard({
               <Bell className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle className="text-base">{title}</CardTitle>
-              <CardDescription>{description}</CardDescription>
+              <CardTitle className="text-base">{displayTitle}</CardTitle>
+              <CardDescription>{displayDescription}</CardDescription>
             </div>
           </div>
           {env && (
             <Badge variant={env.permission === "granted" ? "default" : "secondary"}>
               {env.permission === "granted"
-                ? "Autorisé"
+                ? t("account.pushPermissionGranted")
                 : env.permission === "denied"
-                  ? "Refusé"
+                  ? t("account.pushPermissionDenied")
                   : env.permission === "default"
-                    ? "Non activé"
-                    : "Non supporté"}
+                    ? t("account.pushStatusInactive")
+                    : t("account.pushStatusUnsupported")}
             </Badge>
           )}
         </div>
@@ -150,7 +164,7 @@ export function PushOptInCard({
           <div className="flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
             <div>
-              Configuration Firebase Web SDK incomplète (`NEXT_PUBLIC_FIREBASE_*`). Ajoutez les variables Firebase dans Vercel puis redéployez pour activer l&apos;enregistrement des appareils.
+              {t("account.pushFirebaseIncomplete")}
             </div>
           </div>
         )}
@@ -159,11 +173,11 @@ export function PushOptInCard({
           <div className="flex items-start gap-2.5 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-900 dark:text-blue-200">
             <Info className="mt-0.5 h-4 w-4 shrink-0" />
             <div className="space-y-1">
-              <p className="font-semibold">Installation requise sur iPhone / iPad (iOS 16.4+) :</p>
+              <p className="font-semibold">{t("account.pushIosTitle")}</p>
               <ol className="list-decimal space-y-0.5 ps-4">
-                <li>Appuyez sur le bouton <strong>Partager</strong> dans Safari.</li>
-                <li>Sélectionnez <strong>Sur l&apos;écran d&apos;accueil</strong>.</li>
-                <li>Ouvrez EcomPartner depuis l&apos;icône installée sur votre écran d&apos;accueil, puis cliquez sur <strong>Activer les notifications</strong>.</li>
+                <li>{t("account.pushIosStep1")}</li>
+                <li>{t("account.pushIosStep2")}</li>
+                <li>{t("account.pushIosStep3")}</li>
               </ol>
             </div>
           </div>
@@ -173,7 +187,7 @@ export function PushOptInCard({
           <div className="flex items-start gap-2.5 rounded-lg border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
             <BellOff className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Ce navigateur ne prend pas en charge les notifications Web Push. Utilisez Chrome, Edge, ou Safari iOS 16.4+ installé sur l&apos;écran d&apos;accueil.
+              {t("account.pushNotSupported")}
             </span>
           </div>
         )}
@@ -182,7 +196,7 @@ export function PushOptInCard({
           <div className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
             <BellOff className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
-              Les notifications sont bloquées par votre navigateur. Ouvrez les paramètres du site (icône cadenas dans la barre d&apos;adresse) et autorisez les notifications pour ce site.
+              {t("account.pushPermissionBlocked")}
             </span>
           </div>
         )}
@@ -195,10 +209,10 @@ export function PushOptInCard({
           >
             <Bell className="me-2 h-4 w-4" />
             {registering
-              ? "Enregistrement..."
+              ? t("account.pushActivating")
               : env?.permission === "granted"
-                ? "Ré-enregistrer cet appareil"
-                : "Activer les notifications"}
+                ? t("account.pushRefreshDevice")
+                : t("account.pushEnable")}
           </Button>
 
           {onSendTest && (
@@ -209,7 +223,7 @@ export function PushOptInCard({
               disabled={testPending || devices.length === 0}
             >
               <Send className="me-2 h-4 w-4" />
-              {testPending ? "Envoi en cours..." : "Envoyer une notification de test"}
+              {testPending ? t("account.pushSending") : t("account.pushSendTest")}
             </Button>
           )}
         </div>
@@ -224,7 +238,7 @@ export function PushOptInCard({
         {devices.length > 0 && (
           <div className="space-y-2 pt-2">
             <div className="text-xs font-medium text-muted-foreground">
-              Appareils enregistrés sur votre compte ({devices.length})
+              {t("account.pushRegisteredDevices", { count: devices.length })}
             </div>
             <div className="divide-y divide-border rounded-lg border border-border">
               {devices.map((d) => (
@@ -236,13 +250,15 @@ export function PushOptInCard({
                         {d.browser} · <span className="capitalize">{d.deviceType}</span>
                       </div>
                       <div className="text-[11px] text-muted-foreground">
-                        Dernière activité : {new Date(d.lastSeenAt).toLocaleString("fr-FR")}
+                        {t("account.pushLastActivityOn", {
+                          date: new Date(d.lastSeenAt).toLocaleString(dateLocale),
+                        })}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={d.isActive ? "default" : "secondary"}>
-                      {d.isActive ? "Actif" : "Inactif"}
+                      {d.isActive ? t("account.pushDeviceActive") : t("account.pushDeviceInactive")}
                     </Badge>
                     <Button
                       type="button"
@@ -250,7 +266,7 @@ export function PushOptInCard({
                       size="icon"
                       className="h-7 w-7 text-muted-foreground hover:text-destructive"
                       onClick={() => handleRemoveDevice(d.id)}
-                      title="Supprimer cet appareil"
+                      title={t("account.pushRemoveDeviceTitle")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>

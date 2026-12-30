@@ -67,7 +67,7 @@ export const SETTING_DEFAULTS = {
   [SETTING_KEYS.REFERRAL_LEVEL3_THRESHOLD]: 100,
   [SETTING_KEYS.REFERRAL_LEVEL4_THRESHOLD]: 300,
   [SETTING_KEYS.REFERRAL_LEVEL5_THRESHOLD]: 900,
-  [SETTING_KEYS.REFERRAL_REQUIRED_ORDERS_TO_QUALIFY]: 3,
+  [SETTING_KEYS.REFERRAL_REQUIRED_ORDERS_TO_QUALIFY]: 1,
   [SETTING_KEYS.REFERRAL_LEVEL1_RATE]: 0.03,
   [SETTING_KEYS.REFERRAL_LEVEL2_RATE]: 0.07,
   [SETTING_KEYS.REFERRAL_LEVEL3_RATE]: 0.15,
@@ -165,7 +165,7 @@ export const SETTING_DESCRIPTIONS: Record<string, string> = {
   [SETTING_KEYS.REFERRAL_LEVEL5_THRESHOLD]:
     "Seuil de parrainages directs qualifiés pour le Niveau 5 (défaut : 900).",
   [SETTING_KEYS.REFERRAL_REQUIRED_ORDERS_TO_QUALIFY]:
-    "Nombre de commandes livrées et réglées requises pour qualifier un filleul (défaut : 3).",
+    "Nombre de commandes livrées requises pour qualifier un filleul (règle fixe : 1 commande livrée).",
   [SETTING_KEYS.REFERRAL_LEVEL1_RATE]:
     "Taux de commission Niveau 1 appliqué sur le Pool B (défaut : 0.03 = 3%).",
   [SETTING_KEYS.REFERRAL_LEVEL2_RATE]:

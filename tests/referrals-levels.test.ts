@@ -30,7 +30,7 @@ describe("Milestone 3: Qualification & Partner Levels", () => {
   // 1. Qualification Module (checkAndQualifyOrder)
   // ==========================================================================
   describe("checkAndQualifyOrder", () => {
-    it("qualifying order requires BOTH DELIVERED AND settled earning (earningStatus === 'AVAILABLE')", async () => {
+    it("qualifying order only requires DELIVERED status regardless of earningStatus", async () => {
       const mockOrder = {
         id: "order-1",
         partnerId: "referred-partner-1",
@@ -121,7 +121,7 @@ describe("Milestone 3: Qualification & Partner Levels", () => {
       expect(mockDb.referralAttribution.updateMany).not.toHaveBeenCalled();
     });
 
-    it("REJECTS qualifying if order is DELIVERED but earningStatus is still PENDING", async () => {
+    it("QUALIFIES immediately when order is DELIVERED even if earningStatus is still PENDING", async () => {
       const mockOrder = {
         id: "order-pending-earning",
         partnerId: "referred-partner-1",
@@ -132,20 +132,32 @@ describe("Milestone 3: Qualification & Partner Levels", () => {
       const mockDb = {
         order: {
           findUnique: vi.fn().mockResolvedValue(mockOrder),
+          count: vi.fn().mockResolvedValue(1),
         },
         referralAttribution: {
-          findUnique: vi.fn(),
-          updateMany: vi.fn(),
+          findUnique: vi.fn().mockResolvedValue({
+            id: "attr-pending-earning",
+            status: "PENDING_QUALIFICATION",
+            referrerPartnerId: "referrer-1",
+          }),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+        systemSetting: {
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+        auditLog: {
+          create: vi.fn().mockResolvedValue({}),
         },
       } as unknown as Prisma.TransactionClient;
 
       const result = await checkAndQualifyOrder("order-pending-earning", mockDb);
 
-      expect(result.qualified).toBe(false);
-      if (!result.qualified) {
-        expect(result.reason).toBe("EARNING_NOT_AVAILABLE");
+      expect(result.qualified).toBe(true);
+      if (result.qualified) {
+        expect(result.attributionId).toBe("attr-pending-earning");
+        expect(result.referrerPartnerId).toBe("referrer-1");
       }
-      expect(mockDb.referralAttribution.updateMany).not.toHaveBeenCalled();
+      expect(mockDb.referralAttribution.updateMany).toHaveBeenCalledTimes(1);
     });
 
     it("REJECTS qualifying if order is in earlier status (CONFIRMED / PREPARING)", async () => {
