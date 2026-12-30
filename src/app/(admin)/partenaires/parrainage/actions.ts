@@ -257,7 +257,6 @@ export async function saveReferralSettingsAction(
     const l3 = parseInt(String(formData.get("level3Threshold") ?? ""), 10);
     const l4 = parseInt(String(formData.get("level4Threshold") ?? ""), 10);
     const l5 = parseInt(String(formData.get("level5Threshold") ?? ""), 10);
-    const reqOrders = parseInt(String(formData.get("requiredOrdersToQualify") ?? ""), 10);
 
     await updateReferralSettings(
       {
@@ -265,7 +264,6 @@ export async function saveReferralSettingsAction(
         level3Threshold: isNaN(l3) ? undefined : l3,
         level4Threshold: isNaN(l4) ? undefined : l4,
         level5Threshold: isNaN(l5) ? undefined : l5,
-        requiredOrdersToQualify: isNaN(reqOrders) ? undefined : reqOrders,
       },
       user.id,
     );

@@ -30,7 +30,7 @@ export const DEFAULT_LEVEL3_THRESHOLD = 100;
 export const DEFAULT_LEVEL4_THRESHOLD = 300;
 export const DEFAULT_LEVEL5_THRESHOLD = 900;
 export const DEFAULT_AUTO_PROMOTION_ENABLED = false;
-export const DEFAULT_REQUIRED_ORDERS_TO_QUALIFY = 3;
+export const DEFAULT_REQUIRED_ORDERS_TO_QUALIFY = 1;
 
 export interface ReferralThresholdSettings {
   level2Threshold: number;
@@ -91,7 +91,7 @@ export function getReferralLevelRate(level: ReferralLevel): Decimal {
 export async function getReferralThresholdSettings(
   db: DbClient = prisma,
 ): Promise<ReferralThresholdSettings> {
-  const [l2Row, l3Row, l4Row, l5Row, autoRow, reqOrdersRow, r1Row, r2Row, r3Row, r4Row, r5Row] = await Promise.all([
+  const [l2Row, l3Row, l4Row, l5Row, autoRow, , r1Row, r2Row, r3Row, r4Row, r5Row] = await Promise.all([
     db.systemSetting.findUnique({ where: { key: SETTING_KEYS.REFERRAL_LEVEL2_THRESHOLD } }),
     db.systemSetting.findUnique({ where: { key: SETTING_KEYS.REFERRAL_LEVEL3_THRESHOLD } }),
     db.systemSetting.findUnique({ where: { key: SETTING_KEYS.REFERRAL_LEVEL4_THRESHOLD } }),
@@ -110,7 +110,8 @@ export async function getReferralThresholdSettings(
   const level4Threshold = typeof l4Row?.value === "number" ? l4Row.value : DEFAULT_LEVEL4_THRESHOLD;
   const level5Threshold = typeof l5Row?.value === "number" ? l5Row.value : DEFAULT_LEVEL5_THRESHOLD;
   const autoPromotionEnabled = typeof autoRow?.value === "boolean" ? autoRow.value : DEFAULT_AUTO_PROMOTION_ENABLED;
-  const requiredOrdersToQualify = typeof reqOrdersRow?.value === "number" ? reqOrdersRow.value : DEFAULT_REQUIRED_ORDERS_TO_QUALIFY;
+  // Fixed business rule: 1 delivered order qualifies a referred partner regardless of stale DB overrides.
+  const requiredOrdersToQualify = DEFAULT_REQUIRED_ORDERS_TO_QUALIFY;
 
   const rates: Record<ReferralLevel, Decimal> = {
     1: typeof r1Row?.value === "number" ? new Decimal(r1Row.value) : REFERRAL_LEVEL_RATES[1],
@@ -671,13 +672,13 @@ export async function updateReferralSettings(
       where: { key: SETTING_KEYS.REFERRAL_REQUIRED_ORDERS_TO_QUALIFY },
       create: {
         key: SETTING_KEYS.REFERRAL_REQUIRED_ORDERS_TO_QUALIFY,
-        value: settings.requiredOrdersToQualify,
+        value: DEFAULT_REQUIRED_ORDERS_TO_QUALIFY,
         category: "referral",
-        description: "Nombre de commandes livrées et réglées pour qualifier un filleul.",
+        description: "Règle fixe : 1 commande livrée pour qualifier un filleul.",
         updatedById: actorId ?? null,
       },
       update: {
-        value: settings.requiredOrdersToQualify,
+        value: DEFAULT_REQUIRED_ORDERS_TO_QUALIFY,
         updatedById: actorId ?? null,
       },
     });

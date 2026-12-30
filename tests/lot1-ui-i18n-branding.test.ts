@@ -133,4 +133,63 @@ describe("Lot 1 Fixes (Points 4 to 8)", () => {
       expect(dict.landing.weeklyPayouts).not.toMatch(/hebdomadaire|weekly|أسبوع/i);
     }
   });
+
+  it("localizes /parrainage across fr/en/ar and enforces fixed 1-delivered-order qualification copy", () => {
+    const referralClientContent = readSrc("src/app/(partner)/parrainage/referral-link-card.tsx");
+    const referralCardKeys = Array.from(
+      referralClientContent.matchAll(/\bt\("(partnerPortal\.referrals\.[^"]+)"/g),
+      (m) => m[1],
+    );
+    expect(referralCardKeys.length).toBeGreaterThan(5);
+    for (const key of referralCardKeys) {
+      for (const dict of [fr, en, ar]) {
+        const val = translateKey(dict, key);
+        expect(val, `Missing translation ${key} in referral-link-card.tsx`).not.toBe(key);
+        expect(val.trim().length).toBeGreaterThan(0);
+      }
+    }
+
+    const breakdownModal = readSrc("src/app/(partner)/parrainage/partner-breakdown-modal.tsx");
+    expect(breakdownModal).toContain("نسبة المستوى");
+    expect(breakdownModal).toContain("Tier Rate");
+    expect(breakdownModal).toContain("Taux du palier");
+    expect(breakdownModal).not.toContain("Taux de palier");
+
+    const referralPage = readSrc("src/app/(partner)/parrainage/page.tsx");
+    const pageKeys = Array.from(
+      new Set(
+        Array.from(referralPage.matchAll(/\bt\.([a-zA-Z0-9_]+)\b/g), (m) => `partnerPortal.referrals.${m[1]}`),
+      ),
+    );
+    expect(pageKeys.length).toBeGreaterThan(20);
+    for (const key of pageKeys) {
+      for (const dict of [fr, en, ar]) {
+        const val = translateKey(dict, key);
+        expect(val, `Missing page translation ${key}`).not.toBe(key);
+        expect(val.trim().length).toBeGreaterThan(0);
+      }
+    }
+
+    for (const key of Object.keys(fr.partnerPortal.referrals)) {
+      for (const dict of [fr, en, ar]) {
+        const val = translateKey(dict, `partnerPortal.referrals.${key}`);
+        expect(val, `Missing dictionary translation partnerPortal.referrals.${key}`).not.toBe(
+          `partnerPortal.referrals.${key}`,
+        );
+        expect(val.trim().length).toBeGreaterThan(0);
+      }
+    }
+
+    expect(referralPage).not.toContain("3 commandes");
+    expect(readSrc("src/app/(partner)/parrainage/partner-breakdown-modal.tsx")).not.toContain("Taux de palier");
+    const adminSettingsForm = readSrc("src/app/(admin)/partenaires/parrainage/referral-settings-form.tsx");
+    expect(adminSettingsForm).toContain("readOnly");
+    expect(adminSettingsForm).toContain("disabled");
+
+    for (const dict of [fr, en, ar]) {
+      expect(dict.partnerPortal.referrals.linkCardDesc).toMatch(/1ère commande livrée|1st delivered order|تسليم أول طلبية|أول طلبية مسلّمة/);
+      expect(dict.partnerPortal.referrals.referredPartnersDesc).toMatch(/1ère commande livrée|1st delivered order|تسليم أول طلبية|أول طلبية مسلّمة/);
+      expect(dict.partnerPortal.referrals.commissionHistoryDesc.trim().length).toBeGreaterThan(10);
+    }
+  });
 });

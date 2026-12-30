@@ -7,11 +7,8 @@ import {
   Clock,
   CheckCircle2,
   TrendingUp,
-  Percent,
   History,
   ShieldCheck,
-  AlertCircle,
-  Sparkles,
 } from "lucide-react";
 import { requireSession } from "@/lib/rbac";
 import { formatMoney } from "@/lib/money";
@@ -24,9 +21,11 @@ import { PartnerBreakdownModal } from "./partner-breakdown-modal";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
-export const metadata: Metadata = {
-  title: "Mon Réseau de Parrainage | Espace Partenaire",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
+  return { title: dict.partnerPortal.referrals.metaTitle };
+}
 
 export default async function PartnerReferralDashboardPage() {
   // 1. Strictly enforce PARTNER role
@@ -40,6 +39,8 @@ export default async function PartnerReferralDashboardPage() {
   const locale = await getServerLocale();
   const dict = getDictionary(locale);
   const t = dict.partnerPortal.referrals;
+  const dateLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-GB" : "fr-FR";
+  const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
   const partnerId = sessionUser.partnerId;
 
   // 3. Fetch all dashboard data via domain service (encapsulates Prisma queries)
@@ -60,24 +61,24 @@ export default async function PartnerReferralDashboardPage() {
   const ratePercentage = `${(levelData.rate.toNumber() * 100).toFixed(0)}%`;
 
   let nextTargetThreshold = thresholdSettings.level2Threshold;
-  let nextLevelName = "Niveau 2 (7%)";
+  let nextLevelName = t.tierWithRate.replace("{level}", "2").replace("{rate}", "7");
   let progressPercent = 0;
 
   if (currentLevel === 1) {
     nextTargetThreshold = thresholdSettings.level2Threshold;
-    nextLevelName = "Niveau 2 (7%)";
+    nextLevelName = t.tierWithRate.replace("{level}", "2").replace("{rate}", "7");
     progressPercent = Math.min(100, Math.round((qualifiedCount / thresholdSettings.level2Threshold) * 100));
   } else if (currentLevel === 2) {
     nextTargetThreshold = thresholdSettings.level3Threshold;
-    nextLevelName = "Niveau 3 (15%)";
+    nextLevelName = t.tierWithRate.replace("{level}", "3").replace("{rate}", "15");
     progressPercent = Math.min(100, Math.round((qualifiedCount / thresholdSettings.level3Threshold) * 100));
   } else if (currentLevel === 3) {
     nextTargetThreshold = thresholdSettings.level4Threshold;
-    nextLevelName = "Niveau 4 (20%)";
+    nextLevelName = t.tierWithRate.replace("{level}", "4").replace("{rate}", "20");
     progressPercent = Math.min(100, Math.round((qualifiedCount / thresholdSettings.level4Threshold) * 100));
   } else if (currentLevel === 4) {
     nextTargetThreshold = thresholdSettings.level5Threshold;
-    nextLevelName = "Niveau 5 (30%)";
+    nextLevelName = t.tierWithRate.replace("{level}", "5").replace("{rate}", "30");
     progressPercent = Math.min(100, Math.round((qualifiedCount / thresholdSettings.level5Threshold) * 100));
   } else {
     progressPercent = 100;
@@ -86,8 +87,8 @@ export default async function PartnerReferralDashboardPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Parrainage & Réseau"
-        description="Gagnez jusqu'à 30% de commission sur les commandes qualifiées de vos filleuls."
+        title={t.pageTitle}
+        description={t.pageDesc}
       />
 
       {/* Top Section: Link Card & Referral Level Card */}
@@ -98,17 +99,17 @@ export default async function PartnerReferralDashboardPage() {
         {/* Referral Level & Progress Card */}
         <Card className="shadow-soft flex flex-col justify-between">
           <CardHeader>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <CardTitle className="text-lg flex items-center gap-2 text-foreground">
-                <Award className="h-5 w-5 text-amber-500" />
-                Votre Niveau de Parrainage
+                <Award className="h-5 w-5 shrink-0 text-amber-500" />
+                {t.levelCardTitle}
               </CardTitle>
-              <Badge variant="success" className="text-xs px-2.5 py-1 font-mono font-bold">
-                Niveau {currentLevel} • {ratePercentage}
+              <Badge variant="success" className="text-xs px-2.5 py-1 font-mono font-bold shrink-0">
+                {t.levelBadge.replace("{level}", String(currentLevel)).replace("{rate}", ratePercentage)}
               </Badge>
             </div>
             <CardDescription>
-              Taux appliqué sur la part réservée au parrainage (30 % du bénéfice net) de chaque commande qualifiée.
+              {t.levelCardDesc}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -121,9 +122,9 @@ export default async function PartnerReferralDashboardPage() {
                     : "bg-muted/40 text-muted-foreground"
                 }`}
               >
-                <div className="text-[10px] uppercase tracking-wider">Niveau 1</div>
+                <div className="text-[10px] uppercase tracking-wider">{t.tierName.replace("{level}", "1")}</div>
                 <div className="text-base font-extrabold mt-0.5">3%</div>
-                <div className="text-[10px] text-muted-foreground">Départ</div>
+                <div className="text-[10px] text-muted-foreground">{t.tierStart}</div>
               </div>
 
               <div
@@ -133,9 +134,9 @@ export default async function PartnerReferralDashboardPage() {
                     : "bg-muted/40 text-muted-foreground"
                 }`}
               >
-                <div className="text-[10px] uppercase tracking-wider">Niveau 2</div>
+                <div className="text-[10px] uppercase tracking-wider">{t.tierName.replace("{level}", "2")}</div>
                 <div className="text-base font-extrabold mt-0.5">7%</div>
-                <div className="text-[10px] text-muted-foreground">≥ {thresholdSettings.level2Threshold}</div>
+                <div className="text-[10px] text-muted-foreground" dir="ltr">≥ {thresholdSettings.level2Threshold}</div>
               </div>
 
               <div
@@ -145,9 +146,9 @@ export default async function PartnerReferralDashboardPage() {
                     : "bg-muted/40 text-muted-foreground"
                 }`}
               >
-                <div className="text-[10px] uppercase tracking-wider">Niveau 3</div>
+                <div className="text-[10px] uppercase tracking-wider">{t.tierName.replace("{level}", "3")}</div>
                 <div className="text-base font-extrabold mt-0.5">15%</div>
-                <div className="text-[10px] text-muted-foreground">≥ {thresholdSettings.level3Threshold}</div>
+                <div className="text-[10px] text-muted-foreground" dir="ltr">≥ {thresholdSettings.level3Threshold}</div>
               </div>
 
               <div
@@ -157,9 +158,9 @@ export default async function PartnerReferralDashboardPage() {
                     : "bg-muted/40 text-muted-foreground"
                 }`}
               >
-                <div className="text-[10px] uppercase tracking-wider">Niveau 4</div>
+                <div className="text-[10px] uppercase tracking-wider">{t.tierName.replace("{level}", "4")}</div>
                 <div className="text-base font-extrabold mt-0.5">20%</div>
-                <div className="text-[10px] text-muted-foreground">≥ {thresholdSettings.level4Threshold}</div>
+                <div className="text-[10px] text-muted-foreground" dir="ltr">≥ {thresholdSettings.level4Threshold}</div>
               </div>
 
               <div
@@ -169,9 +170,9 @@ export default async function PartnerReferralDashboardPage() {
                     : "bg-muted/40 text-muted-foreground"
                 }`}
               >
-                <div className="text-[10px] uppercase tracking-wider">Niveau 5</div>
+                <div className="text-[10px] uppercase tracking-wider">{t.tierName.replace("{level}", "5")}</div>
                 <div className="text-base font-extrabold mt-0.5">30%</div>
-                <div className="text-[10px] text-muted-foreground">≥ {thresholdSettings.level5Threshold}</div>
+                <div className="text-[10px] text-muted-foreground" dir="ltr">≥ {thresholdSettings.level5Threshold}</div>
               </div>
             </div>
 
@@ -180,7 +181,7 @@ export default async function PartnerReferralDashboardPage() {
               <div className="rounded-lg bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-800 flex items-center gap-2">
                 <Clock className="h-4 w-4 text-amber-600 shrink-0" />
                 <span>
-                  Demande de promotion éligible vers le <strong>Niveau {levelData.eligibleLevel}</strong> en cours de validation par l&apos;administrateur.
+                  {t.promotionPendingNotice.replace("{level}", String(levelData.eligibleLevel))}
                 </span>
               </div>
             )}
@@ -188,12 +189,15 @@ export default async function PartnerReferralDashboardPage() {
             {/* Progression toward next level */}
             {currentLevel < 5 ? (
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs font-medium">
+                <div className="flex items-center justify-between gap-2 text-xs font-medium">
                   <span className="text-muted-foreground">
-                    Progression vers le <strong className="text-foreground">{nextLevelName}</strong> :
+                    {t.progressionToLabel} <strong className="text-foreground">{nextLevelName}</strong> :
                   </span>
                   <span className="font-mono font-bold text-foreground">
-                    {qualifiedCount} / {nextTargetThreshold} qualifiés ({progressPercent}%)
+                    {t.qualifiedProgressCount
+                      .replace("{count}", String(qualifiedCount))
+                      .replace("{target}", String(nextTargetThreshold))
+                      .replace("{percent}", String(progressPercent))}
                   </span>
                 </div>
                 <div className="h-2.5 w-full overflow-hidden rounded-full bg-muted">
@@ -203,21 +207,21 @@ export default async function PartnerReferralDashboardPage() {
                   />
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  Il vous reste {Math.max(0, nextTargetThreshold - qualifiedCount)} filleul(s) qualifié(s) (≥ 3 commandes livrées) pour débloquer le palier supérieur.
+                  {t.remainingReferralsNotice.replace("{count}", String(Math.max(0, nextTargetThreshold - qualifiedCount)))}
                 </p>
               </div>
             ) : (
               <div className="rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-800 flex items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
                 <span>
-                  Félicitations ! Vous avez atteint le Niveau 5 maximal ({ratePercentage} de commission).
+                  {t.maxTierReachedNotice.replace("{rate}", ratePercentage)}
                 </span>
               </div>
             )}
 
             <div className="text-[11px] text-muted-foreground border-t pt-3 flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              <span>Garantie : Vos niveaux acquis sont permanents et ne sont jamais rétrogradés.</span>
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-primary" />
+              <span>{t.levelPermanenceNote}</span>
             </div>
           </CardContent>
         </Card>
@@ -231,9 +235,9 @@ export default async function PartnerReferralDashboardPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Commissions en attente / éligibles</p>
-              <p className="text-xl font-bold text-foreground">
-                {formatMoney(pendingAmount)}
+              <p className="text-xs text-muted-foreground">{t.pendingEligibleCommissions}</p>
+              <p className="text-xl font-bold text-foreground" dir="ltr">
+                {formatMoney(pendingAmount, { currency: currencySymbol })}
               </p>
             </div>
           </div>
@@ -245,9 +249,9 @@ export default async function PartnerReferralDashboardPage() {
               <TrendingUp className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Approuvées pour paiement</p>
-              <p className="text-xl font-bold text-foreground">
-                {formatMoney(approvedAmount)}
+              <p className="text-xs text-muted-foreground">{t.approvedCommissions}</p>
+              <p className="text-xl font-bold text-foreground" dir="ltr">
+                {formatMoney(approvedAmount, { currency: currencySymbol })}
               </p>
             </div>
           </div>
@@ -259,9 +263,9 @@ export default async function PartnerReferralDashboardPage() {
               <Wallet className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total commissions perçues (Payées)</p>
-              <p className="text-xl font-bold text-success-700">
-                {formatMoney(paidAmount)}
+              <p className="text-xs text-muted-foreground">{t.paidCommissions}</p>
+              <p className="text-xl font-bold text-success-700" dir="ltr">
+                {formatMoney(paidAmount, { currency: currencySymbol })}
               </p>
             </div>
           </div>
@@ -274,10 +278,10 @@ export default async function PartnerReferralDashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Users className="h-5 w-5 text-primary" />
-              Mes Partenaires Filleuls ({attributions.length})
+              {t.referredPartnersTitle.replace("{count}", String(attributions.length))}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Liste de vos filleuls directs. Un filleul devient qualifié dès qu&apos;il livre sa 1ère commande réglée.
+              {t.referredPartnersDesc}
             </p>
           </div>
         </div>
@@ -285,21 +289,21 @@ export default async function PartnerReferralDashboardPage() {
         {attributions.length === 0 ? (
           <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
             <Users className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
-            <p className="text-sm font-medium">Vous n&apos;avez pas encore de filleul inscrit</p>
+            <p className="text-sm font-medium">{t.noReferralsTitle}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Partagez votre lien de parrainage ci-dessus pour bâtir votre réseau et augmenter vos revenus.
+              {t.noReferralsDesc}
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-muted/50 border-b font-semibold text-muted-foreground">
                 <tr>
-                  <th className="p-3">Partenaire filleul</th>
-                  <th className="p-3">Date d&apos;inscription</th>
-                  <th className="p-3">Statut de qualification</th>
-                  <th className="p-3">Commande de qualification</th>
-                  <th className="p-3">Date de qualification</th>
+                  <th className="p-3 text-start">{t.colReferredPartner}</th>
+                  <th className="p-3 text-start">{t.colSignupDate}</th>
+                  <th className="p-3 text-start">{t.colQualificationStatus}</th>
+                  <th className="p-3 text-start">{t.colQualifyingOrder}</th>
+                  <th className="p-3 text-start">{t.colQualificationDate}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -311,13 +315,13 @@ export default async function PartnerReferralDashboardPage() {
                         <span className="font-semibold text-foreground">
                           {a.referredPartner.displayName}
                         </span>
-                        <span className="ml-1 font-mono text-[11px] text-muted-foreground">
+                        <span className="ms-1 font-mono text-[11px] text-muted-foreground" dir="ltr">
                           ({a.referredPartner.code})
                         </span>
                       </td>
 
                       <td className="p-3 text-muted-foreground">
-                        {new Date(a.createdAt).toLocaleDateString("fr-FR", {
+                        {new Date(a.createdAt).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
@@ -332,12 +336,12 @@ export default async function PartnerReferralDashboardPage() {
                           {isQualified ? (
                             <>
                               <CheckCircle2 className="h-3 w-3" />
-                              Qualifié
+                              {t.statusQualified}
                             </>
                           ) : (
                             <>
                               <Clock className="h-3 w-3" />
-                              En attente de 1ère commande
+                              {t.statusWaitingFirstOrder}
                             </>
                           )}
                         </Badge>
@@ -345,19 +349,19 @@ export default async function PartnerReferralDashboardPage() {
 
                       <td className="p-3 font-mono">
                         {a.qualifyingOrderId ? (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" dir="ltr">
                             {a.qualifyingOrderId}
                           </span>
                         ) : (
-                          <span className="text-muted-foreground text-[11px]">
-                            Aucune commande réglée
+                          <span className="text-muted-foreground text-[11px] font-sans">
+                            {t.noQualifyingOrderYet}
                           </span>
                         )}
                       </td>
 
                       <td className="p-3 text-muted-foreground">
                         {a.qualifiedAt
-                          ? new Date(a.qualifiedAt).toLocaleDateString("fr-FR", {
+                          ? new Date(a.qualifiedAt).toLocaleDateString(dateLocale, {
                               day: "2-digit",
                               month: "short",
                               year: "numeric",
@@ -379,10 +383,10 @@ export default async function PartnerReferralDashboardPage() {
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <History className="h-5 w-5 text-primary" />
-              Historique de vos Commissions ({commissions.length})
+              {t.commissionHistoryTitle.replace("{count}", String(commissions.length))}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Traçabilité financière intégrale et transparence du calcul de vos gains de parrainage.
+              {t.commissionHistoryDesc}
             </p>
           </div>
         </div>
@@ -390,22 +394,22 @@ export default async function PartnerReferralDashboardPage() {
         {commissions.length === 0 ? (
           <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
             <Wallet className="mx-auto h-8 w-8 text-muted-foreground/50 mb-2" />
-            <p className="text-sm font-medium">Aucune commission générée pour le moment</p>
+            <p className="text-sm font-medium">{t.noCommissionsTitle}</p>
             <p className="text-xs text-muted-foreground mt-1">
-              Les commissions apparaîtront dès que vos filleuls auront des commandes livrées et réglées.
+              {t.noCommissionsDesc}
             </p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-muted/50 border-b font-semibold text-muted-foreground">
                 <tr>
-                  <th className="p-3">Date</th>
-                  <th className="p-3">Filleul générateur</th>
-                  <th className="p-3">Commande source</th>
-                  <th className="p-3">Montant net</th>
-                  <th className="p-3">Statut de la commission</th>
-                  <th className="p-3">Transparence du calcul</th>
+                  <th className="p-3 text-start">{t.colDate}</th>
+                  <th className="p-3 text-start">{t.colGenerator}</th>
+                  <th className="p-3 text-start">{t.colSourceOrder}</th>
+                  <th className="p-3 text-start">{t.colNetAmount}</th>
+                  <th className="p-3 text-start">{t.colCommissionStatus}</th>
+                  <th className="p-3 text-start">{t.colTransparency}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -415,7 +419,6 @@ export default async function PartnerReferralDashboardPage() {
                   const isEligible = c.status === "ELIGIBLE";
                   const isPending = c.status === "PENDING_VERIFICATION";
                   const isRejected = c.status === "REJECTED";
-                  const isReversed = c.status === "REVERSED";
 
                   const badgeVariant = isPaid
                     ? "success"
@@ -430,21 +433,21 @@ export default async function PartnerReferralDashboardPage() {
                             : "secondary";
 
                   const statusLabel = isPaid
-                    ? "Payée"
+                    ? t.commStatusPaid
                     : isApproved
-                      ? "Approuvée pour paiement"
+                      ? t.commStatusApproved
                       : isEligible
-                        ? "Éligible"
+                        ? t.commStatusEligible
                         : isPending
-                          ? "En vérification"
+                          ? t.commStatusPending
                           : isRejected
-                            ? "Rejetée"
-                            : "Inversée";
+                            ? t.commStatusRejected
+                            : t.commStatusReversed;
 
                   return (
                     <tr key={c.id} className="hover:bg-muted/50 transition-colors">
                       <td className="p-3 text-muted-foreground">
-                        {new Date(c.createdAt).toLocaleDateString("fr-FR", {
+                        {new Date(c.createdAt).toLocaleDateString(dateLocale, {
                           day: "2-digit",
                           month: "short",
                           year: "numeric",
@@ -455,14 +458,14 @@ export default async function PartnerReferralDashboardPage() {
                         <span className="font-semibold text-foreground">
                           {c.attribution.referredPartner.displayName}
                         </span>
-                        <span className="ml-1 font-mono text-[11px] text-muted-foreground">
+                        <span className="ms-1 font-mono text-[11px] text-muted-foreground" dir="ltr">
                           ({c.attribution.referredPartner.code})
                         </span>
                       </td>
 
                       <td className="p-3 font-mono">
                         {c.orderId ? (
-                          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]">
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" dir="ltr">
                             {c.orderId}
                           </span>
                         ) : (
@@ -470,8 +473,8 @@ export default async function PartnerReferralDashboardPage() {
                         )}
                       </td>
 
-                      <td className="p-3 font-mono font-bold text-foreground text-sm">
-                        {formatMoney(c.amount, { currency: c.currency })}
+                      <td className="p-3 font-mono font-bold text-foreground text-sm" dir="ltr">
+                        {formatMoney(c.amount, { currency: currencySymbol })}
                       </td>
 
                       <td className="p-3">

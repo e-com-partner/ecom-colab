@@ -16,8 +16,8 @@ describe("Adversarial Empirical Challenger: checkAndQualifyOrder Invariants", ()
   // ==========================================================================
   // 1. Non-Qualifying Status Invariants
   // ==========================================================================
-  describe("1. Non-Qualifying Status Combinations", () => {
-    it("REJECTS when order is DELIVERED but earningStatus is PENDING", async () => {
+  describe("1. Qualifying vs Non-Qualifying Status Combinations", () => {
+    it("QUALIFIES immediately when order is DELIVERED even if earningStatus is PENDING", async () => {
       const mockOrder = {
         id: "ord-delivered-pending-earning",
         partnerId: "partner-ref-1",
@@ -26,28 +26,39 @@ describe("Adversarial Empirical Challenger: checkAndQualifyOrder Invariants", ()
       };
 
       const mockDb = {
-        order: { findUnique: vi.fn().mockResolvedValue(mockOrder) },
-        referralAttribution: {
-          findUnique: vi.fn(),
-          updateMany: vi.fn(),
+        order: {
+          findUnique: vi.fn().mockResolvedValue(mockOrder),
+          count: vi.fn().mockResolvedValue(1),
         },
-        auditLog: { create: vi.fn() },
+        referralAttribution: {
+          findUnique: vi.fn().mockResolvedValue({
+            id: "attr-pending-1",
+            referrerPartnerId: "referrer-1",
+            referredPartnerId: "partner-ref-1",
+            status: "PENDING_QUALIFICATION",
+          }),
+          updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+        },
+        systemSetting: {
+          findUnique: vi.fn().mockResolvedValue(null),
+        },
+        auditLog: { create: vi.fn().mockResolvedValue({}) },
       } as unknown as Prisma.TransactionClient;
 
       const result = await checkAndQualifyOrder("ord-delivered-pending-earning", mockDb);
 
-      expect(result.qualified).toBe(false);
-      if (!result.qualified) {
-        expect(result.reason).toBe("EARNING_NOT_AVAILABLE");
+      expect(result.qualified).toBe(true);
+      if (result.qualified) {
+        expect(result.attributionId).toBe("attr-pending-1");
+        expect(result.referrerPartnerId).toBe("referrer-1");
       }
-      // Attribution must not be looked up or updated
-      expect(mockDb.referralAttribution.findUnique).not.toHaveBeenCalled();
-      expect(mockDb.referralAttribution.updateMany).not.toHaveBeenCalled();
-      expect(mockDb.auditLog.create).not.toHaveBeenCalled();
+      expect(mockDb.referralAttribution.findUnique).toHaveBeenCalledTimes(1);
+      expect(mockDb.referralAttribution.updateMany).toHaveBeenCalledTimes(1);
+      expect(mockDb.auditLog.create).toHaveBeenCalledTimes(1);
     });
 
-    it("REJECTS when order is DELIVERED but earningStatus is NONE or REVERSED", async () => {
-      for (const earningStatus of ["NONE", "REVERSED"]) {
+    it("QUALIFIES when order is DELIVERED regardless of earningStatus (PENDING, NONE, REVERSED)", async () => {
+      for (const earningStatus of ["PENDING", "NONE", "REVERSED"]) {
         const mockOrder = {
           id: `ord-delivered-${earningStatus.toLowerCase()}`,
           partnerId: "partner-ref-1",
@@ -56,19 +67,30 @@ describe("Adversarial Empirical Challenger: checkAndQualifyOrder Invariants", ()
         };
 
         const mockDb = {
-          order: { findUnique: vi.fn().mockResolvedValue(mockOrder) },
-          referralAttribution: { updateMany: vi.fn() },
-          auditLog: { create: vi.fn() },
+          order: {
+            findUnique: vi.fn().mockResolvedValue(mockOrder),
+            count: vi.fn().mockResolvedValue(1),
+          },
+          referralAttribution: {
+            findUnique: vi.fn().mockResolvedValue({
+              id: `attr-${earningStatus.toLowerCase()}`,
+              referrerPartnerId: "referrer-1",
+              referredPartnerId: "partner-ref-1",
+              status: "PENDING_QUALIFICATION",
+            }),
+            updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+          },
+          systemSetting: {
+            findUnique: vi.fn().mockResolvedValue(null),
+          },
+          auditLog: { create: vi.fn().mockResolvedValue({}) },
         } as unknown as Prisma.TransactionClient;
 
         const result = await checkAndQualifyOrder(mockOrder.id, mockDb);
 
-        expect(result.qualified).toBe(false);
-        if (!result.qualified) {
-        expect(result.reason).toBe("EARNING_NOT_AVAILABLE");
-      }
-        expect(mockDb.referralAttribution.updateMany).not.toHaveBeenCalled();
-        expect(mockDb.auditLog.create).not.toHaveBeenCalled();
+        expect(result.qualified).toBe(true);
+        expect(mockDb.referralAttribution.updateMany).toHaveBeenCalledTimes(1);
+        expect(mockDb.auditLog.create).toHaveBeenCalledTimes(1);
       }
     });
 
@@ -525,7 +547,7 @@ describe("Adversarial Empirical Challenger: checkAndQualifyOrder Invariants", ()
       // Order 2: Partner A (Referred, 2nd order) -> ALREADY_QUALIFIED
       // Order 3: Partner B (Organic, unreferred) -> NO_ATTRIBUTION
       // Order 4: Partner C (Referred, Shipped not Delivered) -> ORDER_NOT_DELIVERED
-      // Order 5: Partner D (Referred, Delivered but Earning Pending) -> EARNING_NOT_AVAILABLE
+      // Order 5: Partner D (Referred, Delivered with Earning Pending) -> QUALIFIED immediately on 1st delivered order
 
       type MockOrderRecord = {
         id: string;
@@ -630,18 +652,19 @@ describe("Adversarial Empirical Challenger: checkAndQualifyOrder Invariants", ()
       }
       expect(dbAttributions["partner-C"].status).toBe("PENDING_QUALIFICATION");
 
-      // Execute order 5 (pending earning partner D)
+      // Execute order 5 (delivered order with pending earning for partner D)
       const res5 = await checkAndQualifyOrder("ord-5", mockDb);
-      expect(res5.qualified).toBe(false);
-      if (!res5.qualified) {
-        expect(res5.reason).toBe("EARNING_NOT_AVAILABLE");
+      expect(res5.qualified).toBe(true);
+      if (res5.qualified) {
+        expect(res5.attributionId).toBe("attr-D");
+        expect(res5.referrerPartnerId).toBe("referrer-mentor");
       }
-      expect(dbAttributions["partner-D"].status).toBe("PENDING_QUALIFICATION");
+      expect(dbAttributions["partner-D"].status).toBe("QUALIFIED");
 
-      // Crucial invariant: Exactly 1 attribution qualified across the entire batch
-      expect(auditLogs.length).toBe(1);
-      expect(auditLogs[0].action).toBe("REFERRAL_QUALIFIED");
-      expect(auditLogs[0].entityId).toBe("attr-A");
+      // Crucial invariant: Both DELIVERED referred partners (attr-A and attr-D) qualified once, zero duplicates
+      expect(auditLogs.length).toBe(2);
+      expect(auditLogs.map((l) => l.entityId)).toEqual(["attr-A", "attr-D"]);
+      expect(auditLogs.every((l) => l.action === "REFERRAL_QUALIFIED")).toBe(true);
     });
   });
 });

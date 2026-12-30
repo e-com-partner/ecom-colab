@@ -34,18 +34,25 @@ export type QualifyOrderResult =
  *
  * Rules:
  * - Order must have status === "DELIVERED"
- * - Order must have earningStatus === "AVAILABLE" (COD payment confirmed and settled)
+ * - Fixed qualification threshold is 1 delivered order; earningStatus does NOT gate
+ *   referral qualification (decoupled from 48h settlement / payout availability)
  * - Referral attribution for order.partnerId must exist and be in PENDING_QUALIFICATION status
  * - Idempotent: If already QUALIFIED, returns { qualified: false, reason: "ALREADY_QUALIFIED" }
  * - Atomically updates attribution to QUALIFIED, sets qualifyingOrderId and qualifiedAt
  * - Emits audit log entry
  * - If auto-promotion is enabled, triggers level evaluation for referrerPartnerId
  */
+export const FIXED_REQUIRED_ORDERS_TO_QUALIFY = 1;
+
 export async function checkAndQualifyOrder(
   orderId: string,
   tx?: Prisma.TransactionClient | PrismaClient,
 ): Promise<QualifyOrderResult> {
   const db = tx ?? prisma;
+
+  if (typeof db.order?.findUnique !== "function") {
+    return { qualified: false, reason: "ORDER_NOT_FOUND" };
+  }
 
   // 1. Load order
   const order = await db.order.findUnique({
@@ -66,13 +73,13 @@ export async function checkAndQualifyOrder(
     return { qualified: false, reason: "ORDER_HAS_NO_PARTNER" };
   }
 
-  // 2. Validate order status and settled earning status
+  // 2. Validate order status (delivered is sufficient; settlement/availability is decoupled)
   if (order.status !== "DELIVERED") {
     return { qualified: false, reason: "ORDER_NOT_DELIVERED" };
   }
 
-  if (order.earningStatus !== "AVAILABLE") {
-    return { qualified: false, reason: "EARNING_NOT_AVAILABLE" };
+  if (typeof db.referralAttribution?.findUnique !== "function") {
+    return { qualified: false, reason: "NO_ATTRIBUTION" };
   }
 
   // 3. Lookup ReferralAttribution where referredPartnerId === order.partnerId
@@ -103,14 +110,8 @@ export async function checkAndQualifyOrder(
     };
   }
 
-  // 5. Check whether the referred partner has reached the required distinct delivered/available orders
-  const reqRow =
-    typeof db.systemSetting?.findUnique === "function"
-      ? await db.systemSetting.findUnique({
-          where: { key: "referral.required_orders_to_qualify" },
-        })
-      : null;
-  const requiredOrders = typeof reqRow?.value === "number" ? reqRow.value : 3;
+  // 5. Fixed runtime qualification threshold: 1 delivered order (ignore any stale SystemSetting override)
+  const requiredOrders = FIXED_REQUIRED_ORDERS_TO_QUALIFY;
 
   const qualifiedOrdersCount =
     typeof db.order?.count === "function"
@@ -118,7 +119,6 @@ export async function checkAndQualifyOrder(
           where: {
             partnerId: order.partnerId,
             status: "DELIVERED",
-            earningStatus: "AVAILABLE",
           },
         })
       : requiredOrders;

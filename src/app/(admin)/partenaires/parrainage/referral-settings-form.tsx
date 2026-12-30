@@ -45,7 +45,7 @@ export function ReferralSettingsForm({
           {locale === "ar" ? "الإعدادات الديناميكية للمستويات الخمسة والتأهيل" : locale === "en" ? "Dynamic 5-Tier & Qualification Configuration" : "Configuration dynamique des 5 Niveaux & Qualification"}
         </CardTitle>
         <CardDescription>
-          {locale === "ar" ? "تعديل عتبات التقدم وعدد الطلبيات اللازمة لتأهيل الفيلول." : locale === "en" ? "Adjust tier thresholds and the required number of orders to qualify referrals." : "Ajustez les seuils de progression et le nombre de commandes nécessaires pour qualifier un filleul."}
+          {locale === "ar" ? "تعديل عتبات التقدم بين المستويات (التأهيل ثابت عند أول طلبية مسلّمة)." : locale === "en" ? "Adjust tier progression thresholds (qualification is fixed at 1 delivered order)." : "Ajustez les seuils de progression des paliers (qualification fixée à 1 commande livrée)."}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -59,13 +59,13 @@ export function ReferralSettingsForm({
                 id="requiredOrdersToQualify"
                 name="requiredOrdersToQualify"
                 type="number"
-                min={1}
-                max={50}
-                defaultValue={initialSettings.requiredOrdersToQualify}
-                className="h-8 text-xs font-mono"
-                required
+                value={1}
+                readOnly
+                disabled
+                aria-readonly="true"
+                className="h-8 text-xs font-mono bg-muted/50 text-muted-foreground"
               />
-              <p className="text-[10px] text-muted-foreground">{locale === "ar" ? "مثال: 3 طلبيات مسلّمة" : locale === "en" ? "e.g. 3 delivered orders" : "Ex: 3 commandes livrées"}</p>
+              <p className="text-[10px] text-muted-foreground">{locale === "ar" ? "قاعدة ثابتة: طلبية واحدة مسلّمة" : locale === "en" ? "Fixed rule: 1 delivered order" : "Règle fixe : 1 commande livrée"}</p>
             </div>
 
             <div className="space-y-1.5">

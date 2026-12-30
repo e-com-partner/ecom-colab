@@ -169,7 +169,13 @@ export function PartnerBreakdownModal({
                 <div>
                   <span className="font-medium text-foreground">6. {locale === "ar" ? "نسبة العمولة الخاصة بمستواك" : locale === "en" ? "Your Applied Rate" : "Votre taux de parrainage"}</span>
                   <p className="text-muted-foreground">
-                    {referrerLevel ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}` : "Taux de palier"}
+                    {referrerLevel
+                      ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}`
+                      : locale === "ar"
+                        ? "نسبة المستوى"
+                        : locale === "en"
+                          ? "Tier Rate"
+                          : "Taux du palier"}
                   </p>
                 </div>
                 <Badge variant="secondary" className="font-mono font-bold">
