@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -37,18 +38,18 @@ function orderInput(overrides: Record<string, unknown> = {}) {
 }
 
 beforeAll(async () => {
-  const hash = bcrypt.hashSync("Test1234!", 4);
+  const hash = bcrypt.hashSync(crypto.randomBytes(16).toString("base64url"), 4);
   const mk = async (email: string, role: "ADMIN" | "SUPER_ADMIN" | "PARTNER") =>
     prisma.user.create({
       data: { email, passwordHash: hash, firstName: "Notif", lastName: "Test", role },
     });
 
-  const admin = await mk(`notif-admin-${stamp}@test.local`, "ADMIN");
+  const admin = await mk(`notif-admin-${stamp}@example.test`, "ADMIN");
   adminId = admin.id;
-  const superAdmin = await mk(`notif-super-${stamp}@test.local`, "SUPER_ADMIN");
+  const superAdmin = await mk(`notif-super-${stamp}@example.test`, "SUPER_ADMIN");
   superAdminId = superAdmin.id;
 
-  const userA = await mk(`notif-partner-a-${stamp}@test.local`, "PARTNER");
+  const userA = await mk(`notif-partner-a-${stamp}@example.test`, "PARTNER");
   partnerAId = (
     await prisma.partner.create({
       data: { userId: userA.id, code: `NA${stamp}`, displayName: "Notif Partner A" },
@@ -56,7 +57,7 @@ beforeAll(async () => {
   ).id;
   partnerAUserId = userA.id;
 
-  const userB = await mk(`notif-partner-b-${stamp}@test.local`, "PARTNER");
+  const userB = await mk(`notif-partner-b-${stamp}@example.test`, "PARTNER");
   partnerBId = (
     await prisma.partner.create({
       data: { userId: userB.id, code: `NB${stamp}`, displayName: "Notif Partner B" },

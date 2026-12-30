@@ -25,7 +25,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       displayName: "Karim Ben Salah",
       code: "P001",
       status: "ACTIVE",
-      email: "karim@example.com",
+      email: "karim@example.test",
       phone: "21698123456",
       level: 1,
       qualifiedReferralsCount: 0,
@@ -37,7 +37,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       displayName: "Mouna Trabelsi",
       code: "P002",
       status: "PENDING",
-      email: "mouna@example.com",
+      email: "mouna@example.test",
       phone: "21698654321",
       level: 1,
       qualifiedReferralsCount: 0,
@@ -46,7 +46,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
     it("T1.R2.1: Active partner can share valid referral links", () => {
       const intake = validateReferralIntakeOracle({
         referrer: activePartner,
-        candidate: { email: "newuser@example.com", phone: "21622111222" },
+        candidate: { email: "newuser@example.test", phone: "21622111222" },
         existingAttributions: [],
       });
       expect(intake.valid).toBe(true);
@@ -56,7 +56,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
     it("T1.R2.2: Unapproved (PENDING/SUSPENDED/REJECTED) partner cannot share referral links", () => {
       const pendingIntake = validateReferralIntakeOracle({
         referrer: pendingPartner,
-        candidate: { email: "newuser@example.com", phone: "21622111222" },
+        candidate: { email: "newuser@example.test", phone: "21622111222" },
         existingAttributions: [],
       });
       expect(pendingIntake.valid).toBe(false);
@@ -65,7 +65,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       const suspendedPartner: PartnerRecord = { ...activePartner, status: "SUSPENDED" };
       const suspendedIntake = validateReferralIntakeOracle({
         referrer: suspendedPartner,
-        candidate: { email: "newuser@example.com", phone: "21622111222" },
+        candidate: { email: "newuser@example.test", phone: "21622111222" },
         existingAttributions: [],
       });
       expect(suspendedIntake.valid).toBe(false);
@@ -74,14 +74,14 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
     it("T1.R2.3: Non-partner or unauthorized account is denied referral generation", () => {
       const guestAttempt = validateReferralIntakeOracle({
         referrer: { ...activePartner, status: "REJECTED" },
-        candidate: { email: "newuser@example.com", phone: "21622111222" },
+        candidate: { email: "newuser@example.test", phone: "21622111222" },
         existingAttributions: [],
       });
       expect(guestAttempt.valid).toBe(false);
     });
 
     it("T1.R2.4: Registration intake attributes referred partner to referrer correctly", () => {
-      const newCandidate = { email: "amira@example.com", phone: "21655443322", id: "partner-new-3" };
+      const newCandidate = { email: "amira@example.test", phone: "21655443322", id: "partner-new-3" };
       const intake = validateReferralIntakeOracle({
         referrer: activePartner,
         candidate: newCandidate,
@@ -94,7 +94,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       // Same ID
       const sameId = validateReferralIntakeOracle({
         referrer: activePartner,
-        candidate: { id: activePartner.id, email: "other@example.com", phone: "21622000000" },
+        candidate: { id: activePartner.id, email: "other@example.test", phone: "21622000000" },
         existingAttributions: [],
       });
       expect(sameId.valid).toBe(false);
@@ -112,7 +112,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       // Same phone (with different prefix formatting)
       const samePhone = validateReferralIntakeOracle({
         referrer: activePartner, // phone: 21698123456 (last 8 digits: 98123456)
-        candidate: { id: "partner-cand-5", email: "other@example.com", phone: "98123456" },
+        candidate: { id: "partner-cand-5", email: "other@example.test", phone: "98123456" },
         existingAttributions: [],
       });
       expect(samePhone.valid).toBe(false);
@@ -132,7 +132,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
 
       const duplicate = validateReferralIntakeOracle({
         referrer: activePartner,
-        candidate: { id: "partner-target", email: "target@example.com", phone: "21622999888" },
+        candidate: { id: "partner-target", email: "target@example.test", phone: "21622999888" },
         existingAttributions: existing,
       });
       expect(duplicate.valid).toBe(false);
@@ -152,7 +152,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       ];
       const directCycle = validateReferralIntakeOracle({
         referrer: activePartner,
-        candidate: { id: "partner-cand-b", email: "b@example.com", phone: "21622333444" },
+        candidate: { id: "partner-cand-b", email: "b@example.test", phone: "21622333444" },
         existingAttributions: existingDirect,
       });
       expect(directCycle.valid).toBe(false);
@@ -177,7 +177,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
       ];
       const multiHopCycle = validateReferralIntakeOracle({
         referrer: activePartner,
-        candidate: { id: "partner-c", email: "c@example.com", phone: "21622555666" },
+        candidate: { id: "partner-c", email: "c@example.test", phone: "21622555666" },
         existingAttributions: existingTransitive,
       });
       expect(multiHopCycle.valid).toBe(false);
@@ -302,7 +302,7 @@ describe("Tier 1: Feature Coverage in Isolation", () => {
         displayName: "Sami",
         code: "P005",
         status: "ACTIVE",
-        email: "sami@example.com",
+        email: "sami@example.test",
         phone: "21622333444",
         level: 3,
         qualifiedReferralsCount: 12,

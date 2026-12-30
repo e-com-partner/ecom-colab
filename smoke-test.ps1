@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $base = 'http://localhost:3000'
 # Resolve paths relative to this script so the repo works from any clone location.
@@ -39,6 +39,15 @@ function Login($email, $password) {
   return @{ session = $s; ok = $hasSession }
 }
 
+$adminEmail = $env:SMOKE_ADMIN_EMAIL
+$adminPassword = $env:SMOKE_ADMIN_PASSWORD
+$partnerEmail = $env:SMOKE_PARTNER_EMAIL
+$partnerPassword = $env:SMOKE_PARTNER_PASSWORD
+if (-not $adminEmail -or -not $adminPassword -or -not $partnerEmail -or -not $partnerPassword) {
+  Write-Error "Variables d'environnement manquantes : SMOKE_ADMIN_EMAIL, SMOKE_ADMIN_PASSWORD, SMOKE_PARTNER_EMAIL, SMOKE_PARTNER_PASSWORD."
+  exit 1
+}
+
 $ids = Get-Ids
 
 try {
@@ -50,7 +59,7 @@ try {
 }
 
 try {
-  $admin = Login 'admin@ecomcolab.tn' 'Admin123!'
+  $admin = Login $adminEmail $adminPassword
   Report 'admin login' $admin.ok "ok=$($admin.ok)"
 } catch {
   Report 'admin login' $false $_.Exception.Message
@@ -96,7 +105,7 @@ try {
 }
 
 try {
-  $partner = Login 'nour@partner.tn' 'Partner123!'
+  $partner = Login $partnerEmail $partnerPassword
   Report 'partner login' $partner.ok "ok=$($partner.ok)"
 } catch {
   Report 'partner login' $false $_.Exception.Message
@@ -292,9 +301,11 @@ try {
 }
 
 # [31] Settlement cron — authorised run is idempotent (200 + ok:true)
-$cronSecret = ''
-foreach ($line in (Get-Content 'd:\e-com collab\.env')) {
-  if ($line -match '^CRON_SECRET="?(.+?)"?\s*$') { $cronSecret = $Matches[1] }
+$cronSecret = $env:CRON_SECRET
+if (-not $cronSecret -and (Test-Path (Join-Path $root '.env'))) {
+  foreach ($line in (Get-Content (Join-Path $root '.env'))) {
+    if ($line -match '^CRON_SECRET="?(.+?)"?\s*$') { $cronSecret = $Matches[1] }
+  }
 }
 if ($cronSecret) {
   try {

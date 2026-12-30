@@ -103,7 +103,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
         displayName: "Sami Ben Ali",
         code: "PRT-42",
         status: "ACTIVE",
-        user: { id: "user_partner_42", email: "sami@partner.com", firstName: "Sami", lastName: "Ben Ali" },
+        user: { id: "user_partner_42", email: "sami@example.test", firstName: "Sami", lastName: "Ben Ali" },
       };
 
       const mockCreatedSuggestion = {
@@ -200,7 +200,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
       vi.spyOn(prisma.partner, "findUnique").mockResolvedValue({
         id: "partner_pending",
         status: "PENDING",
-        user: { firstName: "A", lastName: "B", email: "a@b.com" },
+        user: { firstName: "A", lastName: "B", email: "a@example.test" },
       } as never);
 
       await expect(
@@ -257,7 +257,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
         estimatedPurchasePrice: 7,
         description: "Support magnétique",
         supplierName: "AutoPro",
-        supplierContact: "contact@autopro.tn",
+        supplierContact: "contact@example.test",
         supplierUrl: null,
         characteristics: null,
         targetAudience: null,
@@ -332,7 +332,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
           id: "admin_user_1",
           firstName: "Karim",
           lastName: "Admin",
-          email: "admin@ecom.tn",
+          email: "admin@example.test",
         },
         productId: null,
         product: null,
@@ -397,7 +397,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
 
       const res = await updateSuggestionStatus(
         "sugg_accept",
-        { id: "admin_1", firstName: "Admin", lastName: "Ecom", email: "admin@ecom.tn", role: "ADMIN" },
+        { id: "admin_1", firstName: "Admin", lastName: "Ecom", email: "admin@example.test", role: "ADMIN" },
         {
           status: "ACCEPTED",
           partnerFeedback: "Votre suggestion est acceptée pour étude d'approvisionnement !",
@@ -481,7 +481,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
 
       const res = await createProductFromSuggestion(
         "sugg_to_prod",
-        { id: "admin_1", firstName: "Admin", lastName: "Catalog", email: "admin@ecom.tn", role: "ADMIN" },
+        { id: "admin_1", firstName: "Admin", lastName: "Catalog", email: "admin@example.test", role: "ADMIN" },
         {
           suggestionId: "sugg_to_prod",
           name: "Mini Projecteur Portable HD",
@@ -567,7 +567,7 @@ describe("Product Suggestions & Partner Contribution Tracking", () => {
         linkSuggestionToProduct(
           "sugg_duplicate",
           "prod_already_linked",
-          { id: "admin_1", firstName: "Admin", lastName: "Admin", email: "a@e.tn", role: "ADMIN" },
+          { id: "admin_1", firstName: "Admin", lastName: "Admin", email: "a@example.test", role: "ADMIN" },
         ),
       ).rejects.toThrow("Ce produit est déjà attribué à une autre suggestion");
     });

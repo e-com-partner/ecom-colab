@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PrismaClient, type OrderStatus, type Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
@@ -120,10 +121,10 @@ async function restoreSettings() {
 }
 
 beforeAll(async () => {
-  const hash = bcrypt.hashSync("Test1234!", 4);
+  const hash = bcrypt.hashSync(crypto.randomBytes(16).toString("base64url"), 4);
   const admin = await prisma.user.create({
     data: {
-      email: `fin-admin-${stamp}@test.local`,
+      email: `fin-admin-${stamp}@example.test`,
       passwordHash: hash,
       firstName: "Fin",
       lastName: "Admin",
@@ -134,7 +135,7 @@ beforeAll(async () => {
 
   const user = await prisma.user.create({
     data: {
-      email: `fin-partner-${stamp}@test.local`,
+      email: `fin-partner-${stamp}@example.test`,
       passwordHash: hash,
       firstName: "Fin",
       lastName: "Partner",

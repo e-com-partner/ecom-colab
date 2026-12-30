@@ -126,7 +126,7 @@ describe("Admin Deletion of Test Data", () => {
         code: "EP-9999",
         displayName: "Test Partner",
         userId: "user-test-1",
-        user: { email: "partner@test.com" },
+        user: { email: "partner@example.test" },
         orders: [{ id: "order-p1" }],
       };
 

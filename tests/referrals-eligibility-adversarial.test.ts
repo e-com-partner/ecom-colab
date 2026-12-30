@@ -23,7 +23,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
     code: "PREF01",
     status: "ACTIVE",
     phone: "98123456",
-    user: { id: "user-ref-1", email: "referrer@example.com" },
+    user: { id: "user-ref-1", email: "referrer@example.test" },
     ...overrides,
   });
 
@@ -33,7 +33,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
   describe("1. Self-referrals with subtle format differences", () => {
     it("rejects self-referral by exact uppercase email", async () => {
       const referrer = createMockPartner({
-        user: { id: "user-1", email: "mohamed.ali@ecomcolab.tn" },
+        user: { id: "user-1", email: "mohamed.ali@example.test" },
       });
 
       const mockDb = {
@@ -42,7 +42,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
 
       const res = await validateReferralEligibility(
         referrer.id,
-        { email: "MOHAMED.ALI@ECOMCOLAB.TN" },
+        { email: "MOHAMED.ALI@EXAMPLE.TEST" },
         mockDb,
       );
 
@@ -54,7 +54,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
 
     it("rejects self-referral with whitespace and mixed casing in email", async () => {
       const referrer = createMockPartner({
-        user: { id: "user-1", email: "partner.test@domain.tn" },
+        user: { id: "user-1", email: "partner.test@example.test" },
       });
 
       const mockDb = {
@@ -63,7 +63,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
 
       const res = await validateReferralEligibility(
         referrer.id,
-        { email: "   PartNer.Test@Domain.TN  \t" },
+        { email: "   PartNer.Test@example.test  \t" },
         mockDb,
       );
 
@@ -129,7 +129,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
     it("rejects self-referral when candidate ID is resolved from email matching referrer user", async () => {
       const referrer = createMockPartner({
         id: "partner-self-resolved",
-        user: { id: "u-self", email: "resolved@example.com" },
+        user: { id: "u-self", email: "resolved@example.test" },
       });
 
       const mockDb = {
@@ -137,7 +137,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
         user: {
           findUnique: vi.fn().mockResolvedValue({
             id: "u-self",
-            email: "resolved@example.com",
+            email: "resolved@example.test",
             partner: { id: "partner-self-resolved" },
           }),
         },
@@ -146,7 +146,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
       // Candidate provides email (no candidate.id explicitly provided)
       const res = await validateReferralEligibility(
         referrer.id,
-        { email: "resolved@example.com" },
+        { email: "resolved@example.test" },
         mockDb,
       );
 
@@ -159,7 +159,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
     it("allows distinct valid candidate with different email and different phone", async () => {
       const referrer = createMockPartner({
         phone: "98123456",
-        user: { id: "u1", email: "ref@example.com" },
+        user: { id: "u1", email: "ref@example.test" },
       });
 
       const mockDb = {
@@ -169,7 +169,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
 
       const res = await validateReferralEligibility(
         referrer.id,
-        { email: "new.candidate@example.com", phone: "+216 55 444 333" },
+        { email: "new.candidate@example.test", phone: "+216 55 444 333" },
         mockDb,
       );
 
@@ -235,7 +235,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
     it("rejects direct cycle when candidate A ID is resolved via candidate email", async () => {
       const partnerA = createMockPartner({
         id: "partner-A",
-        user: { id: "u-a", email: "partner.a@example.com" },
+        user: { id: "u-a", email: "partner.a@example.test" },
       });
       const partnerB = createMockPartner({ id: "partner-B" });
 
@@ -249,7 +249,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
         user: {
           findUnique: vi.fn().mockResolvedValue({
             id: "u-a",
-            email: "partner.a@example.com",
+            email: "partner.a@example.test",
             partner: partnerA,
           }),
         },
@@ -265,7 +265,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
 
       const res = await validateReferralEligibility(
         "partner-B",
-        { email: "PARTNER.A@EXAMPLE.COM" },
+        { email: "PARTNER.A@EXAMPLE.TEST" },
         mockDb,
       );
 
@@ -440,7 +440,7 @@ describe("Adversarial Empirical Stress Tests: validateReferralEligibility", () =
       // C refers completely independent candidate X
       const res = await validateReferralEligibility(
         "partner-C",
-        { id: "partner-X", email: "x@example.com" },
+        { id: "partner-X", email: "x@example.test" },
         mockDb,
       );
 

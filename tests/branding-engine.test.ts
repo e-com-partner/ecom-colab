@@ -68,13 +68,13 @@ describe("Branding Schemas & Hex Color Validation", () => {
     const partner = partnerBrandingSchema.parse({
       companyName: "Horizon Store",
       brandColorPrimary: "#0284C7",
-      supportEmail: "contact@horizon.tn",
+      supportEmail: "contact@example.test",
       supportPhone: "+216 20 123 456",
       websiteUrl: "https://horizon-store.tn",
     });
     expect(partner.companyName).toBe("Horizon Store");
     expect(partner.brandColorPrimary).toBe("#0284C7");
-    expect(partner.supportEmail).toBe("contact@horizon.tn");
+    expect(partner.supportEmail).toBe("contact@example.test");
   });
 
   it("rejects invalid website URLs in partner branding", () => {
@@ -200,7 +200,7 @@ describe("Hierarchical Branding Resolution Engine", () => {
           brandColorPrimary: "#6366F1",
           brandColorSecondary: "#FB923C",
           companyDescription: "Boutique en ligne premium",
-          supportEmail: "support@alpha.tn",
+          supportEmail: "support@example.test",
           supportPhone: "+216 55 555 555",
           websiteUrl: "https://alpha.tn",
         }),

@@ -52,9 +52,10 @@ npm run dev                 # http://localhost:3000
 > automatiquement ; il est chargé explicitement via `process.loadEnvFile()`
 > (natif, Node ≥ 20.12) — aucune dépendance `dotenv` ajoutée.
 
-> `npm run db:seed` est réservé au développement : il crée des comptes de
-> démonstration à mots de passe connus et **refuse** de s'exécuter si la base
-> n'est pas locale ou si `NODE_ENV=production`.
+> `npm run db:seed` est réservé au développement : il lit les identifiants depuis
+> les variables d'environnement locales (ou génère des mots de passe aléatoires
+> affichés une fois en local) et **refuse** de s'exécuter si la base n'est pas
+> locale ou si `NODE_ENV=production`.
 
 ## Déploiement
 
@@ -89,11 +90,23 @@ USER_EMAIL=… USER_PASSWORD='…' USER_ROLE=ADMIN npx tsx scripts/create-user.t
 
 ### Comptes de développement (seed — jamais en production)
 
-| Rôle | E-mail | Mot de passe |
-|---|---|---|
-| SUPER_ADMIN | admin@ecomcolab.tn | Admin123! |
-| ADMIN | ops@ecomcolab.tn | Ops12345! |
-| PARTNER | nour@partner.tn | Partner123! |
+Le seed lit les e-mails et mots de passe depuis les variables d'environnement
+suivantes (si les mots de passe sont absents, un mot de passe aléatoire est
+généré et affiché une fois dans le terminal local) :
+
+- `ALLOW_DEMO_SEED`
+- `SEED_SUPER_ADMIN_EMAIL`, `SEED_SUPER_ADMIN_PASSWORD`
+- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`
+- `SEED_PARTNER_EMAIL`, `SEED_PARTNER_PASSWORD`
+
+Les scripts CLI utilisent uniquement des variables d'environnement :
+
+- `scripts/create-admin.ts` : `ADMIN_EMAIL`, `ADMIN_PASSWORD`
+- `scripts/create-user.ts` : `USER_EMAIL`, `USER_PASSWORD`, `USER_ROLE`, `PARTNER_NAME`, `PARTNER_CODE`
+- `scripts/pick-ids.ts` : `PARTNER_EMAIL`
+- `scripts/seed-notifications.ts` : `ADMIN_EMAIL`
+- `scripts/verify-auth.mjs` : `VERIFY_ADMIN_EMAIL`, `VERIFY_ADMIN_PASSWORD`, `VERIFY_PARTNER_EMAIL`, `VERIFY_PARTNER_PASSWORD`
+- `smoke-test.ps1` : `SMOKE_ADMIN_EMAIL`, `SMOKE_ADMIN_PASSWORD`, `SMOKE_PARTNER_EMAIL`, `SMOKE_PARTNER_PASSWORD`
 
 ## Commandes utiles
 

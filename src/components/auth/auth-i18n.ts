@@ -20,8 +20,6 @@ export interface AuthDictionary {
     pendingAlertText: string;
     invalidCredentialsError: string;
     forgotPassword: string;
-    devAccountsTitle: string;
-    devAccountsSubtitle: string;
   };
   forgotPassword: {
     title: string;
@@ -149,8 +147,6 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       invalidCredentialsError:
         "Identifiants invalides. Vérifiez votre e-mail et votre mot de passe.",
       forgotPassword: "Mot de passe oublié ?",
-      devAccountsTitle: "Comptes de test",
-      devAccountsSubtitle: "Cliquez pour pré-remplir les identifiants",
     },
     forgotPassword: {
       title: "Mot de passe oublié",
@@ -296,8 +292,6 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       invalidCredentialsError:
         "بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.",
       forgotPassword: "نسيت كلمة المرور؟",
-      devAccountsTitle: "حسابات تجريبية",
-      devAccountsSubtitle: "انقر للتعبئة التلقائية للبيانات",
     },
     forgotPassword: {
       title: "نسيت كلمة المرور",
@@ -442,8 +436,6 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       invalidCredentialsError:
         "Invalid credentials. Please verify your email and password.",
       forgotPassword: "Forgot password?",
-      devAccountsTitle: "Test accounts",
-      devAccountsSubtitle: "Click to quick-fill credentials",
     },
     forgotPassword: {
       title: "Forgot password",

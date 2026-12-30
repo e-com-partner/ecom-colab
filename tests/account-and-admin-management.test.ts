@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
@@ -18,6 +19,14 @@ import { SETTING_KEYS } from "@/modules/settings/defaults";
 
 type TransactionCallback = (tx: unknown) => Promise<unknown>;
 
+function randomStrongPassword(): string {
+  return `${crypto.randomBytes(12).toString("base64url")}Aa1!`;
+}
+
+function randomWeakPassword(): string {
+  return crypto.randomBytes(3).toString("hex");
+}
+
 describe("Account Settings & Administrator Management", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -30,7 +39,7 @@ describe("Account Settings & Administrator Management", () => {
     it("getUserAccount retrieves profile info and phone (from partner or setting) without exposing passwordHash", async () => {
       const mockAdminUser = {
         id: "admin_1",
-        email: "admin@ecompartner.tn",
+        email: "admin@example.test",
         firstName: "Super",
         lastName: "Admin",
         role: "SUPER_ADMIN",
@@ -54,7 +63,7 @@ describe("Account Settings & Administrator Management", () => {
       const account = await getUserAccount("admin_1");
       expect(account).not.toBeNull();
       expect(account?.id).toBe("admin_1");
-      expect(account?.email).toBe("admin@ecompartner.tn");
+      expect(account?.email).toBe("admin@example.test");
       expect(account?.phone).toBe("+216 98 123 456");
       expect((account as unknown as Record<string, unknown>).passwordHash).toBeUndefined();
     });
@@ -62,7 +71,7 @@ describe("Account Settings & Administrator Management", () => {
     it("updateAccountProfile updates first name, last name, phone and records audit log without modifying email", async () => {
       const mockPartnerUser = {
         id: "partner_user_1",
-        email: "partner@test.tn",
+        email: "partner@example.test",
         firstName: "Karim",
         lastName: "Salah",
         role: "PARTNER",
@@ -140,7 +149,10 @@ describe("Account Settings & Administrator Management", () => {
     });
 
     it("changeAccountPassword rejects if current password is incorrect", async () => {
-      const currentHash = await bcrypt.hash("OldPass123!", 10);
+      const currentPassword = randomStrongPassword();
+      const wrongPassword = randomStrongPassword();
+      const nextPassword = randomStrongPassword();
+      const currentHash = await bcrypt.hash(currentPassword, 10);
       const mockUser = {
         id: "user_1",
         passwordHash: currentHash,
@@ -158,35 +170,42 @@ describe("Account Settings & Administrator Management", () => {
 
       await expect(
         changeAccountPassword("user_1", {
-          currentPassword: "WrongPassword999!",
-          newPassword: "NewSecretPassword2026!",
-          confirmPassword: "NewSecretPassword2026!",
+          currentPassword: wrongPassword,
+          newPassword: nextPassword,
+          confirmPassword: nextPassword,
         }),
       ).rejects.toThrow("Le mot de passe actuel est incorrect.");
     });
 
     it("changeAccountPassword rejects weak new passwords or mismatching confirmation", async () => {
+      const currentPassword = randomStrongPassword();
+      const weakPassword = randomWeakPassword();
+      const nextPassword = randomStrongPassword();
+      const mismatchPassword = randomStrongPassword();
+
       // Missing uppercase / number / too short
       await expect(
         changeAccountPassword("user_1", {
-          currentPassword: "CurrentPassword1!",
-          newPassword: "weak",
-          confirmPassword: "weak",
+          currentPassword,
+          newPassword: weakPassword,
+          confirmPassword: weakPassword,
         }),
       ).rejects.toThrow();
 
       // Mismatching confirmation
       await expect(
         changeAccountPassword("user_1", {
-          currentPassword: "CurrentPassword1!",
-          newPassword: "ValidNewPass123!",
-          confirmPassword: "DifferentNewPass123!",
+          currentPassword,
+          newPassword: nextPassword,
+          confirmPassword: mismatchPassword,
         }),
       ).rejects.toThrow();
     });
 
     it("changeAccountPassword hashes new password and records audit on success", async () => {
-      const currentHash = await bcrypt.hash("CurrentPassword1!", 10);
+      const currentPassword = randomStrongPassword();
+      const nextPassword = randomStrongPassword();
+      const currentHash = await bcrypt.hash(currentPassword, 10);
       const mockUser = {
         id: "user_1",
         passwordHash: currentHash,
@@ -210,9 +229,9 @@ describe("Account Settings & Administrator Management", () => {
       });
 
       const res = await changeAccountPassword("user_1", {
-        currentPassword: "CurrentPassword1!",
-        newPassword: "BrandNewSecurePassword2026!",
-        confirmPassword: "BrandNewSecurePassword2026!",
+        currentPassword,
+        newPassword: nextPassword,
+        confirmPassword: nextPassword,
       });
 
       expect(res.success).toBe(true);
@@ -227,7 +246,7 @@ describe("Account Settings & Administrator Management", () => {
 
       // Verify the new hash is valid
       const updatedHash = mockTx.user.update.mock.calls[0][0].data.passwordHash;
-      const isMatch = await bcrypt.compare("BrandNewSecurePassword2026!", updatedHash);
+      const isMatch = await bcrypt.compare(nextPassword, updatedHash);
       expect(isMatch).toBe(true);
 
       // Verify pending reset tokens were invalidated
@@ -257,7 +276,7 @@ describe("Account Settings & Administrator Management", () => {
       const mockUsers = [
         {
           id: "super_1",
-          email: "super@platform.tn",
+          email: "super@example.test",
           firstName: "Super",
           lastName: "Admin",
           role: "SUPER_ADMIN",
@@ -266,7 +285,7 @@ describe("Account Settings & Administrator Management", () => {
         },
         {
           id: "admin_limited_1",
-          email: "catalogue.admin@platform.tn",
+          email: "catalogue.admin@example.test",
           firstName: "Catalog",
           lastName: "Manager",
           role: "ADMIN",
@@ -300,15 +319,15 @@ describe("Account Settings & Administrator Management", () => {
     it("createAdministrator rejects duplicate email", async () => {
       vi.spyOn(prisma.user, "findUnique").mockResolvedValue({
         id: "existing_user",
-        email: "existing@test.tn",
+        email: "existing@example.test",
       } as never);
 
       await expect(
         createAdministrator("actor_super", {
           firstName: "Jean",
           lastName: "Dupont",
-          email: "existing@test.tn",
-          password: "SecurePassword123!",
+          email: "existing@example.test",
+          password: randomStrongPassword(),
           role: "ADMIN",
           permissions: ["VIEW_PRODUCTS"],
         }),
@@ -322,7 +341,7 @@ describe("Account Settings & Administrator Management", () => {
         user: {
           create: vi.fn().mockResolvedValue({
             id: "new_admin_id",
-            email: "new.admin@platform.tn",
+            email: "new.admin@example.test",
             role: "ADMIN",
           }),
         },
@@ -342,8 +361,8 @@ describe("Account Settings & Administrator Management", () => {
       const res = await createAdministrator("actor_super", {
         firstName: "Marc",
         lastName: "Logistics",
-        email: "marc@platform.tn",
-        password: "ValidAdminPassword123!",
+        email: "marc@example.test",
+        password: randomStrongPassword(),
         role: "ADMIN",
         permissions: ["VIEW_ORDERS", "MANAGE_ORDERS"],
       });
@@ -352,7 +371,7 @@ describe("Account Settings & Administrator Management", () => {
       expect(mockTx.user.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            email: "marc@platform.tn",
+            email: "marc@example.test",
             role: "ADMIN",
             status: "ACTIVE",
           }),
@@ -493,7 +512,7 @@ describe("Account Settings & Administrator Management", () => {
     it("resetAdminPassword validates strength and updates password hash", async () => {
       // Reject weak password
       await expect(
-        resetAdminPassword("actor_super", "admin_1", "weak"),
+        resetAdminPassword("actor_super", "admin_1", randomWeakPassword()),
       ).rejects.toThrow("Le mot de passe doit comporter au moins 8 caractères.");
 
       const mockTx = {
@@ -512,7 +531,8 @@ describe("Account Settings & Administrator Management", () => {
         return (callback as TransactionCallback)(mockTx) as never;
       });
 
-      const res = await resetAdminPassword("actor_super", "admin_1", "NewSuperAdminPass2026!");
+      const nextAdminPassword = randomStrongPassword();
+      const res = await resetAdminPassword("actor_super", "admin_1", nextAdminPassword);
       expect(res.success).toBe(true);
       expect(mockTx.passwordResetToken.updateMany).toHaveBeenCalledWith({
         where: { userId: "admin_1", usedAt: null },
@@ -520,7 +540,7 @@ describe("Account Settings & Administrator Management", () => {
       });
 
       const updatedHash = mockTx.user.update.mock.calls[0][0].data.passwordHash;
-      const isMatch = await bcrypt.compare("NewSuperAdminPass2026!", updatedHash);
+      const isMatch = await bcrypt.compare(nextAdminPassword, updatedHash);
       expect(isMatch).toBe(true);
     });
   });
@@ -532,7 +552,7 @@ describe("Account Settings & Administrator Management", () => {
     it("SUPER_ADMIN always has all permissions", async () => {
       const superAdminUser = {
         id: "super_admin_id",
-        email: "super@platform.tn",
+        email: "super@example.test",
         role: "SUPER_ADMIN" as const,
       };
 
@@ -545,7 +565,7 @@ describe("Account Settings & Administrator Management", () => {
     it("ADMIN has only explicitly granted permissions from system settings", async () => {
       const adminUser = {
         id: "admin_catalog_id",
-        email: "catalog@platform.tn",
+        email: "catalog@example.test",
         role: "ADMIN" as const,
       };
 

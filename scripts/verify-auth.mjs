@@ -8,9 +8,29 @@
  *
  * Usage: node scripts/verify-auth.mjs      (VERIFY_PORT to override 3100)
  */
+import crypto from "node:crypto";
 import { spawn } from "node:child_process";
 import bcrypt from "bcryptjs";
 import { PrismaClient } from "@prisma/client";
+
+const VERIFY_ADMIN_EMAIL = process.env.VERIFY_ADMIN_EMAIL?.trim().toLowerCase();
+const VERIFY_ADMIN_PASSWORD = process.env.VERIFY_ADMIN_PASSWORD;
+const VERIFY_PARTNER_EMAIL = process.env.VERIFY_PARTNER_EMAIL?.trim().toLowerCase();
+const VERIFY_PARTNER_PASSWORD = process.env.VERIFY_PARTNER_PASSWORD;
+
+if (
+  !VERIFY_ADMIN_EMAIL ||
+  !VERIFY_ADMIN_PASSWORD ||
+  !VERIFY_PARTNER_EMAIL ||
+  !VERIFY_PARTNER_PASSWORD
+) {
+  console.error(
+    "\n[verify-auth] Variables d'environnement manquantes. Définir :\n" +
+      "  VERIFY_ADMIN_EMAIL, VERIFY_ADMIN_PASSWORD,\n" +
+      "  VERIFY_PARTNER_EMAIL, VERIFY_PARTNER_PASSWORD\n",
+  );
+  process.exit(1);
+}
 
 const PORT = Number(process.env.VERIFY_PORT ?? 3100);
 const BASE = `http://localhost:${PORT}`;
@@ -125,13 +145,19 @@ try {
   );
 
   // ── sign-in (valid / invalid) ──
-  const admin = await login("admin@ecomcolab.tn", "Admin123!");
+  const admin = await login(VERIFY_ADMIN_EMAIL, VERIFY_ADMIN_PASSWORD);
   report("SUPER_ADMIN signs in and receives a session cookie", admin.hasSession);
 
-  const badPassword = await login("admin@ecomcolab.tn", "not-the-password");
+  const badPassword = await login(
+    VERIFY_ADMIN_EMAIL,
+    crypto.randomBytes(12).toString("base64url"),
+  );
   report("a wrong password issues no session cookie", !badPassword.hasSession);
 
-  const unknownEmail = await login("nobody@ecomcolab.test", "whatever");
+  const unknownEmail = await login(
+    `nobody-${crypto.randomUUID()}@example.test`,
+    crypto.randomBytes(12).toString("base64url"),
+  );
   report("an unknown e-mail issues no session cookie", !unknownEmail.hasSession);
 
   // ── SUPER_ADMIN authorisation ──
@@ -156,7 +182,7 @@ try {
   );
 
   // ── PARTNER authorisation ──
-  const partner = await login("nour@partner.tn", "Partner123!");
+  const partner = await login(VERIFY_PARTNER_EMAIL, VERIFY_PARTNER_PASSWORD);
   report("PARTNER signs in and receives a session cookie", partner.hasSession);
 
   const partnerHome = await get("/tableau-de-bord", partner);
@@ -179,23 +205,24 @@ try {
   }
 
   // ── disabled account (temporary row, removed again below) ──
-  const disabledEmail = `verify-auth-disabled-${Date.now()}@ecomcolab.test`;
+  const disabledEmail = `verify-auth-disabled-${Date.now()}@example.test`;
+  const disabledPassword = `${crypto.randomBytes(12).toString("base64url")}Aa1!`;
   const disabledUser = await prisma.user.create({
     data: {
       email: disabledEmail,
-      passwordHash: await bcrypt.hash("Disabled123!", 12),
+      passwordHash: await bcrypt.hash(disabledPassword, 12),
       firstName: "Verify",
       lastName: "Disabled",
       role: "ADMIN",
       status: "DISABLED",
     },
   });
-  const disabledLogin = await login(disabledEmail, "Disabled123!");
+  const disabledLogin = await login(disabledEmail, disabledPassword);
   report("a DISABLED account cannot sign in", !disabledLogin.hasSession);
 
   // ── auth audit trail ──
   const adminUser = await prisma.user.findUniqueOrThrow({
-    where: { email: "admin@ecomcolab.tn" },
+    where: { email: VERIFY_ADMIN_EMAIL },
   });
   const succeeded = await prisma.auditLog.count({
     where: { action: "LOGIN_SUCCEEDED", entityId: adminUser.id },

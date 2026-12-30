@@ -469,7 +469,7 @@ describe("P2 — Dedicated Permission: MANAGE_CONTRIBUTION_SETTINGS", () => {
   it("requirePermission allows authorized users and throws PermissionError for unauthorized", async () => {
     // 1. Authorized SUPER_ADMIN
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "sa-1", role: "SUPER_ADMIN", email: "sa@test.local", firstName: "Super", lastName: "Admin" },
+      user: { id: "sa-1", role: "SUPER_ADMIN", email: "sa@example.test", firstName: "Super", lastName: "Admin" },
     } as unknown as Awaited<ReturnType<typeof auth>>);
 
     const user = await requirePermission(PERMISSIONS.MANAGE_CONTRIBUTION_SETTINGS);
@@ -477,7 +477,7 @@ describe("P2 — Dedicated Permission: MANAGE_CONTRIBUTION_SETTINGS", () => {
 
     // 2. Unauthorized ADMIN
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "ad-1", role: "ADMIN", email: "ad@test.local", firstName: "Regular", lastName: "Admin" },
+      user: { id: "ad-1", role: "ADMIN", email: "ad@example.test", firstName: "Regular", lastName: "Admin" },
     } as unknown as Awaited<ReturnType<typeof auth>>);
 
     await expect(
@@ -493,7 +493,7 @@ describe("P0 — Performance Level Assignment Authorization (changePartnerLevel)
 
   it("SUPER_ADMIN with permission can assign a performance level", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "sa-1", role: "SUPER_ADMIN", email: "sa@test.local", firstName: "Super", lastName: "Admin" },
+      user: { id: "sa-1", role: "SUPER_ADMIN", email: "sa@example.test", firstName: "Super", lastName: "Admin" },
     } as never);
 
     const mockTx = {
@@ -530,7 +530,7 @@ describe("P0 — Performance Level Assignment Authorization (changePartnerLevel)
 
   it("regular ADMIN without permission is rejected with PermissionError (zero mutations)", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "ad-1", role: "ADMIN", email: "ad@test.local", firstName: "Regular", lastName: "Admin" },
+      user: { id: "ad-1", role: "ADMIN", email: "ad@example.test", firstName: "Regular", lastName: "Admin" },
     } as never);
     vi.mocked(prisma.systemSetting.findUnique).mockResolvedValueOnce(null);
 
@@ -550,7 +550,7 @@ describe("P0 — Performance Level Assignment Authorization (changePartnerLevel)
 
   it("ADMIN with explicitly granted MANAGE_CONTRIBUTION_SETTINGS is accepted", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "ad-del", role: "ADMIN", email: "del@test.local", firstName: "Del", lastName: "Admin" },
+      user: { id: "ad-del", role: "ADMIN", email: "del@example.test", firstName: "Del", lastName: "Admin" },
     } as never);
     vi.mocked(prisma.systemSetting.findUnique).mockResolvedValueOnce({
       key: SETTING_KEYS.ADMIN_PERMISSION_GRANTS,
@@ -578,7 +578,7 @@ describe("P0 — Performance Level Assignment Authorization (changePartnerLevel)
 
   it("PARTNER role is rejected with PermissionError", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "p-1", role: "PARTNER", email: "p@test.local", firstName: "Partner", lastName: "User" },
+      user: { id: "p-1", role: "PARTNER", email: "p@example.test", firstName: "Partner", lastName: "User" },
     } as never);
 
     const formData = new FormData();
@@ -596,7 +596,7 @@ describe("P1 — Partner + Product Commission Override Authorization (assignProd
 
   it("SUPER_ADMIN can configure a custom commission override", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "sa-1", role: "SUPER_ADMIN", email: "sa@test.local", firstName: "Super", lastName: "Admin" },
+      user: { id: "sa-1", role: "SUPER_ADMIN", email: "sa@example.test", firstName: "Super", lastName: "Admin" },
     } as never);
 
     const mockTx = {
@@ -628,7 +628,7 @@ describe("P1 — Partner + Product Commission Override Authorization (assignProd
 
   it("regular ADMIN attempting commission override is rejected with error (no mutations)", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "ad-1", role: "ADMIN", email: "ad@test.local", firstName: "Regular", lastName: "Admin" },
+      user: { id: "ad-1", role: "ADMIN", email: "ad@example.test", firstName: "Regular", lastName: "Admin" },
     } as never);
     vi.mocked(prisma.systemSetting.findUnique).mockResolvedValueOnce(null);
 
@@ -652,7 +652,7 @@ describe("P1 — Partner + Product Commission Override Authorization (assignProd
 
   it("regular ADMIN can assign product without commission override", async () => {
     vi.mocked(auth).mockResolvedValueOnce({
-      user: { id: "ad-1", role: "ADMIN", email: "ad@test.local", firstName: "Regular", lastName: "Admin" },
+      user: { id: "ad-1", role: "ADMIN", email: "ad@example.test", firstName: "Regular", lastName: "Admin" },
     } as never);
     vi.mocked(prisma.systemSetting.findUnique).mockResolvedValueOnce(null);
 

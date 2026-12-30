@@ -4,8 +4,16 @@ import { writeFile } from "node:fs/promises";
 const prisma = new PrismaClient();
 
 async function main() {
+  const partnerEmail = process.env.PARTNER_EMAIL?.trim().toLowerCase();
+  if (!partnerEmail) {
+    console.error(
+      "\n[pick-ids] Variable d'environnement manquante : définir PARTNER_EMAIL.\n",
+    );
+    process.exit(1);
+  }
+
   const partner = await prisma.partner.findFirstOrThrow({
-    where: { user: { email: "nour@partner.tn" } },
+    where: { user: { email: partnerEmail } },
   });
 
   const assigned = await prisma.partnerProduct.findFirst({
