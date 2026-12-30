@@ -7,7 +7,6 @@ import {
   calculateProfitSharing,
   ReferralLevel,
 } from "./referral-math";
-import { getAttributableExpenses } from "./expenses";
 import { getPartnerReferralLevel } from "@/modules/referrals/levels";
 import { createLedgerEntry, recomputeWallet } from "./ledger";
 
@@ -33,9 +32,9 @@ export interface CreateReferralCommissionInput {
 }
 
 export interface CommissionCalculationDetails {
-  revenue: string;
-  expenses: string;
-  profit: string;
+  revenue: string | null;
+  expenses: string | null;
+  profit: string | null;
   adminShare: string;
   remainingPool: string;
   commissionRate: string;
@@ -45,10 +44,198 @@ export interface CommissionCalculationDetails {
   isProfitable: boolean;
   currency: string;
   period?: string | null;
+  productCost?: string | null;
+  packagingCost?: string | null;
+  deliveryCost?: string | null;
+  requiresCostReview?: boolean;
+  missingCostData?: boolean;
+  missingCostFields?: string[];
+  holdReason?: string;
+  costSource?: "ORDER_SNAPSHOT" | "EXPLICIT_INPUT";
   reversalReason?: string;
   reversedAt?: string;
   reversedById?: string;
   accountingPolicy?: string;
+}
+
+export function isCommissionHeldForCostReview(calculationDetails: unknown): boolean {
+  if (!calculationDetails || typeof calculationDetails !== "object" || Array.isArray(calculationDetails)) {
+    return false;
+  }
+  const details = calculationDetails as Record<string, unknown>;
+  return details.requiresCostReview === true || details.missingCostData === true;
+}
+
+function parseSnapshotRecord(raw: unknown): Record<string, unknown> | null {
+  if (!raw) return null;
+  if (typeof raw === "string") {
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+        ? (parsed as Record<string, unknown>)
+        : null;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof raw === "object" && !Array.isArray(raw)) {
+    return raw as Record<string, unknown>;
+  }
+  return null;
+}
+
+function parseNonNegativeMoney(value: unknown): Decimal | null {
+  if (value === null || value === undefined || value === "" || typeof value === "boolean") {
+    return null;
+  }
+  try {
+    const normalized =
+      typeof value === "number" || typeof value === "string" || Decimal.isDecimal(value)
+        ? value
+        : typeof value === "object" && "toString" in value
+          ? value.toString()
+          : null;
+    if (normalized === null) return null;
+    const parsed = d(normalized);
+    if (!parsed.isFinite() || parsed.isNaN() || parsed.isNegative()) {
+      return null;
+    }
+    return roundMoney(parsed);
+  } catch {
+    return null;
+  }
+}
+
+type OrderFinancialRow = {
+  id: string;
+  partnerId?: string;
+  status?: string;
+  earningStatus?: string;
+  unitSellingPrice?: Prisma.Decimal | number | string | null;
+  quantity?: number | null;
+  productCost?: Prisma.Decimal | number | string | null;
+  packagingCost?: Prisma.Decimal | number | string | null;
+  deliveryCost?: Prisma.Decimal | number | string | null;
+  finalSnapshot?: unknown;
+  partnerEarning?: Prisma.Decimal | number | string | null;
+};
+
+function resolveOrderFinancialsForCommission(order: OrderFinancialRow):
+  | {
+      ok: true;
+      revenue: Decimal;
+      expenses: Decimal;
+      productCost: Decimal;
+      packagingCost: Decimal;
+      deliveryCost: Decimal;
+    }
+  | {
+      ok: false;
+      missingCostFields: string[];
+      revenue: Decimal | null;
+    } {
+  const snapshot = parseSnapshotRecord(order.finalSnapshot);
+  const missingCostFields: string[] = [];
+
+  if (!snapshot) {
+    missingCostFields.push("finalSnapshot");
+  }
+
+  const netRevenue = snapshot ? parseNonNegativeMoney(snapshot.netRevenue) : null;
+  if (snapshot && netRevenue === null) {
+    missingCostFields.push("finalSnapshot.netRevenue");
+  }
+
+  const rawProductCost =
+    snapshot && "productCost" in snapshot ? snapshot.productCost : order.productCost;
+  const rawPackagingCost =
+    snapshot && "packagingCost" in snapshot ? snapshot.packagingCost : order.packagingCost;
+  const rawDeliveryCost =
+    snapshot && "deliveryCost" in snapshot ? snapshot.deliveryCost : order.deliveryCost;
+
+  const productCost = parseNonNegativeMoney(rawProductCost);
+  if (productCost === null) missingCostFields.push("productCost");
+
+  const packagingCost = parseNonNegativeMoney(rawPackagingCost);
+  if (packagingCost === null) missingCostFields.push("packagingCost");
+
+  const deliveryCost = parseNonNegativeMoney(rawDeliveryCost);
+  if (deliveryCost === null) missingCostFields.push("deliveryCost");
+
+  if (
+    missingCostFields.length > 0 ||
+    netRevenue === null ||
+    productCost === null ||
+    packagingCost === null ||
+    deliveryCost === null
+  ) {
+    return {
+      ok: false,
+      missingCostFields,
+      revenue: netRevenue,
+    };
+  }
+
+  const expenses = roundMoney(productCost.plus(packagingCost).plus(deliveryCost));
+  return {
+    ok: true,
+    revenue: netRevenue,
+    expenses,
+    productCost,
+    packagingCost,
+    deliveryCost,
+  };
+}
+
+async function findExistingCommission(
+  db: DbClient,
+  attributionId: string,
+  orderId: string | null,
+  idempotencyKey: string,
+) {
+  const byKey = await db.referralCommission.findUnique({
+    where: { idempotencyKey },
+  });
+  if (byKey) return byKey;
+
+  if (orderId && typeof db.referralCommission.findFirst === "function") {
+    const byPair = await db.referralCommission.findFirst({
+      where: { attributionId, orderId },
+    });
+    if (byPair) return byPair;
+  }
+
+  return null;
+}
+
+async function assertCommissionEligibleForApprovalOrPayout(
+  db: DbClient,
+  comm: { id: string; orderId: string | null; calculationDetails: unknown },
+) {
+  if (isCommissionHeldForCostReview(comm.calculationDetails)) {
+    throw new ReferralCommissionError(
+      `Cannot process commission ${comm.id}: required order cost data is missing and held for review.`,
+    );
+  }
+
+  if (comm.orderId && typeof db.order?.findUnique === "function") {
+    const sourceOrder = await db.order.findUnique({
+      where: { id: comm.orderId },
+      select: { id: true, status: true, earningStatus: true },
+    });
+
+    if (!sourceOrder) {
+      throw new ReferralCommissionError(
+        `Cannot process commission ${comm.id}: source order ${comm.orderId} was not found.`,
+      );
+    }
+
+    if (sourceOrder.earningStatus !== "AVAILABLE") {
+      throw new ReferralCommissionError(
+        `Cannot process commission ${comm.id}: source order partner earning is ${sourceOrder.earningStatus} and must settle to AVAILABLE first.`,
+      );
+    }
+  }
 }
 
 export interface ApproveCommissionOptions {
@@ -162,36 +349,7 @@ export async function createReferralCommission(
     );
   }
 
-  // 2. Resolve collected revenue R
-  let collectedRevenue: Decimal;
-  if (opts.revenue !== undefined) {
-    collectedRevenue = roundMoney(d(opts.revenue));
-  } else if (orderId) {
-    const order = await db.order.findUnique({
-      where: { id: orderId },
-      select: { unitSellingPrice: true, quantity: true },
-    });
-    if (order) {
-      collectedRevenue = roundMoney(d(order.unitSellingPrice).times(order.quantity));
-    } else {
-      collectedRevenue = d(0);
-    }
-  } else {
-    collectedRevenue = d(0);
-  }
-
-  // 3. Resolve approved attributable expenses E
-  let attributableExpenses: Decimal;
-  if (opts.expenses !== undefined) {
-    attributableExpenses = roundMoney(d(opts.expenses));
-  } else if (opts.period) {
-    const expResult = await getAttributableExpenses({ period: opts.period }, db);
-    attributableExpenses = expResult.total;
-  } else {
-    attributableExpenses = d(0);
-  }
-
-  // 4. Determine referrer's tier level (1, 2, or 3)
+  // 2. Determine referrer's tier level (existing tier-rate behavior preserved)
   let referrerLevel: ReferralLevel;
   if (opts.referrerLevel !== undefined) {
     referrerLevel = opts.referrerLevel;
@@ -200,42 +358,189 @@ export async function createReferralCommission(
     referrerLevel = levelState.level;
   }
 
-  // 5. Compute profit sharing and referral commission
-  const math = calculateProfitSharing({
-    revenue: collectedRevenue,
-    expenses: attributableExpenses,
-    referrerLevel,
-  });
-
-  const commissionAmount = math.referralCommission;
-  const initialStatus: ReferralCommissionStatus = opts.status ?? "PENDING_VERIFICATION";
   const idempotencyKey = opts.idempotencyKey ?? `comm:${attributionId}:${orderId ?? "direct"}`;
 
-  // 6. Enforce idempotency: prevent duplicate commission creation
-  const existing = await db.referralCommission.findUnique({
-    where: { idempotencyKey },
-  });
-
+  // 3. Enforce idempotency before computation/write: return existing row on retry
+  const existing = await findExistingCommission(db, attributionId, orderId, idempotencyKey);
   if (existing) {
-    throw new ReferralCommissionError(
-      `Duplicate commission creation blocked: commission with idempotencyKey "${idempotencyKey}" already exists.`,
-    );
+    return existing;
   }
 
-  const calculationDetails: CommissionCalculationDetails = {
-    revenue: math.revenue.toFixed(3),
-    expenses: math.expenses.toFixed(3),
-    profit: math.profit.toFixed(3),
-    adminShare: math.adminShare.toFixed(3),
-    remainingPool: math.remainingPool.toFixed(3),
-    commissionRate: math.commissionRate.toString(),
-    referralCommission: commissionAmount.toFixed(3),
-    balanceAfterCommission: math.balanceAfterCommission.toFixed(3),
-    referrerLevel,
-    isProfitable: math.isProfitable,
-    currency: "TND",
-    period: opts.period ?? null,
-  };
+  const orderRow: OrderFinancialRow | null =
+    orderId && typeof db.order?.findUnique === "function"
+      ? ((await db.order.findUnique({
+          where: { id: orderId },
+          select: {
+            id: true,
+            partnerId: true,
+            status: true,
+            earningStatus: true,
+            unitSellingPrice: true,
+            quantity: true,
+            productCost: true,
+            packagingCost: true,
+            deliveryCost: true,
+            finalSnapshot: true,
+            partnerEarning: true,
+          },
+        })) as OrderFinancialRow | null)
+      : null;
+
+  if (orderRow?.partnerId && orderRow.partnerId === attribution.referrerPartnerId) {
+    throw new ReferralCommissionError("Self-referral commissions are strictly prohibited.");
+  }
+
+  // 4. Resolve revenue R & direct expenses E (never include period Expense totals)
+  let initialStatus: ReferralCommissionStatus = opts.status ?? "PENDING_VERIFICATION";
+  let commissionAmount: Decimal;
+  let calculationDetails: CommissionCalculationDetails;
+
+  if (opts.revenue !== undefined && opts.expenses !== undefined) {
+    const math = calculateProfitSharing({
+      revenue: roundMoney(d(opts.revenue)),
+      expenses: roundMoney(d(opts.expenses)),
+      referrerLevel,
+    });
+    commissionAmount = math.referralCommission;
+    calculationDetails = {
+      revenue: math.revenue.toFixed(3),
+      expenses: math.expenses.toFixed(3),
+      profit: math.profit.toFixed(3),
+      adminShare: math.adminShare.toFixed(3),
+      remainingPool: math.remainingPool.toFixed(3),
+      commissionRate: math.commissionRate.toString(),
+      referralCommission: commissionAmount.toFixed(3),
+      balanceAfterCommission: math.balanceAfterCommission.toFixed(3),
+      referrerLevel,
+      isProfitable: math.isProfitable,
+      currency: "TND",
+      period: null,
+      requiresCostReview: false,
+      missingCostData: false,
+      costSource: "EXPLICIT_INPUT",
+    };
+  } else if (opts.expenses !== undefined && orderRow) {
+    const snapshot = parseSnapshotRecord(orderRow.finalSnapshot);
+    const snapshotRevenue = snapshot ? parseNonNegativeMoney(snapshot.netRevenue) : null;
+    const resolvedRevenue =
+      snapshotRevenue ??
+      (orderRow.unitSellingPrice != null && orderRow.quantity != null
+        ? roundMoney(d(orderRow.unitSellingPrice).times(orderRow.quantity))
+        : d(0));
+    const math = calculateProfitSharing({
+      revenue: resolvedRevenue,
+      expenses: roundMoney(d(opts.expenses)),
+      referrerLevel,
+    });
+    commissionAmount = math.referralCommission;
+    calculationDetails = {
+      revenue: math.revenue.toFixed(3),
+      expenses: math.expenses.toFixed(3),
+      profit: math.profit.toFixed(3),
+      adminShare: math.adminShare.toFixed(3),
+      remainingPool: math.remainingPool.toFixed(3),
+      commissionRate: math.commissionRate.toString(),
+      referralCommission: commissionAmount.toFixed(3),
+      balanceAfterCommission: math.balanceAfterCommission.toFixed(3),
+      referrerLevel,
+      isProfitable: math.isProfitable,
+      currency: "TND",
+      period: null,
+      requiresCostReview: false,
+      missingCostData: false,
+      costSource: "EXPLICIT_INPUT",
+    };
+  } else if (orderRow && opts.revenue === undefined && opts.expenses === undefined) {
+    const resolved = resolveOrderFinancialsForCommission(orderRow);
+    if (!resolved.ok) {
+      // Required snapshot/cost data missing: hold for review, never silently use zero
+      initialStatus = "PENDING_VERIFICATION";
+      commissionAmount = d(0);
+      const rate = calculateProfitSharing({
+        revenue: d(0),
+        expenses: d(0),
+        referrerLevel,
+      }).commissionRate;
+      calculationDetails = {
+        revenue: resolved.revenue !== null ? resolved.revenue.toFixed(3) : null,
+        expenses: null,
+        profit: null,
+        adminShare: "0.000",
+        remainingPool: "0.000",
+        commissionRate: rate.toString(),
+        referralCommission: "0.000",
+        balanceAfterCommission: "0.000",
+        referrerLevel,
+        isProfitable: false,
+        currency: "TND",
+        period: null,
+        requiresCostReview: true,
+        missingCostData: true,
+        missingCostFields: resolved.missingCostFields,
+        holdReason: "MISSING_COST_DATA",
+        costSource: "ORDER_SNAPSHOT",
+      };
+    } else {
+      const math = calculateProfitSharing({
+        revenue: resolved.revenue,
+        expenses: resolved.expenses,
+        referrerLevel,
+      });
+      commissionAmount = math.referralCommission;
+      calculationDetails = {
+        revenue: math.revenue.toFixed(3),
+        expenses: math.expenses.toFixed(3),
+        productCost: resolved.productCost.toFixed(3),
+        packagingCost: resolved.packagingCost.toFixed(3),
+        deliveryCost: resolved.deliveryCost.toFixed(3),
+        profit: math.profit.toFixed(3),
+        adminShare: math.adminShare.toFixed(3),
+        remainingPool: math.remainingPool.toFixed(3),
+        commissionRate: math.commissionRate.toString(),
+        referralCommission: commissionAmount.toFixed(3),
+        balanceAfterCommission: math.balanceAfterCommission.toFixed(3),
+        referrerLevel,
+        isProfitable: math.isProfitable,
+        currency: "TND",
+        period: null,
+        requiresCostReview: false,
+        missingCostData: false,
+        costSource: "ORDER_SNAPSHOT",
+      };
+    }
+  } else {
+    // Missing order/direct cost input: hold for review, never silently use zero
+    initialStatus = "PENDING_VERIFICATION";
+    commissionAmount = d(0);
+    const rate = calculateProfitSharing({
+      revenue: d(0),
+      expenses: d(0),
+      referrerLevel,
+    }).commissionRate;
+    const missingFields: string[] = [];
+    if (opts.revenue === undefined) missingFields.push(orderId ? "order" : "revenue");
+    if (opts.expenses === undefined) missingFields.push("expenses");
+    const knownRev = opts.revenue !== undefined ? parseNonNegativeMoney(opts.revenue) : null;
+    calculationDetails = {
+      revenue: knownRev !== null ? knownRev.toFixed(3) : null,
+      expenses: null,
+      profit: null,
+      adminShare: "0.000",
+      remainingPool: "0.000",
+      commissionRate: rate.toString(),
+      referralCommission: "0.000",
+      balanceAfterCommission: "0.000",
+      referrerLevel,
+      isProfitable: false,
+      currency: "TND",
+      period: null,
+      requiresCostReview: true,
+      missingCostData: true,
+      missingCostFields: missingFields,
+      holdReason: "MISSING_COST_DATA",
+      costSource: orderId ? "ORDER_SNAPSHOT" : "EXPLICIT_INPUT",
+    };
+  }
 
   try {
     const commission = await db.referralCommission.create({
@@ -259,11 +564,12 @@ export async function createReferralCommission(
       after: {
         status: initialStatus,
         amount: commissionAmount.toFixed(3),
-        revenue: math.revenue.toFixed(3),
-        expenses: math.expenses.toFixed(3),
-        profit: math.profit.toFixed(3),
-        adminShare: math.adminShare.toFixed(3),
-        remainingPool: math.remainingPool.toFixed(3),
+        revenue: calculationDetails.revenue,
+        expenses: calculationDetails.expenses,
+        profit: calculationDetails.profit,
+        adminShare: calculationDetails.adminShare,
+        remainingPool: calculationDetails.remainingPool,
+        requiresCostReview: calculationDetails.requiresCostReview ?? false,
         idempotencyKey,
       },
     });
@@ -271,12 +577,73 @@ export async function createReferralCommission(
     return commission;
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-      throw new ReferralCommissionError(
-        `Duplicate commission creation blocked by database constraint: idempotencyKey "${idempotencyKey}" already exists.`,
-      );
+      const winner = await findExistingCommission(db, attributionId, orderId, idempotencyKey);
+      if (winner) {
+        return winner;
+      }
     }
     throw err;
   }
+}
+
+/**
+ * Ensures a pending referral commission exists when a referred partner's order
+ * reaches DELIVERED. Idempotent across retries and concurrent executions.
+ *
+ * Zero-partner-earning edge case (undecided; existing behavior preserved):
+ * When order.partnerEarning <= 0, createPartnerEarning creates no ledger entry and
+ * leaves order.earningStatus = "NONE". Approval/payment gates require
+ * order.earningStatus === "AVAILABLE", so such commissions stay pending review
+ * until explicit business policy is approved.
+ */
+export async function ensureOrderReferralCommission(
+  orderId: string,
+  db: DbClient = prisma,
+  opts?: { actorId?: string },
+) {
+  if (
+    typeof db.order?.findUnique !== "function" ||
+    typeof db.referralAttribution?.findUnique !== "function" ||
+    typeof db.referralCommission?.findUnique !== "function"
+  ) {
+    return null;
+  }
+
+  const order = await db.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      partnerId: true,
+      status: true,
+    },
+  });
+
+  if (!order || order.status !== "DELIVERED" || !order.partnerId) {
+    return null;
+  }
+
+  const attribution = await db.referralAttribution.findUnique({
+    where: { referredPartnerId: order.partnerId },
+  });
+
+  if (
+    !attribution ||
+    attribution.status !== "QUALIFIED" ||
+    attribution.referrerPartnerId === order.partnerId
+  ) {
+    return null;
+  }
+
+  return createReferralCommission(
+    {
+      attributionId: attribution.id,
+      orderId: order.id,
+      status: "PENDING_VERIFICATION",
+      idempotencyKey: `comm:${attribution.id}:${order.id}`,
+      actorId: opts?.actorId,
+    },
+    db,
+  );
 }
 
 /**
@@ -385,6 +752,8 @@ export async function approveReferralCommission(
     );
   }
 
+  await assertCommissionEligibleForApprovalOrPayout(db, comm);
+
   const approvedAt = new Date();
   const updateResult = await db.referralCommission.updateMany({
     where: {
@@ -490,6 +859,8 @@ export async function payReferralCommission(
       `Cannot pay commission: status must be APPROVED_FOR_PAYMENT (current status: ${comm.status}). Explicit approval is required before payment.`,
     );
   }
+
+  await assertCommissionEligibleForApprovalOrPayout(db, comm);
 
   const paidAt = new Date();
 

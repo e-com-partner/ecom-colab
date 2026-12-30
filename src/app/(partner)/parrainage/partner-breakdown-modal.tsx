@@ -47,16 +47,20 @@ export function PartnerBreakdownModal({
   const commissionRate = details?.commissionRate ?? details?.r ?? null;
   const referralCommission = details?.referralCommission ?? details?.C ?? amount;
   const referrerLevel = details?.referrerLevel ?? (details?.level || null);
+  const requiresCostReview =
+    details?.requiresCostReview === true || details?.missingCostData === true;
 
   const ratePercent = commissionRate
     ? `${(Number(commissionRate) * 100).toFixed(0)}%`
-    : referrerLevel
-      ? referrerLevel === 3
-        ? "15%"
-        : referrerLevel === 2
-          ? "10%"
-          : "5%"
-      : "5%";
+    : referrerLevel === 5
+      ? "30%"
+      : referrerLevel === 4
+        ? "20%"
+        : referrerLevel === 3
+          ? "15%"
+          : referrerLevel === 2
+            ? "7%"
+            : "3%";
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -112,6 +116,16 @@ export function PartnerBreakdownModal({
                 </div>
               )}
             </div>
+
+            {requiresCostReview && (
+              <div className="rounded-lg border border-warning-300 bg-warning-50 p-3 text-xs text-warning-800">
+                {locale === "ar"
+                  ? "معلّقة للمراجعة: بيانات تكلفة الطلب غير مكتملة حالياً."
+                  : locale === "en"
+                    ? "Under review: required order cost details are currently incomplete."
+                    : "En vérification : les données de coût requises pour cette commande sont incomplètes."}
+              </div>
+            )}
 
             {/* R, E, P, A, B, C breakdown */}
             <div className="divide-y rounded-lg border bg-card">

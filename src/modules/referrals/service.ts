@@ -442,6 +442,13 @@ export type ReferralQueueCommissionItem = {
   status: string;
   createdAt: string | Date;
   calculationDetails?: Prisma.JsonValue;
+  requiresCostReview?: boolean;
+  sourceOrder?: {
+    orderNumber: number;
+    status: string;
+    earningStatus: string;
+    settlementDueAt: string | Date | null;
+  } | null;
   referrer: {
     id: string;
     code: string;
@@ -601,6 +608,14 @@ export async function getAdminReferralDashboardData(tx?: Prisma.TransactionClien
           user: { select: { email: true } },
         },
       },
+      order: {
+        select: {
+          orderNumber: true,
+          status: true,
+          earningStatus: true,
+          settlementDueAt: true,
+        },
+      },
       attribution: {
         include: {
           referredPartner: {
@@ -616,27 +631,47 @@ export async function getAdminReferralDashboardData(tx?: Prisma.TransactionClien
     },
   });
 
-  const approvalQueueItems: ReferralQueueCommissionItem[] = approvalCommissions.map((c) => ({
-    id: c.id,
-    orderId: c.orderId,
-    amount: c.amount.toString(),
-    currency: c.currency,
-    status: c.status,
-    createdAt: c.createdAt,
-    calculationDetails: c.calculationDetails,
-    referrer: {
-      id: c.referrerPartner.id,
-      code: c.referrerPartner.code,
-      displayName: c.referrerPartner.displayName,
-      email: c.referrerPartner.user?.email,
-    },
-    referred: {
-      id: c.attribution.referredPartner.id,
-      code: c.attribution.referredPartner.code,
-      displayName: c.attribution.referredPartner.displayName,
-      email: c.attribution.referredPartner.user?.email,
-    },
-  }));
+  const approvalQueueItems: ReferralQueueCommissionItem[] = approvalCommissions.map((c) => {
+    const details =
+      c.calculationDetails &&
+      typeof c.calculationDetails === "object" &&
+      !Array.isArray(c.calculationDetails)
+        ? (c.calculationDetails as Record<string, unknown>)
+        : null;
+    const requiresCostReview =
+      details?.requiresCostReview === true || details?.missingCostData === true;
+
+    return {
+      id: c.id,
+      orderId: c.orderId,
+      amount: c.amount.toString(),
+      currency: c.currency,
+      status: c.status,
+      createdAt: c.createdAt,
+      calculationDetails: c.calculationDetails,
+      requiresCostReview,
+      sourceOrder: c.order
+        ? {
+            orderNumber: c.order.orderNumber,
+            status: c.order.status,
+            earningStatus: c.order.earningStatus,
+            settlementDueAt: c.order.settlementDueAt,
+          }
+        : null,
+      referrer: {
+        id: c.referrerPartner.id,
+        code: c.referrerPartner.code,
+        displayName: c.referrerPartner.displayName,
+        email: c.referrerPartner.user?.email,
+      },
+      referred: {
+        id: c.attribution.referredPartner.id,
+        code: c.attribution.referredPartner.code,
+        displayName: c.attribution.referredPartner.displayName,
+        email: c.attribution.referredPartner.user?.email,
+      },
+    };
+  });
 
   // 5. Payment Queue (APPROVED_FOR_PAYMENT)
   const paymentCommissions = await db.referralCommission.findMany({

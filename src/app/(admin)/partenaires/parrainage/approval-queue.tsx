@@ -38,6 +38,13 @@ export type QueueCommissionItem = {
   status: string;
   createdAt: string | Date;
   calculationDetails?: Prisma.JsonValue | null;
+  requiresCostReview?: boolean;
+  sourceOrder?: {
+    orderNumber: number;
+    status: string;
+    earningStatus: string;
+    settlementDueAt: string | Date | null;
+  } | null;
   referrer: {
     id: string;
     code: string;
@@ -53,7 +60,7 @@ export type QueueCommissionItem = {
 };
 
 function ApprovalRow({ item }: { item: QueueCommissionItem }) {
-  const { dict, formatDate } = useI18n();
+  const { dict, formatDate, locale } = useI18n();
   const [approveState, approveAction, approvePending] = useActionState<
     AdminCommissionActionState,
     FormData
@@ -75,6 +82,26 @@ function ApprovalRow({ item }: { item: QueueCommissionItem }) {
 
   const busy = approvePending || rejectPending;
   const isPendingVerification = item.status === "PENDING_VERIFICATION";
+  const isCostHold = item.requiresCostReview === true;
+  const isAwaitingSettlement = Boolean(
+    item.orderId && item.sourceOrder?.earningStatus !== "AVAILABLE",
+  );
+  const approveBlocked = busy || isCostHold || isAwaitingSettlement;
+  const statusLabel = isCostHold
+    ? locale === "ar"
+      ? "مراجعة التكاليف مطلوبة"
+      : locale === "en"
+        ? "Cost review hold"
+        : "Revue coûts requise"
+    : isAwaitingSettlement
+      ? locale === "ar"
+        ? "بانتظار التسوية (AVAILABLE)"
+        : locale === "en"
+          ? "Awaiting settlement"
+          : "En attente de règlement"
+      : isPendingVerification
+        ? dict.common.pending
+        : dict.common.validated;
 
   return (
     <tr className="hover:bg-muted/50 border-b transition-colors text-xs">
@@ -97,7 +124,16 @@ function ApprovalRow({ item }: { item: QueueCommissionItem }) {
 
       <td className="p-3 font-mono">
         {item.orderId ? (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]">{item.orderId}</span>
+          <div className="space-y-0.5">
+            <span className="rounded bg-muted px-1.5 py-0.5 text-[11px]" dir="ltr">
+              {item.sourceOrder?.orderNumber ? `#${item.sourceOrder.orderNumber}` : item.orderId}
+            </span>
+            {item.sourceOrder && (
+              <p className="text-[10px] text-muted-foreground" dir="ltr">
+                {item.sourceOrder.status} · {item.sourceOrder.earningStatus}
+              </p>
+            )}
+          </div>
         ) : (
           <span className="text-muted-foreground">—</span>
         )}
@@ -109,11 +145,11 @@ function ApprovalRow({ item }: { item: QueueCommissionItem }) {
 
       <td className="p-3">
         <Badge
-          variant={isPendingVerification ? "warning" : "info"}
+          variant={isCostHold || isAwaitingSettlement || isPendingVerification ? "warning" : "info"}
           className="text-[11px] gap-1 font-normal"
         >
           <Clock className="h-3 w-3" />
-          {isPendingVerification ? dict.common.pending : dict.common.validated}
+          {statusLabel}
         </Badge>
       </td>
 
@@ -142,8 +178,23 @@ function ApprovalRow({ item }: { item: QueueCommissionItem }) {
                 type="submit"
                 size="sm"
                 variant="default"
-                disabled={busy}
-                className="gap-1 text-xs bg-success-600 hover:bg-success-700 text-white"
+                disabled={approveBlocked}
+                title={
+                  isCostHold
+                    ? locale === "ar"
+                      ? "بيانات التكلفة مفقودة"
+                      : locale === "en"
+                        ? "Blocked: missing order cost data"
+                        : "Bloqué : données de coût manquantes"
+                    : isAwaitingSettlement
+                      ? locale === "ar"
+                        ? "بانتظار تحول مكسب الشريك إلى AVAILABLE"
+                        : locale === "en"
+                          ? "Blocked until partner earning settles to AVAILABLE"
+                          : "Bloqué tant que le gain partenaire n'est pas AVAILABLE"
+                      : undefined
+                }
+                className="gap-1 text-xs bg-success-600 hover:bg-success-700 text-white disabled:opacity-50"
               >
                 {approvePending ? (
                   <Loader2 className="h-3 w-3 animate-spin" />

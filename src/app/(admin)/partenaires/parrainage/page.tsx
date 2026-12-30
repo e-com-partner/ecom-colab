@@ -144,10 +144,18 @@ export default async function AdminReferralHubPage() {
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Clock className="h-5 w-5 text-warning-600" />
-              File d&apos;approbation des commissions ({approvalQueueItems.length})
+              {locale === "ar"
+                ? `قائمة الموافقة على العمولات (${approvalQueueItems.length})`
+                : locale === "en"
+                  ? `Commission Approval Queue (${approvalQueueItems.length})`
+                  : `File d'approbation des commissions (${approvalQueueItems.length})`}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Commissions calculées sur les commandes qualifiées et livrées. Vérifiez le détail complet (revenus, dépenses, bénéfice et parts) avant validation.
+              {locale === "ar"
+                ? "يتم إنشاء العمولات عند التسليم (DELIVERED) وتظل الموافقة والدفع محظورَين حتى تسوية ربح الشريك (AVAILABLE) واكتمال بيانات التكلفة."
+                : locale === "en"
+                  ? "Commissions are created on DELIVERED and held until the partner earning settles to AVAILABLE and cost data is complete."
+                  : "Commissions créées à la livraison (DELIVERED) et bloquées jusqu'au règlement (AVAILABLE) et validation des coûts."}
             </p>
           </div>
         </div>

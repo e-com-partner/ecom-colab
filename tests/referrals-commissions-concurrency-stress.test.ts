@@ -646,7 +646,7 @@ describe("Empirical Challenger 1: Milestone 4 Lifecycle & Concurrency Stress Tes
   // REQUIREMENT 4: DUPLICATE COMMISSION CREATION IDEMPOTENCY
   // ============================================================================
   describe("4. Duplicate Commission Creation Idempotency", () => {
-    it("blocks duplicate commission creation when same explicit idempotency key is supplied", async () => {
+    it("returns existing commission idempotently when same explicit idempotency key is supplied", async () => {
       const key = "idem-test-key-001";
 
       const first = await createReferralCommission({
@@ -658,19 +658,18 @@ describe("Empirical Challenger 1: Milestone 4 Lifecycle & Concurrency Stress Tes
       }, db);
       expect(first.id).toBeDefined();
 
-      // Duplicate attempt
-      await expect(
-        createReferralCommission({
-          attributionId: "attr-stress-1",
-          revenue: 4000,
-          expenses: 1000,
-          referrerLevel: 1,
-          idempotencyKey: key,
-        }, db),
-      ).rejects.toThrow(/Duplicate commission creation blocked.*already exists/i);
+      // Retry attempt returns the existing row
+      const retry = await createReferralCommission({
+        attributionId: "attr-stress-1",
+        revenue: 4000,
+        expenses: 1000,
+        referrerLevel: 1,
+        idempotencyKey: key,
+      }, db);
+      expect(retry.id).toBe(first.id);
     });
 
-    it("blocks duplicate commission creation when idempotencyKey is omitted (default key collision)", async () => {
+    it("returns existing commission idempotently when idempotencyKey is omitted (default key collision)", async () => {
       // Without explicit key, default key is `comm:${attributionId}:${orderId ?? 'direct'}`
       const first = await createReferralCommission({
         attributionId: "attr-stress-1",
@@ -681,22 +680,21 @@ describe("Empirical Challenger 1: Milestone 4 Lifecycle & Concurrency Stress Tes
       }, db);
       expect(first.idempotencyKey).toBe("comm:attr-stress-1:order-idem-default");
 
-      // Repeated call without explicit key for same attribution and order
-      await expect(
-        createReferralCommission({
-          attributionId: "attr-stress-1",
-          orderId: "order-idem-default",
-          revenue: 4000,
-          expenses: 1000,
-          referrerLevel: 1,
-        }, db),
-      ).rejects.toThrow(/Duplicate commission creation blocked/i);
+      // Repeated call without explicit key returns existing row cleanly
+      const retry = await createReferralCommission({
+        attributionId: "attr-stress-1",
+        orderId: "order-idem-default",
+        revenue: 4000,
+        expenses: 1000,
+        referrerLevel: 1,
+      }, db);
+      expect(retry.id).toBe(first.id);
     });
 
-    it("catches database Prisma P2002 unique constraint violations and wraps in ReferralCommissionError", async () => {
+    it("handles database Prisma P2002 unique constraint collision idempotently by returning existing row", async () => {
       const key = "prisma-p2002-collision";
 
-      // Insert directly into mock map to simulate a race condition where findUnique missed it
+      // Insert directly into mock map to simulate a concurrent insert race
       mock.commissions.set("comm-pre-existing", {
         id: "comm-pre-existing",
         attributionId: "attr-stress-1",
@@ -710,26 +708,14 @@ describe("Empirical Challenger 1: Milestone 4 Lifecycle & Concurrency Stress Tes
         updatedAt: new Date(),
       });
 
-      // Attempt to create commission with same key
-      await expect(
-        createReferralCommission({
-          attributionId: "attr-stress-1",
-          revenue: 2000,
-          expenses: 500,
-          referrerLevel: 1,
-          idempotencyKey: key,
-        }, db),
-      ).rejects.toThrow(ReferralCommissionError);
-
-      await expect(
-        createReferralCommission({
-          attributionId: "attr-stress-1",
-          revenue: 2000,
-          expenses: 500,
-          referrerLevel: 1,
-          idempotencyKey: key,
-        }, db),
-      ).rejects.toThrow(/already exists/i);
+      const resolved = await createReferralCommission({
+        attributionId: "attr-stress-1",
+        revenue: 2000,
+        expenses: 500,
+        referrerLevel: 1,
+        idempotencyKey: key,
+      }, db);
+      expect(resolved.id).toBe("comm-pre-existing");
     });
   });
 

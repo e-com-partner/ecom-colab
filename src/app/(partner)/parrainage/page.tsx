@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getPartnerReferralDashboardData } from "@/modules/referrals/service";
+import { isCommissionHeldForCostReview } from "@/modules/finance/referral-commissions";
 import { ReferralLinkCard } from "./referral-link-card";
 import { PartnerBreakdownModal } from "./partner-breakdown-modal";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -478,9 +479,20 @@ export default async function PartnerReferralDashboardPage() {
                       </td>
 
                       <td className="p-3">
-                        <Badge variant={badgeVariant} className="text-[11px] font-normal">
-                          {statusLabel}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={badgeVariant} className="text-[11px] font-normal">
+                            {statusLabel}
+                          </Badge>
+                          {isCommissionHeldForCostReview(c.calculationDetails) && (
+                            <span className="text-[10px] text-warning-700">
+                              {locale === "ar"
+                                ? "مراجعة التكاليف"
+                                : locale === "en"
+                                  ? "Cost review"
+                                  : "Vérif. coûts"}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       <td className="p-3">

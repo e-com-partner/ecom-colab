@@ -60,13 +60,8 @@ export const TRANSITIONS: Record<OrderStatus, Transition[]> = {
     { to: "RETURNED", roles: OPERATOR, reason: "REQUIRED" },
     { to: "ON_HOLD", roles: OPERATOR, reason: "REQUIRED" },
   ],
-  // A delivered order can still come back later (the frozen settlement window
-  // exists exactly for that). Financial consequences follow the configured
-  // return-cost rule — see modules/finance/ledger.ts.
-  DELIVERED: [
-    { to: "REFUSED", roles: OPERATOR, reason: "REQUIRED" },
-    { to: "RETURNED", roles: OPERATOR, reason: "REQUIRED" },
-  ],
+  // DELIVERED is terminal: delivered orders are no longer returned or refused.
+  DELIVERED: [],
   REFUSED: [],
   RETURNED: [],
   CANCELLED: [],
@@ -131,11 +126,10 @@ export function availableTransitions(
 
 /**
  * Statuses with no outgoing transition at all.
- * DELIVERED is intentionally NOT terminal anymore (Phase 5): an operator may
- * still record REFUSED/RETURNED afterwards, which is exactly why the partner
- * earning stays PENDING during the settlement window.
+ * DELIVERED is terminal: REFUSED/RETURNED can only occur prior to delivery.
  */
 export const TERMINAL_STATUSES: OrderStatus[] = [
+  "DELIVERED",
   "REFUSED",
   "RETURNED",
   "CANCELLED",

@@ -363,6 +363,11 @@ describe("Milestone 5: Admin & Partner Dashboards UI & Actions", () => {
         vi.spyOn(prisma.referralCommission, "findUnique").mockResolvedValue(
           mockApprovedCommission as unknown as ReferralCommission,
         );
+        vi.spyOn(prisma.order, "findUnique").mockResolvedValue({
+          id: "ord-100",
+          status: "DELIVERED",
+          earningStatus: "AVAILABLE",
+        } as unknown as Awaited<ReturnType<typeof prisma.order.findUnique>>);
         vi.spyOn(prisma.referralCommission, "updateMany").mockResolvedValue({
           count: 1,
         });
