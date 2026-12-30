@@ -44,6 +44,10 @@ export function LoginForm({ devAccounts, authDesign }: LoginFormProps) {
   const [authError, setAuthError] = useState<string | null>(null);
 
   const pendingNotice = searchParams.get("error") === "pending";
+  const refParam = searchParams.get("ref")?.trim();
+  const devenirPartenaireHref = refParam
+    ? `/devenir-partenaire?ref=${encodeURIComponent(refParam)}`
+    : "/devenir-partenaire";
 
   const buttonBg = authDesign?.colors?.buttonBg || "#10B981";
   const buttonText = authDesign?.colors?.buttonText || "#FFFFFF";
@@ -269,6 +273,18 @@ export function LoginForm({ devAccounts, authDesign }: LoginFormProps) {
               className="font-semibold text-primary underline-offset-4 transition-colors hover:underline hover:text-primary/90"
             >
               {t.login.createAccount}
+            </Link>
+          </p>
+
+          {/* How to become a partner link */}
+          <p className="text-center pt-1">
+            <Link
+              href={devenirPartenaireHref}
+              dir="rtl"
+              lang="ar"
+              className="inline-flex items-center text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
+            >
+              كيفاش تولّي شريك؟
             </Link>
           </p>
         </form>

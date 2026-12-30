@@ -40,6 +40,7 @@ export default auth((req) => {
   const isPublic =
     pathname === "/login" ||
     pathname === "/register" ||
+    pathname === "/devenir-partenaire" ||
     pathname === "/mot-de-passe-oublie" ||
     pathname === "/reinitialiser-mot-de-passe" ||
     pathname === "/manifest.webmanifest" ||
