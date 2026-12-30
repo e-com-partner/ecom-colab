@@ -88,7 +88,7 @@ export function CalculationBreakdownModal({
             <div>
               <Dialog.Title className="text-lg font-bold tracking-tight text-foreground flex items-center gap-2">
                 <Calculator className="h-5 w-5 text-primary" aria-hidden="true" />
-                {locale === "ar" ? "التفكيك المالي ($R, E, P, A, B, C$)" : locale === "en" ? "Financial Breakdown ($R, E, P, A, B, C$)" : "Décomposition financière ($R, E, P, A, B, C$)"}
+                {locale === "ar" ? "التفكيك المالي للعمولة" : locale === "en" ? "Financial Breakdown" : "Décomposition financière"}
               </Dialog.Title>
               <Dialog.Description
                 id="calculation-modal-description"
@@ -139,7 +139,13 @@ export function CalculationBreakdownModal({
             <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-foreground space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-primary">
                 <Info className="h-3.5 w-3.5" />
-                <span>$P = R - E \implies A = 70\% \times P, B = 30\% \times P, C = B \times r$</span>
+                <span>
+                  {locale === "ar"
+                    ? "صافي الربح = الإيرادات − المصاريف · حصة المنصة = 70% · وعاء العمولة = 30% · العمولة = الوعاء × النسبة"
+                    : locale === "en"
+                      ? "Net Profit = Revenue − Expenses · Platform Share = 70% · Referral Pool = 30% · Commission = Pool × Rate"
+                      : "Bénéfice net = Revenus − Dépenses · Part Admin = 70 % · Pool restant = 30 % · Commission = Pool × taux"}
+                </span>
               </div>
             </div>
 
@@ -147,7 +153,7 @@ export function CalculationBreakdownModal({
             <div className="divide-y rounded-lg border bg-card text-xs">
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-semibold text-foreground">{locale === "ar" ? "الإيرادات المحصلة ($R$)" : locale === "en" ? "Turnover ($R$)" : "Revenu encaissé ($R$)"}</span>
+                  <span className="font-semibold text-foreground">{locale === "ar" ? "الإيرادات المحصلة" : locale === "en" ? "Collected Revenue" : "Revenu encaissé"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "رقم المعاملات المحصل" : locale === "en" ? "Collected revenue" : "Chiffre d'affaires collecté / réglé"}</p>
                 </div>
                 <span className="font-mono font-semibold text-foreground">
@@ -157,7 +163,7 @@ export function CalculationBreakdownModal({
 
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-semibold text-foreground">{locale === "ar" ? "المصاريف المباشرة ($E$)" : locale === "en" ? "Expenses ($E$)" : "Dépenses imputables ($E$)"}</span>
+                  <span className="font-semibold text-foreground">{locale === "ar" ? "المصاريف المباشرة" : locale === "en" ? "Attributable Expenses" : "Dépenses imputables"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "تكاليف التشغيل المباشرة" : locale === "en" ? "Direct operational costs" : "Coûts et dépenses d'exploitation"}</p>
                 </div>
                 <span className="font-mono font-semibold text-danger-600">
@@ -167,7 +173,7 @@ export function CalculationBreakdownModal({
 
               <div className="flex items-center justify-between bg-muted/30 p-2.5">
                 <div>
-                  <span className="font-bold text-foreground">{locale === "ar" ? "صافي الربح ($P = R - E$)" : locale === "en" ? "Net Profit ($P = R - E$)" : "Bénéfice net ($P = R - E$)"}</span>
+                  <span className="font-bold text-foreground">{locale === "ar" ? "صافي الربح (الإيرادات − المصاريف)" : locale === "en" ? "Net Profit (Revenue − Expenses)" : "Bénéfice net (Revenus − Dépenses)"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "الربح قبل التوزيع" : locale === "en" ? "Profit before allocation" : "Bénéfice avant répartition"}</p>
                 </div>
                 <div className="text-right">
@@ -184,7 +190,7 @@ export function CalculationBreakdownModal({
 
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-semibold text-foreground">{locale === "ar" ? "حصة المنصة ($A = 70\\% \\times P$)" : locale === "en" ? "Platform Share ($A = 70\\% \\times P$)" : "Part Admin ($A = 70\\% \\times P$)"}</span>
+                  <span className="font-semibold text-foreground">{locale === "ar" ? "حصة المنصة (70% من صافي الربح)" : locale === "en" ? "Platform Share (70% of Profit)" : "Part Admin (70 % du bénéfice)"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "حصة تسيير المنصة (70%)" : locale === "en" ? "Platform share (70%)" : "Part revenant à la plateforme (70%)"}</p>
                 </div>
                 <span className="font-mono font-semibold text-foreground">
@@ -194,7 +200,7 @@ export function CalculationBreakdownModal({
 
               <div className="flex items-center justify-between bg-primary/5 p-2.5">
                 <div>
-                  <span className="font-semibold text-primary">{locale === "ar" ? "وعاء العمولة ($B = 30\\% \\times P$)" : locale === "en" ? "Remaining Pool ($B = 30\\% \\times P$)" : "Pool restant ($B = 30\\% \\times P$)"}</span>
+                  <span className="font-semibold text-primary">{locale === "ar" ? "وعاء العمولة (30% من صافي الربح)" : locale === "en" ? "Remaining Pool (30% of Profit)" : "Pool restant (30 % du bénéfice)"}</span>
                   <p className="text-muted-foreground">{locale === "ar" ? "وعاء حساب العمولة (30%)" : locale === "en" ? "Commission pool (30%)" : "Assiette de calcul de commission (30%)"}</p>
                 </div>
                 <span className="font-mono font-bold text-primary">
@@ -204,7 +210,7 @@ export function CalculationBreakdownModal({
 
               <div className="flex items-center justify-between p-2.5">
                 <div>
-                  <span className="font-semibold text-foreground">{locale === "ar" ? "نسبة الإحالة ($r$)" : locale === "en" ? "Referral Rate ($r$)" : "Taux de parrainage ($r$)"}</span>
+                  <span className="font-semibold text-foreground">{locale === "ar" ? "نسبة الإحالة المطبقة" : locale === "en" ? "Applied Referral Rate" : "Taux de parrainage appliqué"}</span>
                   <p className="text-muted-foreground">
                     {referrerLevel ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}` : "Taux de palier"}
                   </p>
@@ -217,7 +223,7 @@ export function CalculationBreakdownModal({
               <div className="flex items-center justify-between bg-success-50/60 p-3">
                 <div>
                   <span className="font-bold text-success-800">
-                    {locale === "ar" ? "العمولة المحسوبة ($C = B \\times r$)" : locale === "en" ? "Calculated Commission ($C = B \\times r$)" : "Commission calculée ($C = B \\times r$)"}
+                    {locale === "ar" ? "العمولة المحسوبة (الوعاء × النسبة)" : locale === "en" ? "Calculated Commission (Pool × Rate)" : "Commission calculée (Pool × taux)"}
                   </span>
                   <p className="text-success-700">{locale === "ar" ? "المبلغ الصافي للراعي" : locale === "en" ? "Net amount credited to referrer" : "Montant net attribué au parrain"}</p>
                 </div>
@@ -229,7 +235,7 @@ export function CalculationBreakdownModal({
               {balanceAfterCommission !== null && (
                 <div className="flex items-center justify-between p-2.5 text-muted-foreground">
                   <div>
-                    <span>{locale === "ar" ? "رصيد الوعاء بعد العمولة ($B - C$)" : locale === "en" ? "Remaining pool balance ($B - C$)" : "Solde pool après commission ($B - C$)"}</span>
+                    <span>{locale === "ar" ? "رصيد الوعاء بعد العمولة (الوعاء − العمولة)" : locale === "en" ? "Remaining Pool Balance (Pool − Commission)" : "Solde du pool après commission"}</span>
                   </div>
                   <span className="font-mono">
                     {formatMoney(balanceAfterCommission, { currency })}

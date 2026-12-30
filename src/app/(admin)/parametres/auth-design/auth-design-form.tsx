@@ -480,7 +480,7 @@ export function AuthDesignForm({
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80 inline-block" />
                 </div>
                 <div className="font-mono text-[11px] bg-background/80 px-3 py-0.5 rounded-md border border-border/60">
-                  https://app.ecompartner.tn/{previewView}
+                  https://e-com-partner.vercel.app/{previewView}
                 </div>
                 <span className="text-[10px] font-semibold text-emerald-500 uppercase tracking-wider">
                   SSL Sécurisé
@@ -578,7 +578,7 @@ export function AuthDesignForm({
                       {showPlatformMockup && (
                         <div className="rounded-xl border border-white/10 bg-slate-900/70 p-3.5 backdrop-blur-md space-y-2.5">
                           <div className="flex items-center justify-between text-[10px] text-slate-400 border-b border-white/10 pb-2">
-                            <span className="font-mono text-slate-300">app.ecompartner.tn</span>
+                            <span className="font-mono text-slate-300">e-com-partner.vercel.app</span>
                             <span
                               className="font-semibold flex items-center gap-1"
                               style={{ color: primaryColor }}

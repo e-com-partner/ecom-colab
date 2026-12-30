@@ -21,8 +21,6 @@ export default async function PartnerDashboardPage() {
   const locale = await getServerLocale();
   const dict = getDictionary(locale);
   const t = dict.partnerPortal.dashboard;
-  const c = dict.common;
-  const o = dict.orders;
   const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
 
   if (!user.partnerId) {
@@ -42,7 +40,7 @@ export default async function PartnerDashboardPage() {
         </div>
         <div className="flex items-center gap-2">
           <Button asChild size="sm">
-            <Link href="/nouvelle-commande"><PlusCircle className="mr-1.5 h-4 w-4" />{t.newOrderCTA}</Link>
+            <Link href="/nouvelle-commande"><PlusCircle className="me-1.5 h-4 w-4" />{t.newOrderCTA}</Link>
           </Button>
           <Button asChild variant="outline" size="sm">
             <Link href="/catalogue">{dict.partnerPortal.catalogue.title}</Link>
@@ -67,7 +65,7 @@ export default async function PartnerDashboardPage() {
               />
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              + {formatPrice(data.wallet.pendingBalance)} {currencySymbol} {locale === "ar" ? "قيد الانتظار" : locale === "en" ? "pending" : "en attente"}
+              {t.inDeliveryNotice.replace("{amount}", `${formatPrice(data.wallet.pendingBalance)} ${currencySymbol}`)}
             </p>
           </CardContent>
         </AnimatedCard>
@@ -82,21 +80,21 @@ export default async function PartnerDashboardPage() {
             <div className="text-2xl font-bold">
               <AnimatedKpiValue value={data.orders.deliveryRate} suffix="%" delay={75} />
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">{data.orders.delivered} {locale === "ar" ? "مسلمة" : locale === "en" ? "delivered" : "livrées"}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.deliveredCount.replace("{count}", String(data.orders.delivered))}</p>
           </CardContent>
         </AnimatedCard>
 
         {/* Card 3 — En acheminement */}
         <AnimatedCard delay={150}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">{locale === "ar" ? "قيد التوصيل" : locale === "en" ? "In transit" : "En acheminement"}</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">{t.pendingBalance}</CardTitle>
             <PackageCheck className="h-4 w-4 text-amber-600" />
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
               <AnimatedKpiValue value={data.orders.inDelivery} delay={150} />
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">{data.orders.preparing} {locale === "ar" ? "قيد التحضير" : locale === "en" ? "preparing" : "en préparation"}</p>
+            <p className="mt-1 text-xs text-muted-foreground">{t.inPreparationCount.replace("{count}", String(data.orders.preparing))}</p>
           </CardContent>
         </AnimatedCard>
 
@@ -111,7 +109,7 @@ export default async function PartnerDashboardPage() {
               <AnimatedKpiValue value={data.orders.returnRate} suffix="%" delay={225} />
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {data.orders.returnedOrRefused} {locale === "ar" ? "إرجاع/رفض" : locale === "en" ? "returned/refused" : "retour/refus"}
+              {t.returnsCount.replace("{count}", String(data.orders.returnedOrRefused))}
             </p>
           </CardContent>
         </AnimatedCard>
@@ -126,18 +124,18 @@ export default async function PartnerDashboardPage() {
           }}
         />
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader className="flex-row items-center justify-between pb-2">
             <CardTitle className="text-base font-medium">{t.myRecentOrders}</CardTitle>
             <Button asChild variant="ghost" size="sm" className="text-xs">
-              <Link href="/mes-commandes">{dict.dashboard.viewAll} <ChevronRight className="ml-1 h-3.5 w-3.5" /></Link>
+              <Link href="/mes-commandes">{dict.dashboard.viewAll} <ChevronRight className="ms-1 h-3.5 w-3.5 rtl:rotate-180" /></Link>
             </Button>
           </CardHeader>
           <CardContent>
             {data.recentOrders.length === 0 ? (
               <EmptyState
-                title={locale === "ar" ? "لا توجد طلبات" : locale === "en" ? "No orders" : "Aucune commande"}
-                description={locale === "ar" ? "لم تقم بتسجيل أي طلب بعد." : locale === "en" ? "You haven't placed any orders yet." : "Vous n'avez pas encore passé de commande."}
+                title={t.noOrdersYet}
+                description={t.createFirstOrder}
               />
             ) : (
               <PartnerRecentOrders orders={data.recentOrders} />

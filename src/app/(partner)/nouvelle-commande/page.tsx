@@ -5,12 +5,18 @@ import { getConfirmationPricing } from "@/modules/confirmation/pricing";
 import { resolveContributionRate } from "@/modules/finance/contribution-engine";
 import { getPartnerById } from "@/modules/partners/queries";
 import { listOrderableAssignments } from "@/modules/products/partner-catalogue";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { formatMoney } from "@/lib/money";
 import { OrderForm } from "./order-form";
 
 export const metadata: Metadata = { title: "Nouvelle commande" };
 
 export default async function NewOrderPage() {
   const user = await requireSession(["PARTNER"]);
+  const locale = await getServerLocale();
+  const dict = getDictionary(locale);
+  const o = dict.orders;
   const partner = await getPartnerById(user.partnerId!);
 
   const assignments = await listOrderableAssignments(partner.id);
@@ -53,32 +59,42 @@ export default async function NewOrderPage() {
       };
     });
 
+  const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
   const first = products[0];
-  const ruleHint = first
-    ? ` ${first.commissionType === "PERCENTAGE" ? `${first.commissionValue} %` : `${first.commissionValue} DT`} (${
-        first.commissionSource === "PARTNER_PRODUCT"
-          ? "produit personnalisé"
-          : first.commissionSource === "PARTNER"
-            ? "admin partenaire"
-            : first.commissionSource === "PERFORMANCE_LEVEL"
-              ? `niveau ${first.performanceLevelName ?? ""}`
-              : "défaut global"
-      }).`
+  const firstRateLabel = first
+    ? first.commissionType === "PERCENTAGE"
+      ? `${first.commissionValue}%`
+      : formatMoney(first.commissionValue, { currency: currencySymbol })
     : "";
+  const firstSourceLabel = first
+    ? first.commissionSource === "PARTNER_PRODUCT"
+      ? o.sourceProduct
+      : first.commissionSource === "PARTNER"
+        ? o.sourcePartner
+        : first.commissionSource === "PERFORMANCE_LEVEL"
+          ? o.sourceLevel.replace("{level}", first.performanceLevelName ?? "")
+          : o.sourceDefault
+    : "";
+  const ruleHint = first ? ` ${firstRateLabel} (${firstSourceLabel}).` : "";
+
+  const ruleChain = [
+    o.ruleProductOverride,
+    o.rulePartnerOverride,
+    o.rulePerformanceTier,
+    o.ruleGlobalDefault.replace("{rate}", String(globalCommission.commissionValue)),
+  ].join(" → ");
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Nouvelle commande</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{o.newOrderTitle}</h1>
         <p className="text-sm text-muted-foreground">
-          Vous ne créez une commande qu&apos;après l&apos;avoir confirmée avec le
-          client. Elle part ensuite directement en opérations.
+          {o.newOrderPageSubtitle}
         </p>
       </div>
       {products.length === 0 ? (
         <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
-          Aucun produit ne vous est assigné pour le moment. Contactez
-          l&apos;équipe.
+          {o.noAssignedProductsDesc}
         </div>
       ) : (
         <OrderForm
@@ -88,8 +104,10 @@ export default async function NewOrderPage() {
         />
       )}
       <p className="text-xs text-muted-foreground">
-        Estimations calculées selon le moteur canonique de contribution (override produit → admin partenaire → niveau de performance → défaut global 30%).
-        Seuil de contribution minimal requis : {minContribution} DT. Le gain définitif est figé à la création de la commande.{ruleHint}
+        {o.estimationFootnote
+          .replace("{rule}", ruleChain)
+          .replace("{threshold}", formatMoney(minContribution, { currency: currencySymbol }))}
+        {ruleHint}
       </p>
     </div>
   );

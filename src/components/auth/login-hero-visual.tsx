@@ -42,7 +42,7 @@ export function LoginHeroVisual() {
         <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4 text-xs text-slate-400">
           <div className="flex items-center gap-2">
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80 inline-block" />
-            <span className="font-mono text-[11px] text-slate-300">app.ecompartner.tn</span>
+            <span className="font-mono text-[11px] text-slate-300">e-com-partner.vercel.app</span>
           </div>
           <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
             <Lock className="h-3 w-3" />

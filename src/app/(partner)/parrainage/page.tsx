@@ -108,7 +108,7 @@ export default async function PartnerReferralDashboardPage() {
               </Badge>
             </div>
             <CardDescription>
-              Taux appliqué sur le pool de bénéfice restant ($B = 30\% \times P$) de chaque commande qualifiée.
+              Taux appliqué sur la part réservée au parrainage (30 % du bénéfice net) de chaque commande qualifiée.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-5">
@@ -382,7 +382,7 @@ export default async function PartnerReferralDashboardPage() {
               Historique de vos Commissions ({commissions.length})
             </h2>
             <p className="text-xs text-muted-foreground">
-              Traçabilité financière intégrale et transparence du calcul de vos gains parrainage ($R, E, P, A, B, C$).
+              Traçabilité financière intégrale et transparence du calcul de vos gains de parrainage.
             </p>
           </div>
         </div>

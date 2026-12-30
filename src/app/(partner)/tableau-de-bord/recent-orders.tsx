@@ -29,7 +29,7 @@ export function PartnerRecentOrders({ orders }: { orders: RecentOrderRow[] }) {
           <TableHead>{dict.orders.customer}</TableHead>
           <TableHead>{dict.products.productName}</TableHead>
           <TableHead>{dict.common.status}</TableHead>
-          <TableHead className="text-right">{dict.common.total}</TableHead>
+          <TableHead className="text-end">{dict.common.total}</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -47,8 +47,8 @@ export function PartnerRecentOrders({ orders }: { orders: RecentOrderRow[] }) {
             <TableCell>
               <OrderStatusBadge status={o.status} />
             </TableCell>
-            <TableCell className="text-right text-xs font-semibold">
-              {formatPrice(o.amount)} {currencySymbol}
+            <TableCell className="text-end text-xs font-semibold">
+              <span dir="ltr">{formatPrice(o.amount)} {currencySymbol}</span>
             </TableCell>
           </TableRow>
         ))}

@@ -17,24 +17,24 @@ export function PartnerFinancialSummary({ data }: { data: WalletKpis }) {
   const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
 
   return (
-    <Card>
+    <Card className="min-w-0">
       <CardHeader>
         <CardTitle className="text-base font-medium">
-          {locale === "ar" ? "الملخص المالي" : locale === "en" ? "Financial Summary" : "Bilan financier"}
+          {dict.partnerPortal.dashboard.financialSummaryTitle}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="flex justify-between border-b pb-2 text-sm">
           <span className="text-muted-foreground">
-            {locale === "ar" ? "إجمالي الأرباح" : locale === "en" ? "Cumulative earnings" : "Gains cumulés"}
+            {dict.partnerPortal.dashboard.totalEarned}
           </span>
-          <span className="font-semibold">{formatPrice(data.totalEarned)} {currencySymbol}</span>
+          <span className="font-semibold" dir="ltr">{formatPrice(data.totalEarned)} {currencySymbol}</span>
         </div>
         <div className="flex justify-between border-b pb-2 text-sm">
           <span className="text-muted-foreground">
-            {locale === "ar" ? "المسحوب" : locale === "en" ? "Withdrawn" : "Retiré"}
+            {dict.partnerPortal.dashboard.totalWithdrawn}
           </span>
-          <span className="font-semibold">{formatPrice(data.totalWithdrawn)} {currencySymbol}</span>
+          <span className="font-semibold" dir="ltr">{formatPrice(data.totalWithdrawn)} {currencySymbol}</span>
         </div>
         <div className="flex justify-between pt-1 text-sm">
           <span className="text-muted-foreground">{dict.partnerPortal.catalogue.myAssignedProducts}</span>

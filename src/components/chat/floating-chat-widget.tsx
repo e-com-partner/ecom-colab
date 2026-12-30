@@ -92,15 +92,16 @@ export function FloatingChatWidget() {
         <Button
           type="button"
           size="lg"
-          className="relative h-12 rounded-full px-4 shadow-lg"
+          aria-label="Chat"
+          className="relative h-11 w-11 rounded-full p-0 shadow-lg lg:h-12 lg:w-auto lg:px-4"
           onClick={() => setOpen(true)}
         >
-          <MessageSquare className="me-2 h-5 w-5" />
-          <span className="text-sm font-medium">Chat</span>
+          <MessageSquare className="h-5 w-5 lg:me-2" />
+          <span className="hidden text-sm font-medium lg:inline">Chat</span>
           {unreadCount > 0 && (
             <Badge
               variant="destructive"
-              className="ms-2 rounded-full px-1.5 py-0.5 text-[10px]"
+              className="absolute -end-1 -top-1 rounded-full px-1.5 py-0.5 text-[10px] leading-none lg:static lg:ms-2"
             >
               {unreadCount > 99 ? "99+" : unreadCount}
             </Badge>

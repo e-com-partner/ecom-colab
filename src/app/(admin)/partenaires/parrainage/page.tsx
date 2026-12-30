@@ -147,7 +147,7 @@ export default async function AdminReferralHubPage() {
               File d&apos;approbation des commissions ({approvalQueueItems.length})
             </h2>
             <p className="text-xs text-muted-foreground">
-              Commissions calculées sur les commandes qualifiées et livrées. Vérifiez la décomposition $R, E, P, A, B, C$ avant validation.
+              Commissions calculées sur les commandes qualifiées et livrées. Vérifiez le détail complet (revenus, dépenses, bénéfice et parts) avant validation.
             </p>
           </div>
         </div>

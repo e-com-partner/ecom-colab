@@ -486,7 +486,7 @@ export function AppShell({
         <main
           id="main-content"
           className={cn(
-            "mx-auto w-full flex-1 p-4 pb-36 lg:p-6",
+            "mx-auto w-full min-w-0 flex-1 overflow-x-clip p-4 pb-44 lg:p-6",
             scope === "admin" ? "max-w-7xl" : "max-w-6xl",
           )}
         >

@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -24,11 +26,15 @@ export function EcomPartnerLogo({
   className,
   ...props
 }: EcomPartnerLogoProps) {
+  const uid = React.useId().replace(/:/g, "");
+  const markGradId = `ep-gradient-mark-${uid}`;
+  const horizGradId = `ep-gradient-h-${uid}`;
   // If iconOnly is specified, default to "mark"
   const actualVariant = iconOnly ? "mark" : variant;
 
   const content = (
     <div
+      dir="ltr"
       className={cn(
         "inline-flex items-center gap-3 select-none",
         theme === "dark" && "dark text-white",
@@ -45,7 +51,7 @@ export function EcomPartnerLogo({
           aria-label="EcomPartner"
         >
           <defs>
-            <linearGradient id="ep-gradient-mark" x1="12" y1="24" x2="92" y2="84" gradientUnits="userSpaceOnUse">
+            <linearGradient id={markGradId} x1="12" y1="24" x2="92" y2="84" gradientUnits="userSpaceOnUse">
               <stop stopColor="#A3E635" />
               <stop offset="0.48" stopColor="#10B981" />
               <stop offset="1" stopColor="#0F766E" />
@@ -54,17 +60,17 @@ export function EcomPartnerLogo({
           <g fill="none" strokeLinecap="round" strokeLinejoin="round">
             <path
               d="M18 29H68C82 29 91 38 91 51C91 64 82 73 68 73H48"
-              stroke="url(#ep-gradient-mark)"
+              stroke={`url(#${markGradId})`}
               strokeWidth="15"
             />
-            <path d="M18 48H53" stroke="url(#ep-gradient-mark)" strokeWidth="12" />
-            <path d="M18 67H43" stroke="url(#ep-gradient-mark)" strokeWidth="12" />
+            <path d="M18 48H53" stroke={`url(#${markGradId})`} strokeWidth="12" />
+            <path d="M18 67H43" stroke={`url(#${markGradId})`} strokeWidth="12" />
             <path
               d="M49 48H68C74 48 78 52 78 58C78 64 74 68 68 68H49"
-              stroke="url(#ep-gradient-mark)"
+              stroke={`url(#${markGradId})`}
               strokeWidth="12"
             />
-            <path d="M48 48L40 82" stroke="url(#ep-gradient-mark)" strokeWidth="12" />
+            <path d="M48 48L40 82" stroke={`url(#${markGradId})`} strokeWidth="12" />
           </g>
           <circle cx="39" cy="96" r="6.5" fill="#10B981" />
           <circle cx="68" cy="96" r="6.5" fill="#10B981" />
@@ -81,7 +87,7 @@ export function EcomPartnerLogo({
             aria-hidden="true"
           >
             <defs>
-              <linearGradient id="ep-gradient-h" x1="12" y1="24" x2="92" y2="84" gradientUnits="userSpaceOnUse">
+              <linearGradient id={horizGradId} x1="12" y1="24" x2="92" y2="84" gradientUnits="userSpaceOnUse">
                 <stop stopColor="#A3E635" />
                 <stop offset="0.48" stopColor="#10B981" />
                 <stop offset="1" stopColor="#0F766E" />
@@ -90,17 +96,17 @@ export function EcomPartnerLogo({
             <g fill="none" strokeLinecap="round" strokeLinejoin="round">
               <path
                 d="M18 29H68C82 29 91 38 91 51C91 64 82 73 68 73H48"
-                stroke="url(#ep-gradient-h)"
+                stroke={`url(#${horizGradId})`}
                 strokeWidth="15"
               />
-              <path d="M18 48H53" stroke="url(#ep-gradient-h)" strokeWidth="12" />
-              <path d="M18 67H43" stroke="url(#ep-gradient-h)" strokeWidth="12" />
+              <path d="M18 48H53" stroke={`url(#${horizGradId})`} strokeWidth="12" />
+              <path d="M18 67H43" stroke={`url(#${horizGradId})`} strokeWidth="12" />
               <path
                 d="M49 48H68C74 48 78 52 78 58C78 64 74 68 68 68H49"
-                stroke="url(#ep-gradient-h)"
+                stroke={`url(#${horizGradId})`}
                 strokeWidth="12"
               />
-              <path d="M48 48L40 82" stroke="url(#ep-gradient-h)" strokeWidth="12" />
+              <path d="M48 48L40 82" stroke={`url(#${horizGradId})`} strokeWidth="12" />
             </g>
             <circle cx="39" cy="96" r="6.5" fill="#10B981" />
             <circle cx="68" cy="96" r="6.5" fill="#10B981" />
