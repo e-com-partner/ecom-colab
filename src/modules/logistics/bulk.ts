@@ -48,7 +48,7 @@ export async function bulkChangeStatus(opts: {
   const result: BulkResult = { applied: 0, failed: [] };
   for (const orderId of ids) {
     try {
-      await changeOrderStatus({ orderId, to, actorId, role });
+      await changeOrderStatus({ orderId, to, actorId, role, isBulk: true });
       result.applied++;
     } catch (e) {
       result.failed.push({

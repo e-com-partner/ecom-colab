@@ -6,6 +6,7 @@ import { createOrder } from "@/modules/orders/create";
 import { confirmServiceOrder } from "@/modules/confirmation/service";
 import { getConfirmationPricing, updateConfirmationPricing } from "@/modules/confirmation/pricing";
 import { changeOrderStatus } from "@/modules/orders/status";
+import { bulkChangeStatus } from "@/modules/logistics/bulk";
 import {
   applyReturnCostRule,
   createPartnerEarning,
@@ -746,13 +747,72 @@ describe("return cost rule variants (system setting)", () => {
       expect(failStatusNotices.every((n) => n.title.includes("Échec de livraison"))).toBe(true);
       expect(failStatusNotices.every((n) => n.body.includes("client ne répond pas"))).toBe(true);
 
-      // Retrying delivery (DELIVERY_FAILED -> IN_DELIVERY) and then terminal REFUSED charges 1.200 DT
-      await changeOrderStatus({
-        orderId: retryOrder.id,
+      // Verify AR partner preference persists native Arabic DELIVERY_FAILED notification too
+      await prisma.systemSetting.upsert({
+        where: { key: `user.language.${partnerUserId}` },
+        create: {
+          key: `user.language.${partnerUserId}`,
+          value: "ar",
+          category: "ui",
+          description: "Langue test partenaire AR",
+        },
+        update: { value: "ar" },
+      });
+      try {
+        const arOrder = await makeOrder();
+        await advance(arOrder.id, PIPELINE);
+        await prisma.notification.deleteMany({
+          where: { userId: partnerUserId, type: "ORDER_STATUS", link: `/mes-commandes/${arOrder.id}` },
+        });
+        await changeOrderStatus({
+          orderId: arOrder.id,
+          to: "DELIVERY_FAILED",
+          actorId: adminId,
+          role: "ADMIN",
+          reason: "الحريف لا يرد",
+        });
+        const arNotices = await prisma.notification.findMany({
+          where: { userId: partnerUserId, type: "ORDER_STATUS", link: `/mes-commandes/${arOrder.id}` },
+        });
+        expect(arNotices.length).toBeGreaterThanOrEqual(1);
+        expect(arNotices.every((n) => n.title.includes("فشل التوصيل"))).toBe(true);
+        expect(arNotices.every((n) => n.body.includes("بدون أي رسوم") || n.body.includes("أي رسوم إرجاع"))).toBe(true);
+        expect(arNotices.every((n) => n.body.includes("الحريف لا يرد"))).toBe(true);
+      } finally {
+        await prisma.systemSetting.deleteMany({
+          where: { key: `user.language.${partnerUserId}` },
+        });
+      }
+
+      // Server-side bulk action MUST refuse DELIVERY_FAILED -> DELIVERED (single-order only) with 0 gains created,
+      // while allowing DELIVERY_FAILED -> IN_DELIVERY bulk retry.
+      const bulkDeliverRefused = await bulkChangeStatus({
+        orderIds: [retryOrder.id],
+        to: "DELIVERED",
+        actorId: adminId,
+        role: "ADMIN",
+      });
+      expect(bulkDeliverRefused.applied).toBe(0);
+      expect(bulkDeliverRefused.failed).toHaveLength(1);
+      expect(bulkDeliverRefused.failed[0].orderId).toBe(retryOrder.id);
+      const stillFailedOrder = await prisma.order.findUniqueOrThrow({ where: { id: retryOrder.id } });
+      expect(stillFailedOrder.status).toBe("DELIVERY_FAILED");
+      expect(stillFailedOrder.deliveredAt).toBeNull();
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: retryOrder.id, type: "PARTNER_EARNING" },
+        }),
+      ).toBe(0);
+
+      // Retrying delivery via bulk DELIVERY_FAILED -> IN_DELIVERY succeeds, then terminal REFUSED charges 1.200 DT
+      const bulkRetry = await bulkChangeStatus({
+        orderIds: [retryOrder.id],
         to: "IN_DELIVERY",
         actorId: adminId,
         role: "ADMIN",
       });
+      expect(bulkRetry.applied).toBe(1);
+      expect(bulkRetry.failed).toHaveLength(0);
       await changeOrderStatus({
         orderId: retryOrder.id,
         to: "REFUSED",

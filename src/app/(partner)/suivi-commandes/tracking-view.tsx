@@ -517,6 +517,8 @@ export function PartnerTrackingView({ initialOrders }: { initialOrders: Tracking
                             ? "success"
                             : order.status === "SHIPPED" || order.status === "IN_DELIVERY"
                             ? "info"
+                            : order.status === "DELIVERY_FAILED" || order.status === "ON_HOLD"
+                            ? "warning"
                             : order.status === "REFUSED" || order.status === "RETURNED"
                             ? "destructive"
                             : "secondary"

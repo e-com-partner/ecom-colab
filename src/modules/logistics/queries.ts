@@ -13,6 +13,7 @@ export type LaneKey =
   | "READY_TO_SHIP"
   | "SHIPPED"
   | "IN_DELIVERY"
+  | "DELIVERY_FAILED"
   | "ON_HOLD"
   | "RETURNS"
   | "DELIVERED";
@@ -31,7 +32,8 @@ export const LANES: LaneDef[] = [
   { key: "PREPARING", label: "En préparation", statuses: ["PREPARING"], next: "PACKAGED", tone: "info" },
   { key: "READY_TO_SHIP", label: "Prêtes à expédier", statuses: ["PACKAGED"], next: "SHIPPED", tone: "info" },
   { key: "SHIPPED", label: "Expédiées", statuses: ["SHIPPED"], next: "IN_DELIVERY", tone: "info" },
-  { key: "IN_DELIVERY", label: "En livraison", statuses: ["IN_DELIVERY", "DELIVERY_FAILED"], next: "DELIVERED", tone: "info" },
+  { key: "IN_DELIVERY", label: "En livraison", statuses: ["IN_DELIVERY"], next: "DELIVERED", tone: "info" },
+  { key: "DELIVERY_FAILED", label: "Échec de livraison", statuses: ["DELIVERY_FAILED"], next: "IN_DELIVERY", tone: "warning" },
   { key: "ON_HOLD", label: "En attente", statuses: ["ON_HOLD"], next: null, tone: "warning" },
   { key: "RETURNS", label: "Retours / Refus", statuses: ["REFUSED", "RETURNED"], next: null, tone: "destructive" },
   { key: "DELIVERED", label: "Livrées", statuses: ["DELIVERED"], next: null, tone: "success" },

@@ -40,6 +40,7 @@ const LANE_LABELS_I18N: Record<string, { fr: string; en: string; ar: string }> =
   PACKAGED: { fr: "À expédier", en: "To Ship", ar: "بانتظار الشحن" },
   SHIPPED: { fr: "Expédiées", en: "Shipped", ar: "تم الشحن" },
   IN_DELIVERY: { fr: "En livraison", en: "In Delivery", ar: "قيد التوصيل" },
+  DELIVERY_FAILED: { fr: "Échec de livraison", en: "Delivery Failed", ar: "فشل التوصيل" },
   DELIVERED: { fr: "Livrées", en: "Delivered", ar: "تم التوصيل" },
   RETURNS: { fr: "Retours & Refus", en: "Returns & Refusals", ar: "الإرجاع والرفض" },
   ON_HOLD: { fr: "En attente (Hold)", en: "On Hold", ar: "معلق (Hold)" },
@@ -87,7 +88,7 @@ export default async function LogisticsPage({
             <TableHead>{locale === "ar" ? "المنطقة" : locale === "en" ? "Location" : "Localité"}</TableHead>
             <TableHead>{dict.products.productName}</TableHead>
             <TableHead>{oDict.partner}</TableHead>
-            {lane.key === "SHIPPED" || lane.key === "IN_DELIVERY" ? (
+            {lane.key === "SHIPPED" || lane.key === "IN_DELIVERY" || lane.key === "DELIVERY_FAILED" ? (
               <TableHead>{oDict.trackingNumber}</TableHead>
             ) : null}
             {lane.key === "RETURNS" ? <TableHead>{locale === "ar" ? "السبب" : locale === "en" ? "Reason" : "Motif"}</TableHead> : null}
@@ -124,7 +125,7 @@ export default async function LogisticsPage({
               <TableCell className="text-muted-foreground">
                 {o.partner.displayName}
               </TableCell>
-              {lane.key === "SHIPPED" || lane.key === "IN_DELIVERY" ? (
+              {lane.key === "SHIPPED" || lane.key === "IN_DELIVERY" || lane.key === "DELIVERY_FAILED" ? (
                 <TableCell className="text-xs text-muted-foreground">
                   {o.shipment?.trackingNumber
                     ? `${o.shipment.carrier ?? ""} ${o.shipment.trackingNumber}`

@@ -7,13 +7,14 @@ import {
 } from "@/modules/finance/ledger";
 import { recoverPartnerLiabilities } from "@/modules/confirmation/liability-service";
 import { getSettlementPeriodHours } from "@/modules/settings/service";
-import { notifyPartnerAccount } from "@/modules/notifications/service";
+import { getUserLocale, notifyPartnerAccount } from "@/modules/notifications/service";
 import {
   dispatchAdminPushEvent,
   dispatchPartnerPushEvent,
 } from "@/modules/push/service";
 import type { PushEventKey } from "@/modules/push/events";
 import {
+  buildDeliveryFailedNotification,
   buildEarningReversalBody,
   buildReturnCostDebitBody,
   buildStatusBody,
@@ -37,15 +38,24 @@ export async function changeOrderStatus(opts: {
   reason?: string;
   actorId: string;
   role: Role;
+  /** True when invoked from bulk logistics actions; forbids DELIVERY_FAILED -> DELIVERED in bulk. */
+  isBulk?: boolean;
 }) {
-  const { orderId, to, reason, actorId, role } = opts;
+  const { orderId, to, reason, actorId, role, isBulk } = opts;
   const trimmedReason = reason?.trim() || undefined;
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const { updated, deliveryFailedNotice } = await prisma.$transaction(async (tx) => {
+    let deliveryFailedNotice: ReturnType<typeof buildDeliveryFailedNotification> | null = null;
     const order = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       include: { items: true, shipment: true },
     });
+
+    if (isBulk && order.status === "DELIVERY_FAILED" && to === "DELIVERED") {
+      throw new StatusError(
+        "Une commande en échec de livraison ne peut pas être marquée livrée en lot (traitement individuel requis).",
+      );
+    }
 
     // Unconfirmed orders cannot transition into operational fulfilment statuses
     if (to !== "CANCELLED" && order.initialSnapshot !== null && !order.finalSnapshot) {
@@ -280,17 +290,38 @@ export async function changeOrderStatus(opts: {
 
     // ── Partner notification (Phase 7) — same transaction, so a status change
     // can never land without the partner being informed about it. ──
+    if (to === "DELIVERY_FAILED") {
+      const partnerRow =
+        typeof tx.partner?.findUnique === "function"
+          ? await tx.partner.findUnique({
+              where: { id: order.partnerId },
+              select: { userId: true },
+            })
+          : null;
+      const partnerLocale = partnerRow ? await getUserLocale(partnerRow.userId, tx) : "fr";
+      deliveryFailedNotice = buildDeliveryFailedNotification({
+        locale: partnerLocale,
+        orderNumber: order.orderNumber,
+        reason: trimmedReason,
+      });
+    }
+
     await notifyPartnerAccount(tx, order.partnerId, {
       type: "ORDER_STATUS",
-      title: `Commande #${order.orderNumber} — ${ORDER_STATUS_LABELS[to as OrderStatus] ?? to}`,
-      body: buildStatusBody(to as OrderStatus, order.status, trimmedReason),
+      title:
+        deliveryFailedNotice?.title ??
+        `Commande #${order.orderNumber} — ${ORDER_STATUS_LABELS[to as OrderStatus] ?? to}`,
+      body:
+        deliveryFailedNotice?.body ??
+        buildStatusBody(to as OrderStatus, order.status, trimmedReason),
       link: `/mes-commandes/${orderId}`,
     });
 
-    return tx.order.findUniqueOrThrow({
+    const refreshedOrder = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
       include: { items: true },
     });
+    return { updated: refreshedOrder, deliveryFailedNotice };
   });
 
   const statusEventMap: Partial<Record<OrderStatus, PushEventKey>> = {
@@ -335,8 +366,12 @@ export async function changeOrderStatus(opts: {
     }),
     dispatchPartnerPushEvent(updated.partnerId, {
       eventType: eventKey,
-      title: `${emoji} Commande #${updated.orderNumber} — ${statusLabel}`,
-      body: `Votre commande #${updated.orderNumber} est désormais : ${statusLabel}.${to === "DELIVERY_FAILED" && trimmedReason ? ` Motif : ${trimmedReason}.` : ""}`,
+      title:
+        deliveryFailedNotice?.pushTitle ??
+        `${emoji} Commande #${updated.orderNumber} — ${statusLabel}`,
+      body:
+        deliveryFailedNotice?.pushBody ??
+        `Votre commande #${updated.orderNumber} est désormais : ${statusLabel}.`,
       link: `/mes-commandes/${updated.id}`,
       relatedEntityType: "Order",
       relatedEntityId: updated.id,
