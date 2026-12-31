@@ -1,17 +1,13 @@
+import { prisma } from "@/lib/prisma";
+
 /**
  * Fixed-window rate limiter for the platform's sensitive entry points
- * (sign-in, Telegram webhook, withdrawal requests).
+ * (sign-in, registration, password reset, Telegram webhook, withdrawal requests).
  *
- * SCOPE — read this before relying on it:
- *  - In-process, in-memory. There is NO Redis/distributed store in this project,
- *    so limits are per Node process: a multi-instance deployment would multiply
- *    the effective limit by the instance count. That is an accepted MVP
- *    limitation (spec §46: do not build a distributed system for the MVP), and
- *    the swap point is `RateLimitStore` below.
- *  - State resets on deploy/restart. Acceptable: it is a brake on abuse, not a
- *    security boundary — auth, RBAC and validation remain the real controls.
- *
- * Pure decision logic is separated from the store so it is unit-testable.
+ * Uses the PostgreSQL `RateLimitBucket` table via atomic single-statement upsert
+ * when `DATABASE_URL` is configured, so limits persist across serverless
+ * instances and cold starts. Falls back to the in-process memory store in unit
+ * tests without a database or when `__setRateLimitStore()` is injected.
  */
 
 export type RateLimitDecision = {
@@ -57,18 +53,17 @@ export const RATE_LIMITS = {
 export type RateLimitKind = keyof typeof RATE_LIMITS;
 
 /**
- * Storage seam. Swap this for Redis (or a DB table) to make limits global.
- * Kept deliberately tiny so the swap is mechanical.
+ * Storage seam. Swappable for tests via `__setRateLimitStore`.
  */
 export interface RateLimitStore {
-  /** Current window key → hit count. */
-  hit(key: string, windowStart: number): Promise<number>;
+  /** Current window key -> hit count. */
+  hit(key: string, windowStart: number, windowSeconds?: number): Promise<number>;
   reset(): void;
 }
 
 type Bucket = { count: number; windowStart: number };
 
-/** Default in-memory store. Not shared across processes (see SCOPE note). */
+/** In-memory store for isolated unit tests when no DB or override is active. */
 export function createMemoryStore(): RateLimitStore & { size(): number } {
   const buckets = new Map<string, Bucket>();
   return {
@@ -90,42 +85,92 @@ export function createMemoryStore(): RateLimitStore & { size(): number } {
   };
 }
 
-let store: RateLimitStore = createMemoryStore();
+/** PostgreSQL-backed store using atomic upsert on `RateLimitBucket`. */
+export function createPrismaRateLimitStore(): RateLimitStore {
+  const fallbackMemory = createMemoryStore();
+  return {
+    async hit(key, windowStart, windowSeconds = 3600) {
+      const windowStartDate = new Date(windowStart);
+      const expiresAtDate = new Date(windowStart + windowSeconds * 1000);
+      try {
+        const rows = await prisma.$queryRaw<Array<{ count: number }>>`
+          INSERT INTO "RateLimitBucket" ("key", "count", "windowStart", "expiresAt", "updatedAt")
+          VALUES (${key}, 1, ${windowStartDate}, ${expiresAtDate}, NOW())
+          ON CONFLICT ("key") DO UPDATE SET
+            "count" = CASE
+              WHEN "RateLimitBucket"."windowStart" <> EXCLUDED."windowStart" THEN 1
+              ELSE "RateLimitBucket"."count" + 1
+            END,
+            "windowStart" = EXCLUDED."windowStart",
+            "expiresAt" = EXCLUDED."expiresAt",
+            "updatedAt" = NOW()
+          RETURNING "count"
+        `;
+        return Number(rows[0]?.count ?? 1);
+      } catch (err) {
+        console.warn("[rate-limit] DB store unavailable, falling back to process memory", {
+          error: err instanceof Error ? err.message : "Unknown error",
+        });
+        return fallbackMemory.hit(key, windowStart, windowSeconds);
+      }
+    },
+    reset() {
+      fallbackMemory.reset();
+    },
+  };
+}
+
+const memoryStore = createMemoryStore();
+const prismaStore = createPrismaRateLimitStore();
+let customStore: RateLimitStore | null = null;
+
+function activeStore(): RateLimitStore {
+  if (customStore) return customStore;
+  if (process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0) {
+    return prismaStore;
+  }
+  return memoryStore;
+}
 
 /** Test seam — never call this from application code. */
-export function __setRateLimitStore(next: RateLimitStore): void {
-  store = next;
+export function __setRateLimitStore(next: RateLimitStore | null): void {
+  customStore = next;
 }
 
 /**
  * Read-only description of the limiter's configuration and live state.
  *
- * Deliberately non-mutating: it inspects `store` and never calls `hit()` or
- * `reset()`. The system-health page calls this on every render, so a mutating
- * probe would wipe in-flight counters (letting an attacker reset a login
- * throttle just by opening the back-office health screen).
+ * Deliberately non-mutating: it inspects the store without calling `hit()` or
+ * `reset()`.
  */
 export function describeRateLimits(): {
   rules: number;
-  /** Buckets currently tracked, when the store exposes `size()`. */
+  /** Buckets currently tracked, when the active store exposes `size()`. */
   trackedBuckets: number | null;
   /** Rules with a non-positive limit or window — these would disable the brake. */
   invalidRules: string[];
+  backend: "database" | "memory" | "custom";
 } {
   const entries = Object.entries(RATE_LIMITS) as [RateLimitKind, RateLimitRule][];
   const invalidRules = entries
     .filter(([, r]) => !(r.limit > 0) || !(r.windowSeconds > 0))
     .map(([kind]) => kind);
 
-  const sized = store as RateLimitStore & { size?: () => number };
+  const current = activeStore();
+  const sized = current as RateLimitStore & { size?: () => number };
   const trackedBuckets =
     typeof sized.size === "function" ? sized.size() : null;
+  const backend = customStore
+    ? "custom"
+    : process.env.DATABASE_URL && process.env.DATABASE_URL.trim().length > 0
+      ? "database"
+      : "memory";
 
-  return { rules: entries.length, trackedBuckets, invalidRules };
+  return { rules: entries.length, trackedBuckets, invalidRules, backend };
 }
 
 export function __resetRateLimit(): void {
-  store.reset();
+  activeStore().reset();
 }
 
 /** Stable bucket key: kind + the caller-supplied identity. */
@@ -145,7 +190,11 @@ export async function checkRateLimit(
   const rule = RATE_LIMITS[kind];
   const windowMs = rule.windowSeconds * 1000;
   const windowStart = Math.floor(now.getTime() / windowMs) * windowMs;
-  const count = await store.hit(rateLimitKey(kind, identity), windowStart);
+  const count = await activeStore().hit(
+    rateLimitKey(kind, identity),
+    windowStart,
+    rule.windowSeconds,
+  );
 
   const resetAt = windowStart + windowMs;
   const retryAfterSeconds = Math.max(

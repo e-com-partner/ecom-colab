@@ -10,7 +10,7 @@ import { LandingFooter } from "./footer";
 
 export function LandingPage() {
   return (
-    <div className="min-h-screen bg-slate-950 text-white selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen overflow-x-clip bg-slate-950 text-white selection:bg-blue-600 selection:text-white">
       <LandingNavbar />
       <main id="main-content">
         <HeroSection />

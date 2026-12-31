@@ -68,7 +68,7 @@ export function HowItWorks() {
   return (
     <section
       id="how-it-works"
-      className="relative py-20 bg-slate-950 text-white border-t border-white/[0.08]"
+      className="relative overflow-x-clip py-20 bg-slate-950 text-white border-t border-white/[0.08]"
     >
       {/* Background ambient light */}
       <div

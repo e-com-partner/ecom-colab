@@ -8,6 +8,7 @@ import { availableTransitions } from "@/modules/orders/transitions";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/labels";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/lib/i18n";
 import { applyOrderStatus, type OrderAdminState } from "../actions";
 
 const initialState: OrderAdminState = { ok: false };
@@ -25,6 +26,7 @@ export function OrderStatusActions({
   statusBeforeHold: OrderStatus | null;
   role: Role;
 }) {
+  const { dict, locale } = useI18n();
   const [state, formAction, pending] = useActionState(
     applyOrderStatus,
     initialState,
@@ -50,6 +52,34 @@ export function OrderStatusActions({
   const options = availableTransitions(status, role, statusBeforeHold);
   if (options.length === 0) return null;
 
+  const statusLabel = (s: OrderStatus) =>
+    dict.statuses?.order?.[s] ?? ORDER_STATUS_LABELS[s] ?? s;
+  const resumeLabel =
+    locale === "ar"
+      ? `استئناف (${statusBeforeHold ? statusLabel(statusBeforeHold) : ""})`
+      : locale === "en"
+        ? `Resume (${statusBeforeHold ? statusLabel(statusBeforeHold) : ""})`
+        : `Reprendre (${statusBeforeHold ? statusLabel(statusBeforeHold) : ""})`;
+  const reasonRequiredLabel =
+    locale === "ar"
+      ? "السبب (إلزامي)"
+      : locale === "en"
+        ? "Reason (required)"
+        : "Motif (obligatoire)";
+  const reasonOptionalLabel =
+    locale === "ar"
+      ? "السبب (اختياري)"
+      : locale === "en"
+        ? "Reason (optional)"
+        : "Motif (optionnel)";
+  const reasonPlaceholder =
+    locale === "ar"
+      ? "مثال: عنوان غير صحيح، الحريف لا يرد…"
+      : locale === "en"
+        ? "E.g. incorrect address, customer unreachable…"
+        : "Ex : adresse incorrecte, client injoignable…";
+  const applyLabel = dict.common.apply;
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
@@ -67,8 +97,8 @@ export function OrderStatusActions({
               }}
             >
               {o.to === statusBeforeHold && status === "ON_HOLD"
-                ? `Reprendre (${ORDER_STATUS_LABELS[o.to]})`
-                : ORDER_STATUS_LABELS[o.to]}
+                ? resumeLabel
+                : statusLabel(o.to)}
               {needsReason ? "…" : ""}
             </Button>
           );
@@ -82,19 +112,19 @@ export function OrderStatusActions({
         >
           <input type="hidden" name="orderId" value={orderId} />
           <input type="hidden" name="to" value={panelTarget} />
-          <div className="min-w-64 flex-1 space-y-1.5">
+          <div className="w-full min-w-0 sm:min-w-64 flex-1 space-y-1.5">
             <label htmlFor="status-reason" className="text-xs font-medium">
               {availableTransitions(status, role, statusBeforeHold).find(
                 (t) => t.to === panelTarget,
               )?.reason === "REQUIRED"
-                ? "Motif (obligatoire)"
-                : "Motif (optionnel)"}
+                ? reasonRequiredLabel
+                : reasonOptionalLabel}
             </label>
             <Input
               id="status-reason"
               name="reason"
               maxLength={1000}
-              placeholder="Ex : adresse incorrecte, client injoignable…"
+              placeholder={reasonPlaceholder}
             />
           </div>
           <Button
@@ -103,16 +133,19 @@ export function OrderStatusActions({
             variant={DANGEROUS.includes(panelTarget) ? "destructive" : "default"}
             disabled={pending}
             onClick={(e) => {
-              if (
-                DANGEROUS.includes(panelTarget) &&
-                !window.confirm(`Confirmer : ${ORDER_STATUS_LABELS[panelTarget]} ?`)
-              ) {
+              const confirmPrompt =
+                locale === "ar"
+                  ? `تأكيد : ${statusLabel(panelTarget)} ؟`
+                  : locale === "en"
+                    ? `Confirm: ${statusLabel(panelTarget)}?`
+                    : `Confirmer : ${statusLabel(panelTarget)} ?`;
+              if (DANGEROUS.includes(panelTarget) && !window.confirm(confirmPrompt)) {
                 e.preventDefault();
               }
             }}
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Appliquer
+            {applyLabel}
           </Button>
         </form>
       )}

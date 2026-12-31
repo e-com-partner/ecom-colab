@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   checkWithdrawalRequest,
+  computePartnerReturnShare,
   deriveWalletBalances,
   evaluateReturnCostRule,
+  SHARED_RETURN_FEE_POLICY,
   withdrawableAmount,
 } from "@/modules/finance/rules";
 
@@ -82,6 +84,62 @@ describe("return cost rule (finance.return_cost_rule)", () => {
     });
     expect(outcome.reversal).toBeNull();
     expect(outcome.deliveryCharge).toBeNull();
+    expect(outcome.sharedReturnCharge).toBeNull();
+  });
+
+  it("SHARED_4_DT splits 4 DT by partner commission ratio only on shipped post-go-live orders", () => {
+    const split = computePartnerReturnShare({
+      commissionType: "PERCENTAGE",
+      commissionValue: 30,
+    });
+    expect(money(split.totalFee)).toBe("4.000");
+    expect(money(split.partnerShare)).toBe("1.200");
+    expect(money(split.platformShare)).toBe("2.800");
+
+    const postShipment = evaluateReturnCostRule({
+      rule: "SHARED_4_DT",
+      earning: null,
+      deliveryCost: "7.000",
+      returnFeePolicy: SHARED_RETURN_FEE_POLICY,
+      returnFeePartnerShare: split.partnerShare,
+      shippedBeforeReturn: true,
+    });
+    expect(money(postShipment.sharedReturnCharge!)).toBe("1.200");
+    expect(postShipment.deliveryCharge).toBeNull();
+
+    const preShipment = evaluateReturnCostRule({
+      rule: "SHARED_4_DT",
+      earning: null,
+      deliveryCost: "7.000",
+      returnFeePolicy: SHARED_RETURN_FEE_POLICY,
+      returnFeePartnerShare: split.partnerShare,
+      shippedBeforeReturn: false,
+    });
+    expect(preShipment.sharedReturnCharge).toBeNull();
+
+    const legacyOrder = evaluateReturnCostRule({
+      rule: "SHARED_4_DT",
+      earning: null,
+      deliveryCost: "7.000",
+      returnFeePolicy: null,
+      returnFeePartnerShare: null,
+      shippedBeforeReturn: true,
+    });
+    expect(legacyOrder.sharedReturnCharge).toBeNull();
+  });
+
+  it("allows availableBalance to go negative and recovers from future settled earnings", () => {
+    const negative = deriveWalletBalances([
+      { type: "RETURN_COST", status: "AVAILABLE", amount: "-1.200" },
+    ]);
+    expect(money(negative.availableBalance)).toBe("-1.200");
+    expect(money(withdrawableAmount(negative.availableBalance, 0))).toBe("0.000");
+
+    const recovered = deriveWalletBalances([
+      { type: "RETURN_COST", status: "AVAILABLE", amount: "-1.200" },
+      { type: "PARTNER_EARNING", status: "AVAILABLE", amount: "10.000" },
+    ]);
+    expect(money(recovered.availableBalance)).toBe("8.800");
   });
 });
 

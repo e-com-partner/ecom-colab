@@ -18,7 +18,7 @@ export function HeroSection() {
   const { dict } = useI18n();
 
   return (
-    <section className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-32 bg-slate-950 text-white">
+    <section className="relative overflow-x-clip overflow-hidden pt-12 pb-20 md:pt-20 md:pb-32 bg-slate-950 text-white">
       {/* Background radial spotlights & grid pattern */}
       <div
         className="pointer-events-none absolute inset-0 bg-grid-agency opacity-60"

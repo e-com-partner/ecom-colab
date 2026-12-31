@@ -8,9 +8,38 @@ import { d, roundMoney } from "@/lib/money";
  */
 
 export type ReturnCostRuleName =
+  | "SHARED_4_DT"
   | "REVERSE_PENDING_EARNING"
   | "REVERSE_PLUS_DELIVERY"
   | "NO_COST";
+
+export const SHARED_RETURN_FEE_TOTAL = 4;
+export const SHARED_RETURN_FEE_POLICY = "SHARED_4_DT";
+
+export function computePartnerReturnShare(opts: {
+  totalFee?: Decimal | string | number;
+  commissionType: "PERCENTAGE" | "FIXED";
+  commissionValue: Decimal | string | number;
+  partnerEarning?: Decimal | string | number;
+  contribution?: Decimal | string | number;
+}): { totalFee: Decimal; partnerShare: Decimal; platformShare: Decimal } {
+  const totalFee = roundMoney(d(opts.totalFee ?? SHARED_RETURN_FEE_TOTAL));
+  let ratio = d(0);
+  if (opts.commissionType === "PERCENTAGE") {
+    ratio = d(opts.commissionValue).div(100);
+  } else if (opts.contribution !== undefined && opts.partnerEarning !== undefined) {
+    const contrib = d(opts.contribution);
+    if (contrib.greaterThan(0)) {
+      ratio = d(opts.partnerEarning).div(contrib);
+    }
+  }
+  if (ratio.lessThan(0)) ratio = d(0);
+  if (ratio.greaterThan(1)) ratio = d(1);
+
+  const partnerShare = roundMoney(totalFee.times(ratio));
+  const platformShare = roundMoney(totalFee.minus(partnerShare));
+  return { totalFee, partnerShare, platformShare };
+}
 
 export type EarningInfo = {
   amount: Decimal | string | number;
@@ -25,26 +54,37 @@ export type ReturnCostOutcome = {
   reversal: { amount: Decimal; status: "PENDING"; availableAt: Date | null } | null;
   /** Immediate delivery-cost charge (AVAILABLE, negative ledger entry). */
   deliveryCharge: Decimal | null;
+  /** Partner share of the 4 DT post-shipment return fee (AVAILABLE, negative ledger entry). */
+  sharedReturnCharge?: Decimal | null;
 };
 
 /**
  * Evaluates the return/refusal cost rule (SystemSetting finance.return_cost_rule):
  *
- * - REVERSE_PENDING_EARNING (default): mirror-reverse the partner earning IF
- *   it exists and is still PENDING; the delivery cost is absorbed by the
- *   platform. A pre-delivery return has no earning → nothing is charged.
- * - REVERSE_PLUS_DELIVERY: same reversal, plus the delivery cost is always
- *   charged to the partner (AVAILABLE immediately).
- * - NO_COST: the platform absorbs everything.
+ * - SHARED_4_DT (approved default): for post-go-live orders (`returnFeePolicy === "SHARED_4_DT"`)
+ *   returned/refused AFTER leaving for delivery (`shippedBeforeReturn === true`), charges
+ *   the partner share of the 4.000 DT fee (`partnerShare`, e.g. 1.200 DT at 30%) immediately
+ *   on AVAILABLE (not added on top of deliveryCost; balance may go negative). Legacy orders
+ *   with `returnFeePolicy == null` incur 0 DT retroactively.
+ * - REVERSE_PENDING_EARNING: mirror-reverse the partner earning IF it exists and is still PENDING.
+ * - REVERSE_PLUS_DELIVERY: same reversal, plus full deliveryCost charged immediately.
+ * - NO_COST: platform absorbs everything.
  */
 export function evaluateReturnCostRule(opts: {
   rule: string;
   earning: EarningInfo | null;
   deliveryCost: Decimal | string | number;
   earningAvailableAt?: Date | null;
+  returnFeePolicy?: string | null;
+  returnFeePartnerShare?: Decimal | string | number | null;
+  shippedBeforeReturn?: boolean;
 }): ReturnCostOutcome {
   const { rule, earning, deliveryCost } = opts;
-  const outcome: ReturnCostOutcome = { reversal: null, deliveryCharge: null };
+  const outcome: ReturnCostOutcome = {
+    reversal: null,
+    deliveryCharge: null,
+    sharedReturnCharge: null,
+  };
   if (rule === "NO_COST") return outcome;
 
   if (earning && earning.status === "PENDING") {
@@ -53,6 +93,19 @@ export function evaluateReturnCostRule(opts: {
       status: "PENDING",
       availableAt: opts.earningAvailableAt ?? null,
     };
+  }
+
+  if (rule === "SHARED_4_DT") {
+    if (
+      opts.returnFeePolicy === SHARED_RETURN_FEE_POLICY &&
+      opts.shippedBeforeReturn === true
+    ) {
+      const share = roundMoney(d(opts.returnFeePartnerShare ?? 0));
+      if (share.greaterThan(0)) {
+        outcome.sharedReturnCharge = share;
+      }
+    }
+    return outcome;
   }
 
   if (rule === "REVERSE_PLUS_DELIVERY") {

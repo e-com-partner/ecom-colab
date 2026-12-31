@@ -57,7 +57,8 @@ describe("system settings validation", () => {
   describe("return / refusal cost rule", () => {
     const key = SETTING_KEYS.RETURN_COST_RULE;
 
-    it("accepts only the three documented rules", () => {
+    it("accepts only the documented return rules", () => {
+      expect(parse(key, "SHARED_4_DT").success).toBe(true);
       expect(parse(key, "REVERSE_PENDING_EARNING").success).toBe(true);
       expect(parse(key, "REVERSE_PLUS_DELIVERY").success).toBe(true);
       expect(parse(key, "NO_COST").success).toBe(true);

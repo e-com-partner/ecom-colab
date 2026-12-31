@@ -12,7 +12,7 @@ import {
 
 export function FeaturesBento() {
   return (
-    <section id="features" className="relative py-20 bg-slate-950 text-white border-t border-white/[0.08]">
+    <section id="features" className="relative overflow-x-clip py-20 bg-slate-950 text-white border-t border-white/[0.08]">
       {/* Background ambient light */}
       <div
         className="pointer-events-none absolute right-0 top-1/3 -z-0 h-96 w-96 rounded-full opacity-20"
@@ -107,19 +107,19 @@ export function FeaturesBento() {
             </p>
           </div>
 
-          {/* Bento Card 3: Multi-tier Referrals */}
+          {/* Bento Card 3: Direct Referrals with 5 Rate Tiers */}
           <div className="group relative overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40 p-6 sm:p-8 backdrop-blur-xl transition-all duration-300 hover:border-purple-500/30 hover:bg-slate-900/70">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-purple-600/20 text-purple-400 border border-purple-500/30">
               <Users2 className="h-6 w-6" />
             </div>
 
             <h3 className="mt-6 text-xl font-bold text-white">
-              Programme de Parrainage Multi-Niveaux
+              Programme de Parrainage à 5 Paliers
             </h3>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed">
               Multipliez vos sources de revenus en parrainant d&apos;autres
-              partenaires. Gagnez des commissions sur plusieurs niveaux avec
-              un système d&apos;attribution vérifié.
+              partenaires. 5 paliers de taux (3 % à 30 %) appliqués aux
+              commandes livrées de vos filleuls directs avec attribution vérifiée.
             </p>
           </div>
 

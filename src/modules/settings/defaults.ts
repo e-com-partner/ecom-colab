@@ -46,18 +46,19 @@ export const REFERRAL_SETTING_KEYS = {
 
 /**
  * Return cost rule (validated business decision):
- * default = reverse the partner earning if still PENDING;
- * delivery cost is absorbed by the platform.
+ * SHARED_4_DT = 4.000 DT total return fee split by the order's partner
+ * commission ratio for orders created after go-live once left for delivery.
  */
 export type ReturnCostRule =
-  | "REVERSE_PENDING_EARNING" // reverse pending earning only (default)
-  | "REVERSE_PLUS_DELIVERY" // reverse earning + charge delivery cost to partner
+  | "SHARED_4_DT" // 4 DT split by order commission ratio (approved default)
+  | "REVERSE_PENDING_EARNING" // legacy: reverse pending earning only
+  | "REVERSE_PLUS_DELIVERY" // legacy: reverse earning + charge delivery cost
   | "NO_COST"; // platform absorbs everything
 
 export const SETTING_DEFAULTS = {
   [SETTING_KEYS.SETTLEMENT_PERIOD_HOURS]: 48,
   [SETTING_KEYS.MIN_WITHDRAWAL_AMOUNT]: 100,
-  [SETTING_KEYS.RETURN_COST_RULE]: "REVERSE_PENDING_EARNING" as ReturnCostRule,
+  [SETTING_KEYS.RETURN_COST_RULE]: "SHARED_4_DT" as ReturnCostRule,
   [SETTING_KEYS.MIN_ORDER_CONTRIBUTION]: 7.00,
   [SETTING_KEYS.GLOBAL_COMMISSION]: {
     commissionType: "PERCENTAGE" as const,

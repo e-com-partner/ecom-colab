@@ -127,4 +127,65 @@ describe("Batch 2 — Settings System Health link & English/Arabic/French Hub St
     const heroVisual = readSource("src/components/auth/login-hero-visual.tsx");
     expect(heroVisual).toContain("\\u2011");
   });
+
+  it("uses accurate direct-referral 5-tier copy across FR/EN/AR landing dictionaries and bento", () => {
+    const dictCombined = JSON.stringify({ fr: fr.landing, en: en.landing, ar: ar.landing });
+    expect(dictCombined).not.toContain("Jusqu'à 4 niveaux");
+    expect(dictCombined).not.toContain("multi-niveaux");
+    expect(dictCombined).not.toContain("sur plusieurs niveaux");
+    expect(dictCombined).not.toContain("عبر 4 مستويات");
+    expect(dictCombined).not.toContain("متعددة المستويات");
+    expect(dictCombined).not.toContain("Up to 4 tiers");
+    expect(dictCombined).not.toContain("multi-tier");
+    expect(fr.landing.multiLevelComm).toBe("5 paliers de taux, commission sur vos filleuls directs");
+
+    const bento = readSource("src/components/landing/features-bento.tsx");
+    expect(bento).not.toContain("Multi-Niveaux");
+    expect(bento).not.toContain("sur plusieurs niveaux");
+  });
+
+  it("clips decorative blurs on Home landing sections and drops unsupported Terms operator footnote", () => {
+    const landing = readSource("src/components/landing/landing-page.tsx");
+    expect(landing).toContain("overflow-x-clip");
+
+    const howItWorks = readSource("src/components/landing/how-it-works.tsx");
+    expect(howItWorks).toContain("overflow-x-clip");
+
+    const terms = readSource("src/components/legal/terms-content.tsx");
+    expect(terms).not.toContain("draftNoteTitle");
+    expect(terms).not.toContain("fixées par l'exploitant");
+    expect(terms).toContain("Brandita Lab");
+    expect(terms).toContain("ecom.partenaire@gmail.com");
+
+    const schema = readSource("prisma/schema.prisma");
+    expect(schema).toContain("model RateLimitBucket");
+    expect(schema).toContain("returnFeePolicy");
+  });
+
+  it("updates registration marketing copy and completes localization for OrderStatusActions, SystemHealth, and TelegramSettings", () => {
+    const authDefaults = readSource("src/modules/branding/auth-design-defaults.ts");
+    expect(authDefaults).toContain(
+      "Rejoignez le réseau de vendeurs e-commerce en Tunisie. Accès au catalogue et suivi en temps réel après validation de votre compte.",
+    );
+    expect(authDefaults).toContain(
+      "انضم إلى شبكة البائعين في التجارة الإلكترونية في تونس. بعد تفعيل حسابك، تدخل للكتالوج وتتابع طلبياتك في الوقت الحقيقي.",
+    );
+    expect(authDefaults).toContain(
+      "Join Tunisia's e-commerce seller network. Once your account is approved, browse the catalogue and track your orders live.",
+    );
+
+    const statusActions = readSource("src/app/(admin)/commandes/[id]/status-actions.tsx");
+    expect(statusActions).toContain("useI18n");
+    expect(statusActions).toContain("dict.statuses?.order?.[s]");
+
+    const health = readSource("src/modules/system/health.ts");
+    expect(health).toContain('locale: Locale = "fr"');
+    expect(health).toContain("Database");
+    expect(health).toContain("قاعدة البيانات");
+
+    const tg = readSource("src/app/(admin)/parametres/system/telegram-settings.tsx");
+    expect(tg).toContain("getServerLocale");
+    expect(tg).toContain("Telegram Integration");
+    expect(tg).toContain("تكامل تيليجرام (Telegram)");
+  });
 });

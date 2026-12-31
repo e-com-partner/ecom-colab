@@ -117,12 +117,19 @@ export function FinanceSettingsForm({
               name="returnCostRule"
               defaultValue={String(
                 getValue("finance.return_cost_rule") ??
-                  "REVERSE_PENDING_EARNING",
+                  "SHARED_4_DT",
               )}
               disabled={!canEdit}
             >
+              <option value="SHARED_4_DT">
+                {locale === "ar"
+                  ? "رسوم إرجاع 4 د.ت مقسمة حسب نسبة العمولة (المعتمد)"
+                  : locale === "en"
+                    ? "4 DT return fee split by order commission ratio (approved default)"
+                    : "Frais de retour 4 DT partagé selon la commission (défaut approuvé)"}
+              </option>
               <option value="REVERSE_PENDING_EARNING">
-                {locale === "ar" ? "إلغاء الربح المعلق (تتحمل المنصة الشحن)" : locale === "en" ? "Reverse pending earning (platform covers delivery)" : "Réverser le gain en attente (défaut, livraison à la plateforme)"}
+                {locale === "ar" ? "إلغاء الربح المعلق (تتحمل المنصة الشحن)" : locale === "en" ? "Reverse pending earning (platform covers delivery)" : "Réverser le gain en attente (livraison à la plateforme)"}
               </option>
               <option value="REVERSE_PLUS_DELIVERY">
                 {locale === "ar" ? "إلغاء الربح + احتساب الشحن على الشريك" : locale === "en" ? "Reverse earning + charge delivery to partner" : "Réverser le gain + facturer la livraison au partenaire"}

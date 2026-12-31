@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, FileText, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText } from "lucide-react";
 import { EcomPartnerLogo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { LanguageSelector } from "@/components/i18n/language-selector";
@@ -21,25 +21,25 @@ const TERMS_COPY: Record<
     subtitle: string;
     backHome: string;
     backRegister: string;
-    lastUpdatedLabel: string;
+    operatorLabel: string;
+    contactLabel: string;
     sections: TermsSection[];
-    draftNoteTitle: string;
-    draftNoteBody: string;
   }
 > = {
   fr: {
     badge: "Cadre opérationnel",
     title: "Conditions d'utilisation",
     subtitle:
-      "Règles de fonctionnement actuelles de la plateforme EcomPartner pour la gestion des commandes en paiement à la livraison (COD) et l'espace partenaire.",
+      "Règles de fonctionnement actuelles de la plateforme EcomPartner (exploitée par Brandita Lab) pour la gestion des commandes en paiement à la livraison (COD) et l'espace partenaire.",
     backHome: "Accueil",
     backRegister: "Retour à l'inscription",
-    lastUpdatedLabel: "Version alignée sur le fonctionnement vérifié de la plateforme",
+    operatorLabel: "Opérateur : Brandita Lab",
+    contactLabel: "Contact : ecom.partenaire@gmail.com",
     sections: [
       {
         title: "1. Objet de la plateforme",
         paragraphs: [
-          "EcomPartner met à disposition des partenaires autorisés et de l'équipe opérationnelle un espace de gestion pour la soumission de commandes en paiement à la livraison (Cash on Delivery / COD), la confirmation, le suivi logistique et le calcul des commissions.",
+          "EcomPartner, exploitée par Brandita Lab, met à disposition des partenaires autorisés et de l'équipe opérationnelle un espace de gestion pour la soumission de commandes en paiement à la livraison (Cash on Delivery / COD), la confirmation, le suivi logistique et le calcul des commissions.",
         ],
       },
       {
@@ -84,9 +84,6 @@ const TERMS_COPY: Record<
         ],
       },
     ],
-    draftNoteTitle: "Mentions légales complémentaires",
-    draftNoteBody:
-      "Ce document décrit uniquement les règles techniques et opérationnelles en vigueur dans la plateforme. L'identification juridique complète de l'éditeur, les coordonnées officielles de contact ainsi que la politique de conservation des données et de règlement des litiges sont fixées par l'exploitant.",
   },
   en: {
     badge: "Operational Framework",
@@ -95,12 +92,13 @@ const TERMS_COPY: Record<
       "Current operating rules of the EcomPartner platform for Cash-on-Delivery (COD) order management and partner workspace access.",
     backHome: "Home",
     backRegister: "Back to registration",
-    lastUpdatedLabel: "Aligned with verified current platform behavior",
+    operatorLabel: "Operator: Brandita Lab",
+    contactLabel: "Contact: ecom.partenaire@gmail.com",
     sections: [
       {
         title: "1. Platform Purpose",
         paragraphs: [
-          "EcomPartner provides authorized partners and the operations team with a workspace to submit Cash-on-Delivery (COD) orders, manage confirmation and fulfilment workflows, and track partner earnings.",
+          "EcomPartner, operated by Brandita Lab, provides authorized partners and the operations team with a workspace to submit Cash-on-Delivery (COD) orders, manage confirmation and fulfilment workflows, and track partner earnings.",
         ],
       },
       {
@@ -145,9 +143,6 @@ const TERMS_COPY: Record<
         ],
       },
     ],
-    draftNoteTitle: "Additional Legal Notices",
-    draftNoteBody:
-      "This page summarizes verified platform operating rules only. Full corporate legal details, official contact information, data retention terms, and dispute resolution clauses are published by the platform operator.",
   },
   ar: {
     badge: "الإطار التشغيلي",
@@ -156,12 +151,13 @@ const TERMS_COPY: Record<
       "القواعد التشغيلية الحالية لمنصة EcomPartner لإدارة طلبات الدفع عند الاستلام (COD) وفضاء الشركاء.",
     backHome: "الرئيسية",
     backRegister: "العودة إلى التسجيل",
-    lastUpdatedLabel: "نسخة مطابقة لسلوك المنصة المعتمد حالياً",
+    operatorLabel: "المشغّل: Brandita Lab",
+    contactLabel: "البريد الإلكتروني: ecom.partenaire@gmail.com",
     sections: [
       {
         title: "1. موضوع المنصة",
         paragraphs: [
-          "توفر منصة EcomPartner للشركاء المعتمدين وفريق العمليات فضاءً موحداً لإدارة طلبات الدفع عند الاستلام (COD) والتأكيد والمتابعة اللوجستية واحتساب العمولات.",
+          "توفر منصة EcomPartner، التي تشغّلها Brandita Lab، للشركاء المعتمدين وفريق العمليات فضاءً موحداً لإدارة طلبات الدفع عند الاستلام (COD) والتأكيد والمتابعة اللوجستية واحتساب العمولات.",
         ],
       },
       {
@@ -205,9 +201,6 @@ const TERMS_COPY: Record<
         ],
       },
     ],
-    draftNoteTitle: "بيانات قانونية تكميلية",
-    draftNoteBody:
-      "توضح هذه الصفحة القواعد التقنية والتشغيلية الفعلية للمنصة فقط. تُستكمل البيانات القانونية للجهة المشغلة ووسائل التواصل الرسمية وشروط حفظ البيانات وفض النزاعات من طرف مشغل المنصة.",
   },
 };
 
@@ -251,7 +244,15 @@ export function TermsOfUseView() {
             </div>
             <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1>
             <p className="text-sm leading-relaxed text-muted-foreground">{copy.subtitle}</p>
-            <p className="text-xs text-muted-foreground/80">{copy.lastUpdatedLabel}</p>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">{copy.operatorLabel}</span>
+              <a
+                href="mailto:ecom.partenaire@gmail.com"
+                className="text-primary underline underline-offset-2 hover:opacity-80"
+              >
+                {copy.contactLabel}
+              </a>
+            </div>
           </div>
 
           <div className="space-y-6">
@@ -265,14 +266,6 @@ export function TermsOfUseView() {
                 ))}
               </section>
             ))}
-          </div>
-
-          <div className="mt-8 flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4 text-xs text-muted-foreground">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-            <div className="space-y-1">
-              <p className="font-semibold text-foreground">{copy.draftNoteTitle}</p>
-              <p className="leading-relaxed">{copy.draftNoteBody}</p>
-            </div>
           </div>
         </div>
       </main>

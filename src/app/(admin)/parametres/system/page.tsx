@@ -45,7 +45,7 @@ export default async function SystemHealthPage() {
     getServerLocale(),
   ]);
   const dict = getDictionary(locale);
-  const checks = await getSystemHealth();
+  const checks = await getSystemHealth(locale);
   const labels = STATUS_LABEL[locale] ?? STATUS_LABEL.fr;
 
   return (

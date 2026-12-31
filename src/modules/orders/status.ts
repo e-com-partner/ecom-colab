@@ -163,6 +163,15 @@ export async function changeOrderStatus(opts: {
         id: orderId,
         partnerId: order.partnerId,
         deliveryCost: order.deliveryCost,
+        status: order.status,
+        shipment: order.shipment,
+        returnFeePolicy: order.returnFeePolicy,
+        returnFeeTotal: order.returnFeeTotal,
+        returnFeePartnerShare: order.returnFeePartnerShare,
+        commissionType: order.commissionType,
+        commissionValue: order.commissionValue,
+        partnerEarning: order.partnerEarning,
+        contribution: order.contribution,
       });
       // Handle ConfirmationLiability for confirmed PLATFORM_SERVICE orders:
       // - REFUSED -> CUSTOMER_REFUSAL (Partner liable by default, DUE)
@@ -196,6 +205,7 @@ export async function changeOrderStatus(opts: {
         charged: cost.charged.toFixed(3),
         reversedEarning: cost.reversedEarning?.toFixed(3) ?? null,
         deliveryCharge: cost.deliveryCharge?.toFixed(3) ?? null,
+        sharedReturnCharge: cost.sharedReturnCharge?.toFixed(3) ?? null,
       };
 
       // A reversal is a distinct, money-affecting event: the partner must be

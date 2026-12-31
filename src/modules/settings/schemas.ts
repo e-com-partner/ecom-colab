@@ -37,6 +37,7 @@ export const SETTING_VALUE_SCHEMAS: Record<string, z.ZodTypeAny> = {
     .min(0, "La contribution minimale ne peut pas être négative")
     .max(10_000, "Montant trop élevé"),
   [SETTING_KEYS.RETURN_COST_RULE]: z.enum([
+    "SHARED_4_DT",
     "REVERSE_PENDING_EARNING",
     "REVERSE_PLUS_DELIVERY",
     "NO_COST",

@@ -18,6 +18,11 @@ import {
   type FinancialSnapshot,
 } from "@/modules/finance/contribution-engine";
 import {
+  computePartnerReturnShare,
+  SHARED_RETURN_FEE_POLICY,
+  SHARED_RETURN_FEE_TOTAL,
+} from "@/modules/finance/rules";
+import {
   computeConfirmationServiceSplit,
 } from "@/modules/confirmation/constants";
 import { getConfirmationPricing } from "@/modules/confirmation/pricing";
@@ -291,6 +296,14 @@ export async function createOrder(
                 }
               : initialSnapshot;
 
+          const returnFeeSplit = computePartnerReturnShare({
+            totalFee: SHARED_RETURN_FEE_TOTAL,
+            commissionType: calculation.commissionType,
+            commissionValue: calculation.rate,
+            partnerEarning: calculation.partnerEarning,
+            contribution: calculation.contribution,
+          });
+
           const order = await tx.order.create({
             data: {
               orderNumber,
@@ -316,6 +329,9 @@ export async function createOrder(
                   : "0.000",
               grossPartnerEarning: calculation.partnerEarning.toFixed(3),
               netPartnerEarning: projectedNetEarning.toFixed(3),
+              returnFeePolicy: SHARED_RETURN_FEE_POLICY,
+              returnFeeTotal: returnFeeSplit.totalFee.toFixed(3),
+              returnFeePartnerShare: returnFeeSplit.partnerShare.toFixed(3),
               quantity,
               notes: data.notes || null,
               partnerConfirmedAt: confirmedAt,

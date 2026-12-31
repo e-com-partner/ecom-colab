@@ -52,7 +52,7 @@ export const DEFAULT_AUTH_MARKETING_FR: AuthMarketingContent = {
   registerBadge: "Rejoindre le Réseau Partenaires",
   registerHeadline: "Vendez sans stock. Retirez vos gains chaque jour.",
   registerSubtitle:
-    "Rejoignez le réseau leader de vendeurs et spécialistes e-commerce en Tunisie. Accès immédiat au catalogue exclusif et suivi en temps réel.",
+    "Rejoignez le réseau de vendeurs e-commerce en Tunisie. Accès au catalogue et suivi en temps réel après validation de votre compte.",
   feature1Title: "Catalogue Produits Validés",
   feature1Desc: "Produits gagnants sourcés, testés et prêts à la vente sur le marché.",
   feature2Title: "Confirmation & Expédition 24/48h",
@@ -74,7 +74,7 @@ export const DEFAULT_AUTH_MARKETING_AR: AuthMarketingContent = {
   registerBadge: "انضم إلى شبكة الشركاء",
   registerHeadline: "بع دون رأس مال أو مخزون. اسحب أرباحك يومياً.",
   registerSubtitle:
-    "انضم إلى الشبكة الرائدة للمسوقين ورواد التجارة الإلكترونية في تونس. وصول فوري إلى الكتالوج ومتابعة فورية للأرباح.",
+    "انضم إلى شبكة البائعين في التجارة الإلكترونية في تونس. بعد تفعيل حسابك، تدخل للكتالوج وتتابع طلبياتك في الوقت الحقيقي.",
   feature1Title: "منتجات مربحة وحصرية",
   feature1Desc: "منتجات مختارة ومجربة وجاهزة للبيع لتنمية مبيعاتك.",
   feature2Title: "تأكيد فوري وشحن 24/48 ساعة",
@@ -96,7 +96,7 @@ export const DEFAULT_AUTH_MARKETING_EN: AuthMarketingContent = {
   registerBadge: "Join the Partner Network",
   registerHeadline: "Sell Without Inventory. Withdraw Your Earnings Daily.",
   registerSubtitle:
-    "Join Tunisia's leading partner network for e-commerce marketers. Get instant access to winning products and live sales tracking.",
+    "Join Tunisia's e-commerce seller network. Once your account is approved, browse the catalogue and track your orders live.",
   feature1Title: "Verified Winning Products",
   feature1Desc: "Pre-sourced and tested products ready to market and sell.",
   feature2Title: "24h Call Center & Fast Delivery",

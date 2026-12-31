@@ -7,7 +7,13 @@ import { notifyPartnerAccount } from "@/modules/notifications/service";
 import { dispatchPartnerPushEvent } from "@/modules/push/service";
 import { checkAndQualifyOrder } from "@/modules/referrals/qualification";
 import { recordAudit } from "@/modules/audit/service";
-import { deriveWalletBalances, evaluateReturnCostRule } from "./rules";
+import {
+  computePartnerReturnShare,
+  deriveWalletBalances,
+  evaluateReturnCostRule,
+  SHARED_RETURN_FEE_POLICY,
+  SHARED_RETURN_FEE_TOTAL,
+} from "./rules";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -444,6 +450,15 @@ export async function applyReturnCostRule(
     id: string;
     partnerId: string;
     deliveryCost: Prisma.Decimal | string | number;
+    status?: string;
+    shipment?: { shippedAt: Date | null } | null;
+    returnFeePolicy?: string | null;
+    returnFeeTotal?: Prisma.Decimal | string | number | null;
+    returnFeePartnerShare?: Prisma.Decimal | string | number | null;
+    commissionType?: "PERCENTAGE" | "FIXED";
+    commissionValue?: Prisma.Decimal | string | number;
+    partnerEarning?: Prisma.Decimal | string | number;
+    contribution?: Prisma.Decimal | string | number;
   },
 ) {
   const rule = await getReturnCostRule(db);
@@ -452,11 +467,75 @@ export async function applyReturnCostRule(
     select: { amount: true, status: true, availableAt: true },
   });
 
+  // Load return-fee policy snapshot & shipment proof when caller only passed summary fields.
+  let policy = order.returnFeePolicy;
+  let partnerShare = order.returnFeePartnerShare;
+  let shippedBeforeReturn =
+    Boolean(order.shipment?.shippedAt) ||
+    order.status === "IN_DELIVERY" ||
+    order.status === "SHIPPED";
+
+  if (
+    policy === undefined &&
+    typeof db.order?.findUnique === "function"
+  ) {
+    const meta = await db.order.findUnique({
+      where: { id: order.id },
+      select: {
+        status: true,
+        returnFeePolicy: true,
+        returnFeeTotal: true,
+        returnFeePartnerShare: true,
+        commissionType: true,
+        commissionValue: true,
+        partnerEarning: true,
+        contribution: true,
+        shipment: { select: { shippedAt: true } },
+      },
+    });
+    if (meta) {
+      policy = meta.returnFeePolicy;
+      partnerShare = meta.returnFeePartnerShare;
+      shippedBeforeReturn =
+        Boolean(meta.shipment?.shippedAt) ||
+        meta.status === "IN_DELIVERY" ||
+        meta.status === "SHIPPED";
+      if (
+        policy === SHARED_RETURN_FEE_POLICY &&
+        partnerShare == null
+      ) {
+        partnerShare = computePartnerReturnShare({
+          totalFee: meta.returnFeeTotal ?? SHARED_RETURN_FEE_TOTAL,
+          commissionType: meta.commissionType,
+          commissionValue: meta.commissionValue,
+          partnerEarning: meta.partnerEarning,
+          contribution: meta.contribution,
+        }).partnerShare;
+      }
+    }
+  } else if (
+    policy === SHARED_RETURN_FEE_POLICY &&
+    partnerShare == null &&
+    order.commissionType &&
+    order.commissionValue !== undefined
+  ) {
+    partnerShare = computePartnerReturnShare({
+      totalFee: order.returnFeeTotal ?? SHARED_RETURN_FEE_TOTAL,
+      commissionType: order.commissionType,
+      commissionValue: order.commissionValue,
+      partnerEarning: order.partnerEarning,
+      contribution: order.contribution,
+    }).partnerShare;
+  }
+
   const outcome = evaluateReturnCostRule({
     rule,
     earning,
     deliveryCost: order.deliveryCost,
     earningAvailableAt: earning?.availableAt ?? null,
+    returnFeePolicy: policy ?? null,
+    returnFeePartnerShare: partnerShare ?? null,
+    shippedBeforeReturn,
   });
 
   let charged = d(0);
@@ -488,6 +567,19 @@ export async function applyReturnCostRule(
     charged = charged.plus(outcome.deliveryCharge);
   }
 
+  if (outcome.sharedReturnCharge && outcome.sharedReturnCharge.greaterThan(0)) {
+    await createLedgerEntry(db, {
+      partnerId: order.partnerId,
+      orderId: order.id,
+      type: "RETURN_COST",
+      amount: NEG(outcome.sharedReturnCharge),
+      status: "AVAILABLE",
+      idempotencyKey: `return-shared:${order.id}`,
+      description: "Frais de retour partagé 4.000 DT — part partenaire",
+    });
+    charged = charged.plus(outcome.sharedReturnCharge);
+  }
+
   charged = roundMoney(charged);
 
   await db.return.updateMany({
@@ -512,6 +604,7 @@ export async function applyReturnCostRule(
     charged,
     reversedEarning: outcome.reversal?.amount ?? null,
     deliveryCharge: outcome.deliveryCharge,
+    sharedReturnCharge: outcome.sharedReturnCharge ?? null,
   };
 }
 

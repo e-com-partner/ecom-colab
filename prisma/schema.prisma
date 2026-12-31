@@ -303,6 +303,9 @@ model Order {
   confirmationPlatformRevenue Decimal           @default(0) @db.Decimal(12, 3)
   grossPartnerEarning    Decimal?               @db.Decimal(12, 3)
   netPartnerEarning      Decimal?               @db.Decimal(12, 3)
+  returnFeePolicy        String?
+  returnFeeTotal         Decimal?               @db.Decimal(12, 3)
+  returnFeePartnerShare  Decimal?               @db.Decimal(12, 3)
   callbackScheduledAt    DateTime?
   confirmationNotes      String?
   transactions           FinancialTransaction[]
@@ -1256,4 +1259,14 @@ model PasswordResetToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+model RateLimitBucket {
+  key         String   @id
+  count       Int      @default(1)
+  windowStart DateTime
+  expiresAt   DateTime
+  updatedAt   DateTime @updatedAt
+
+  @@index([expiresAt])
 }

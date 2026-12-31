@@ -20,9 +20,9 @@ describe("system settings defaults", () => {
     expect(SETTING_DEFAULTS[SETTING_KEYS.MIN_WITHDRAWAL_AMOUNT]).toBe(100);
   });
 
-  it("defaults return cost rule to REVERSE_PENDING_EARNING (approved business rule)", () => {
+  it("defaults return cost rule to SHARED_4_DT (approved business rule)", () => {
     const rule: ReturnCostRule =
       SETTING_DEFAULTS[SETTING_KEYS.RETURN_COST_RULE];
-    expect(rule).toBe("REVERSE_PENDING_EARNING");
+    expect(rule).toBe("SHARED_4_DT");
   });
 });

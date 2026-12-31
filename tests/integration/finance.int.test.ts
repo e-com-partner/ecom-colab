@@ -442,6 +442,121 @@ describe("return cost rule variants (system setting)", () => {
       });
     }
   });
+
+  it("SHARED_4_DT splits 4 DT by partner commission ratio, allows negative balance covered by next earnings, ignores pre-shipment cancel, and never charges legacy orders", async () => {
+    await updateSetting({
+      key: SETTING_KEYS.RETURN_COST_RULE,
+      value: "SHARED_4_DT",
+      actorId: adminId,
+      reason: "Integration test approved 4 DT shared return fee",
+    });
+    const prevCommission = await prisma.partner.findUniqueOrThrow({
+      where: { id: partnerId },
+      select: { defaultCommissionValue: true },
+    });
+    try {
+      // Pin partner commission ratio at 30% -> 4.000 * 30% = 1.200 DT partner share (platform 2.800 DT)
+      await prisma.partner.update({
+        where: { id: partnerId },
+        data: { defaultCommissionType: "PERCENTAGE", defaultCommissionValue: 30 },
+      });
+
+      // Reset available balance cleanly to 0.000 using a balancing withdrawal entry
+      const startAvailable = Number((await walletOf()).availableBalance);
+      if (startAvailable !== 0) {
+        await prisma.financialTransaction.create({
+          data: {
+            partnerId,
+            type: "ADJUSTMENT",
+            amount: (-startAvailable).toFixed(3),
+            status: "AVAILABLE",
+            idempotencyKey: `reset-balance-shared4dt:${stamp}`,
+            description: "Test balance isolation reset",
+          },
+        });
+      }
+
+      // 1) Phone cancellation before shipment costs 0 DT
+      const cancelledOrder = await makeOrder();
+      await changeOrderStatus({
+        orderId: cancelledOrder.id,
+        to: "CANCELLED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Annulation téléphone avant expédition",
+      });
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: cancelledOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(0);
+
+      // 2) Legacy pre-go-live order (returnFeePolicy: null) returning after shipment costs 0 DT retroactively
+      const legacyOrder = await makeOrder();
+      await prisma.order.update({
+        where: { id: legacyOrder.id },
+        data: {
+          returnFeePolicy: null,
+          returnFeeTotal: null,
+          returnFeePartnerShare: null,
+        },
+      });
+      await advance(legacyOrder.id, PIPELINE);
+      await changeOrderStatus({
+        orderId: legacyOrder.id,
+        to: "RETURNED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Retour commande historique",
+      });
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: legacyOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(0);
+
+      // 3) New post-go-live order refused after leaving for delivery charges 1.200 DT -> negative balance -1.200 DT
+      const refusedOrder = await makeOrder();
+      expect(refusedOrder.returnFeePolicy).toBe("SHARED_4_DT");
+      expect(dec(refusedOrder.returnFeeTotal)).toBe("4.000");
+      expect(dec(refusedOrder.returnFeePartnerShare)).toBe("1.200");
+
+      await advance(refusedOrder.id, PIPELINE);
+      await changeOrderStatus({
+        orderId: refusedOrder.id,
+        to: "REFUSED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Refus client après expédition",
+      });
+
+      const returnRecord = await prisma.return.findUniqueOrThrow({
+        where: { orderId: refusedOrder.id },
+      });
+      expect(dec(returnRecord.costCharged)).toBe("1.200");
+      expect(dec((await walletOf()).availableBalance)).toBe("-1.200");
+
+      // 4) Next delivered + settled order automatically covers the -1.200 DT deficit
+      const nextOrder = await deliver();
+      const earningAmount = Number(nextOrder.partnerEarning);
+      await makeDue(nextOrder.id);
+      await settleDueEarnings();
+      expect(dec((await walletOf()).availableBalance)).toBe(
+        (earningAmount - 1.2).toFixed(3),
+      );
+    } finally {
+      await prisma.partner.update({
+        where: { id: partnerId },
+        data: { defaultCommissionValue: prevCommission.defaultCommissionValue },
+      });
+      await updateSetting({
+        key: SETTING_KEYS.RETURN_COST_RULE,
+        value: "REVERSE_PENDING_EARNING",
+        actorId: adminId,
+        reason: "Restore default return rule",
+      });
+    }
+  });
 });
 
 let firstWithdrawalId = "";

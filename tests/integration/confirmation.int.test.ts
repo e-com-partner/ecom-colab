@@ -17,6 +17,8 @@ import { createLedgerEntry, settleDueEarnings } from "@/modules/finance/ledger";
 import { deriveWalletBalances } from "@/modules/finance/rules";
 import { d } from "@/lib/money";
 import { getLane, getLaneOrders } from "@/modules/logistics/queries";
+import { SETTING_KEYS } from "@/modules/settings/defaults";
+import { updateSetting } from "@/modules/settings/service";
 import { hasPermission, PERMISSIONS } from "@/lib/permissions";
 
 const prisma = new PrismaClient();
@@ -111,6 +113,8 @@ async function getPartnerBalances() {
 }
 
 describe("Confirmation Service — Real PostgreSQL Integration", () => {
+  let prevReturnRule: { existed: boolean; value: unknown } | null = null;
+
   beforeAll(async () => {
     const passwordHash = await bcrypt.hash(crypto.randomBytes(16).toString("base64url"), 10);
 
@@ -214,9 +218,32 @@ describe("Confirmation Service — Real PostgreSQL Integration", () => {
         { partnerId, productId: lowProd.id, status: "ACTIVE" },
       ],
     });
+
+    const row = await prisma.systemSetting.findUnique({
+      where: { key: SETTING_KEYS.RETURN_COST_RULE },
+    });
+    prevReturnRule = { existed: Boolean(row), value: row?.value ?? null };
+    await updateSetting({
+      key: SETTING_KEYS.RETURN_COST_RULE,
+      value: "REVERSE_PENDING_EARNING",
+      actorId: adminId,
+      reason: "Isolate confirmation liability tests from 4 DT return fee",
+    });
   });
 
   afterAll(async () => {
+    if (prevReturnRule) {
+      if (prevReturnRule.existed) {
+        await prisma.systemSetting.update({
+          where: { key: SETTING_KEYS.RETURN_COST_RULE },
+          data: { value: prevReturnRule.value as never },
+        });
+      } else {
+        await prisma.systemSetting.deleteMany({
+          where: { key: SETTING_KEYS.RETURN_COST_RULE },
+        });
+      }
+    }
     if (createdOrderIds.length > 0) {
       await prisma.confirmationLiabilityRecovery.deleteMany({
         where: { liability: { orderId: { in: createdOrderIds } } },

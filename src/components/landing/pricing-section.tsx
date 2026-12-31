@@ -9,7 +9,7 @@ export function PricingSection() {
   const { dict } = useI18n();
 
   return (
-    <section id="pricing" className="relative py-20 bg-slate-950 text-white border-t border-white/[0.08]">
+    <section id="pricing" className="relative overflow-x-clip py-20 bg-slate-950 text-white border-t border-white/[0.08]">
       {/* Background ambient glow */}
       <div
         className="pointer-events-none absolute left-1/2 top-1/4 -translate-x-1/2 -z-0 h-96 w-96 rounded-full opacity-20"
