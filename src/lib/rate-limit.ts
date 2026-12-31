@@ -48,6 +48,8 @@ export const RATE_LIMITS = {
   PASSWORD_RESET_REQUEST_EMAIL: { limit: 3, windowSeconds: 3600 },
   /** Per IP: reset-password submission limit (10/15min). */
   PASSWORD_RESET_SUBMIT_IP: { limit: 10, windowSeconds: 900 },
+  /** Per partner: bulk CSV order import commit chunks. */
+  ORDER_CSV_IMPORT: { limit: 25, windowSeconds: 300 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitKind = keyof typeof RATE_LIMITS;

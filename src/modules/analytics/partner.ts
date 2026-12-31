@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { d } from "@/lib/money";
+import { buildTunisCreatedAtFilter } from "@/lib/tunis-date";
 import {
   aggregateProductPerformance,
   orderAmount,
@@ -29,9 +30,15 @@ const perfSelect = {
   },
 } as const;
 
-async function loadPerfRows(partnerId: string) {
+async function loadPerfRows(
+  partnerId: string,
+  createdAtFilter?: { gte?: Date; lt?: Date },
+) {
   const orders = await prisma.order.findMany({
-    where: { partnerId },
+    where: {
+      partnerId,
+      ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
+    },
     select: perfSelect,
     orderBy: { createdAt: "desc" },
   });
@@ -51,7 +58,16 @@ async function loadPerfRows(partnerId: string) {
  * Partner dashboard KPIs. Ownership is enforced by the `partnerId` argument,
  * which is always taken from the session (never from user input).
  */
-export async function getPartnerDashboardData(partnerId: string) {
+export async function getPartnerDashboardData(
+  partnerId: string,
+  period?: { from?: string; to?: string },
+) {
+  const createdAtFilter = buildTunisCreatedAtFilter(period);
+  const orderWhere = {
+    partnerId,
+    ...(createdAtFilter ? { createdAt: createdAtFilter } : {}),
+  };
+
   const [
     wallet,
     statusGroups,
@@ -60,15 +76,16 @@ export async function getPartnerDashboardData(partnerId: string) {
     assignedProductsCount,
     firstAssignedProduct,
   ] = await Promise.all([
+      // Wallet balances & cumulative earnings always remain global across all periods.
       prisma.wallet.findUnique({ where: { partnerId } }),
       prisma.order.groupBy({
         by: ["status"],
-        where: { partnerId },
+        where: orderWhere,
         _count: { _all: true },
       }),
-      prisma.order.count({ where: { partnerId } }),
+      prisma.order.count({ where: orderWhere }),
       prisma.order.findMany({
-        where: { partnerId },
+        where: orderWhere,
         take: RECENT_ORDERS,
         orderBy: { createdAt: "desc" },
         select: {
@@ -132,11 +149,15 @@ export type PartnerPerformance = Awaited<
   ReturnType<typeof getPartnerPerformanceData>
 >;
 
-/** Extended partner view: dashboard KPIs + per-product performance breakdown. */
-export async function getPartnerPerformanceData(partnerId: string) {
+/** Extended partner view: dashboard KPIs + per-product performance breakdown (wallet stays global). */
+export async function getPartnerPerformanceData(
+  partnerId: string,
+  period?: { from?: string; to?: string },
+) {
+  const createdAtFilter = buildTunisCreatedAtFilter(period);
   const [dashboard, perfRows] = await Promise.all([
-    getPartnerDashboardData(partnerId),
-    loadPerfRows(partnerId),
+    getPartnerDashboardData(partnerId, period),
+    loadPerfRows(partnerId, createdAtFilter),
   ]);
 
   const productPerformances: ProductPerfRow[] = aggregateProductPerformance(perfRows);
