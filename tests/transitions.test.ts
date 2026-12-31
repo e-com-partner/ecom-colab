@@ -74,13 +74,12 @@ describe("order state machine — spec §4", () => {
     expect(checkTransition("ON_HOLD", "IN_DELIVERY", "PARTNER", "IN_DELIVERY").ok).toBe(false);
   });
 
-  it("terminal states accept no transitions", () => {
+  it("terminal states accept no transitions (including DELIVERED)", () => {
     for (const t of TERMINAL_STATUSES) {
       expect(availableTransitions(t, "ADMIN", null)).toHaveLength(0);
       expect(availableTransitions(t, "SUPER_ADMIN", null)).toHaveLength(0);
     }
-    // DELIVERED left the terminal set in Phase 5 (operator can still return it).
-    expect(TERMINAL_STATUSES).not.toContain("DELIVERED");
+    expect(TERMINAL_STATUSES).toContain("DELIVERED");
   });
 
   it("admin cancellation is only possible before shipping (restock ≤ PACKAGED)", () => {
@@ -94,22 +93,14 @@ describe("order state machine — spec §4", () => {
     expect(list.map((t) => t.to)).toEqual(["CANCELLED"]);
   });
 
-  it("allows an operator to convert a DELIVERED order into REFUSED/RETURNED (Phase 5 extension)", () => {
-    // Documented extension: the settlement window exists precisely because a
-    // delivered order can still come back — this is the only way in.
+  it("forbids DELIVERED -> REFUSED and DELIVERED -> RETURNED once DELIVERED is terminal", () => {
     const refuse = checkTransition("DELIVERED", "REFUSED", "ADMIN", null);
-    expect(refuse.ok).toBe(true);
-    expect(reasonOf(refuse)).toBe("REQUIRED");
+    expect(refuse.ok).toBe(false);
     const returned = checkTransition("DELIVERED", "RETURNED", "ADMIN", null);
-    expect(reasonOf(returned)).toBe("REQUIRED");
+    expect(returned.ok).toBe(false);
 
-    expect(
-      availableTransitions("DELIVERED", "ADMIN", null)
-        .map((t) => t.to)
-        .sort(),
-    ).toEqual(["REFUSED", "RETURNED"]);
-
-    // Partners can never trigger a return/refusal themselves.
+    expect(availableTransitions("DELIVERED", "ADMIN", null)).toEqual([]);
+    expect(availableTransitions("DELIVERED", "SUPER_ADMIN", null)).toEqual([]);
     expect(checkTransition("DELIVERED", "REFUSED", "PARTNER", null).ok).toBe(false);
     expect(checkTransition("DELIVERED", "RETURNED", "PARTNER", null).ok).toBe(false);
   });

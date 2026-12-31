@@ -6,6 +6,7 @@ import { getReturnCostRule } from "@/modules/settings/service";
 import { notifyPartnerAccount } from "@/modules/notifications/service";
 import { dispatchPartnerPushEvent } from "@/modules/push/service";
 import { checkAndQualifyOrder } from "@/modules/referrals/qualification";
+import { recordAudit } from "@/modules/audit/service";
 import { deriveWalletBalances, evaluateReturnCostRule } from "./rules";
 
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -255,6 +256,48 @@ async function settleDueEarningsInTransaction(
         orderId,
         db as Prisma.TransactionClient,
       );
+    }
+
+    if (
+      typeof db.referralCommission?.findMany === "function" &&
+      typeof db.referralCommission?.updateMany === "function"
+    ) {
+      const pendingOrderComms = await db.referralCommission.findMany({
+        where: {
+          orderId: { in: orderIds },
+          status: "PENDING_VERIFICATION",
+        },
+        select: {
+          id: true,
+          orderId: true,
+          calculationDetails: true,
+        },
+      });
+
+      for (const comm of pendingOrderComms) {
+        const details =
+          comm.calculationDetails &&
+          typeof comm.calculationDetails === "object" &&
+          !Array.isArray(comm.calculationDetails)
+            ? (comm.calculationDetails as Record<string, unknown>)
+            : null;
+        if (details?.requiresCostReview === true || details?.missingCostData === true) {
+          continue;
+        }
+        const promoted = await db.referralCommission.updateMany({
+          where: { id: comm.id, status: "PENDING_VERIFICATION" },
+          data: { status: "ELIGIBLE" },
+        });
+        if (promoted.count > 0) {
+          await recordAudit(db, {
+            action: "REFERRAL_COMMISSION_VERIFIED",
+            entityType: "ReferralCommission",
+            entityId: comm.id,
+            before: { status: "PENDING_VERIFICATION" },
+            after: { status: "ELIGIBLE", orderId: comm.orderId, settledByCronOrRun: true },
+          });
+        }
+      }
     }
   }
 

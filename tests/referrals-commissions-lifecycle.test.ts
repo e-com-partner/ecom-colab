@@ -700,7 +700,7 @@ describe("Milestone 4: Expenses Management, Commission Lifecycle & Payout Safety
       expect(details.isProfitable).toBe(false);
     });
 
-    it("automatically derives attributable expenses E from period when not passed explicitly", async () => {
+    it("excludes period expenses for order commissions and holds when required order cost data is missing", async () => {
       // Create and approve an expense of 3000 TND in period "2026-11"
       const exp = await createExpense({
         title: "Logistique Novembre",
@@ -710,20 +710,28 @@ describe("Milestone 4: Expenses Management, Commission Lifecycle & Payout Safety
       }, db);
       await approveExpense(exp.id, "admin-1", db);
 
-      // Create commission specifying period "2026-11" without explicit expenses
-      const comm = await createReferralCommission({
+      // Order missing finalSnapshot/cost data must be held for review, never silently E = 0
+      mock.orders.set("order-missing-snapshot", {
+        id: "order-missing-snapshot",
+        partnerId: "partner-referred-1",
+        status: "DELIVERED",
+        earningStatus: "PENDING",
+      });
+
+      const held = await createReferralCommission({
         attributionId: "attr-qualified-1",
-        revenue: 5000,
+        orderId: "order-missing-snapshot",
         period: "2026-11",
         referrerLevel: 1,
-        idempotencyKey: "comm-period-lookup",
+        idempotencyKey: "comm-missing-cost-hold",
       }, db);
 
-      expect(comm.amount.toFixed(3)).toBe("18.000");
-      const details = comm.calculationDetails as unknown as CommissionCalculationDetails;
-      expect(details.revenue).toBe("5000.000");
-      expect(details.expenses).toBe("3000.000");
-      expect(details.profit).toBe("2000.000");
+      expect(held.status).toBe("PENDING_VERIFICATION");
+      expect(held.amount.toFixed(3)).toBe("0.000");
+      const details = held.calculationDetails as unknown as CommissionCalculationDetails;
+      expect(details.requiresCostReview).toBe(true);
+      expect(details.missingCostData).toBe(true);
+      expect(details.expenses).toBeNull();
     });
 
     it("automatically resolves collected revenue R from order when not passed explicitly", async () => {
@@ -1042,7 +1050,7 @@ describe("Milestone 4: Expenses Management, Commission Lifecycle & Payout Safety
   // 6. IDEMPOTENCY & CONCURRENCY SAFETY
   // ============================================================================
   describe("6. Idempotency & Concurrency Safety", () => {
-    it("blocks duplicate commission creation by unique idempotency key", async () => {
+    it("returns existing commission idempotently on retry with same idempotency key", async () => {
       const key = "unique-key-event-100";
 
       // First creation succeeds
@@ -1055,16 +1063,15 @@ describe("Milestone 4: Expenses Management, Commission Lifecycle & Payout Safety
       }, db);
       expect(first.id).toBeDefined();
 
-      // Duplicate creation with same idempotency key is blocked
-      await expect(
-        createReferralCommission({
-          attributionId: "attr-qualified-1",
-          revenue: 1000,
-          expenses: 200,
-          referrerLevel: 1,
-          idempotencyKey: key,
-        }, db),
-      ).rejects.toThrow(/Duplicate commission creation blocked/);
+      // Retry with same idempotency key returns existing row cleanly
+      const second = await createReferralCommission({
+        attributionId: "attr-qualified-1",
+        revenue: 1000,
+        expenses: 200,
+        referrerLevel: 1,
+        idempotencyKey: key,
+      }, db);
+      expect(second.id).toBe(first.id);
     });
 
     it("blocks repeated payment requests for an already PAID commission", async () => {

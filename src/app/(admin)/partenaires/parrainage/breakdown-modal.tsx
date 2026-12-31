@@ -59,16 +59,20 @@ export function CalculationBreakdownModal({
   const balanceAfterCommission = details?.balanceAfterCommission ?? null;
   const referrerLevel = details?.referrerLevel ?? (details?.level || null);
   const isProfitable = details?.isProfitable ?? (profit ? Number(profit) > 0 : true);
+  const requiresCostReview =
+    details?.requiresCostReview === true || details?.missingCostData === true;
 
   const ratePercent = commissionRate
     ? `${(Number(commissionRate) * 100).toFixed(0)}%`
-    : referrerLevel
-      ? referrerLevel === 3
-        ? "15%"
-        : referrerLevel === 2
-          ? "10%"
-          : "5%"
-      : "5%";
+    : referrerLevel === 5
+      ? "30%"
+      : referrerLevel === 4
+        ? "20%"
+        : referrerLevel === 3
+          ? "15%"
+          : referrerLevel === 2
+            ? "7%"
+            : "3%";
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
@@ -149,6 +153,16 @@ export function CalculationBreakdownModal({
               </div>
             </div>
 
+            {requiresCostReview && (
+              <div className="rounded-lg border border-warning-300 bg-warning-50 p-3 text-xs text-warning-800">
+                {locale === "ar"
+                  ? "معلّقة للمراجعة: بيانات التكلفة أو اللقطة المالية المطلوبة مفقودة."
+                  : locale === "en"
+                    ? "Held for review: required order snapshot or direct cost data is missing."
+                    : "Retenue pour vérification : données de coût ou snapshot financier manquantes."}
+              </div>
+            )}
+
             {/* Variables breakdown Table */}
             <div className="divide-y rounded-lg border bg-card text-xs">
               <div className="flex items-center justify-between p-2.5">
@@ -212,7 +226,13 @@ export function CalculationBreakdownModal({
                 <div>
                   <span className="font-semibold text-foreground">{locale === "ar" ? "نسبة الإحالة المطبقة" : locale === "en" ? "Applied Referral Rate" : "Taux de parrainage appliqué"}</span>
                   <p className="text-muted-foreground">
-                    {referrerLevel ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}` : "Taux de palier"}
+                    {referrerLevel
+                      ? `${dict.announcements.levelNumber.replace("{level}", String(referrerLevel))}`
+                      : locale === "ar"
+                        ? "نسبة المستوى"
+                        : locale === "en"
+                          ? "Tier Rate"
+                          : "Taux du palier"}
                   </p>
                 </div>
                 <Badge variant="secondary" className="font-mono font-bold">
