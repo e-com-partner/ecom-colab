@@ -12,12 +12,15 @@ import {
   Building2,
   CalendarClock,
   Contact,
+  ExternalLink,
   FilePlus2,
   FolderTree,
+  HelpCircle,
   LayoutDashboard,
   Lightbulb,
   Megaphone,
   Menu,
+  MessageCircle,
   MessageSquare,
   Package,
   Palette,
@@ -48,11 +51,18 @@ import { NotificationCenterDropdown } from "@/components/notifications/notificat
 import { PushForegroundListener } from "@/components/push/push-foreground-listener";
 import { FloatingChatWidget } from "@/components/chat/floating-chat-widget";
 import { DynamicBrandLogo } from "@/components/brand/dynamic-brand-logo";
+import { WHATSAPP_SUPPORT } from "@/modules/support/constants";
 import type { ResolvedBranding } from "@/modules/branding/defaults";
 import { PageTransition } from "@/components/ui/page-transition";
 import { useI18n } from "@/lib/i18n";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; superAdminOnly?: boolean };
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  superAdminOnly?: boolean;
+  external?: boolean;
+};
 type NavGroup = { label: string; items: NavItem[] };
 
 export type AppShellProps = {
@@ -165,6 +175,13 @@ function getPartnerNav(t: (k: string) => string): NavGroup[] {
         { href: "/mon-compte", label: t("nav.myAccount"), icon: User },
         { href: "/mes-notifications", label: t("nav.myNotifications"), icon: Bell },
         { href: "/chat", label: "Chat", icon: MessageSquare },
+        { href: "/aide", label: t("nav.helpCenter"), icon: HelpCircle },
+        {
+          href: WHATSAPP_SUPPORT.href,
+          label: t("nav.whatsappSupport"),
+          icon: MessageCircle,
+          external: true,
+        },
       ],
     },
   ];
@@ -450,10 +467,27 @@ export function AppShell({
 
           <GlobalSearch />
 
-          <div className="ms-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
+          <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-3">
             <TodayChip />
             <ThemeToggle />
             <LanguageSelector />
+            {scope === "partenaire" && (
+              <a
+                href={WHATSAPP_SUPPORT.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("partnerPortal.help.whatsappShortLabel", {
+                  number: WHATSAPP_SUPPORT.displayNumber,
+                })}
+                title={t("partnerPortal.help.whatsappShortLabel", {
+                  number: WHATSAPP_SUPPORT.displayNumber,
+                })}
+                data-testid="header-whatsapp-support"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-emerald-600 transition-colors hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"
+              >
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
             <NotificationCenterDropdown
               initialUnreadCount={unreadCount}
               notificationsHref={notificationsHref}
@@ -552,8 +586,59 @@ function NavGroupBlock({
       )}
       <div className="space-y-1">
         {group.items.map((item) => {
-          const active = isActive(pathname, item.href);
+          const active = !item.external && isActive(pathname, item.href);
           const Icon = item.icon;
+          const linkClassName = cn(
+            /* Base */
+            "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
+            /* Smooth transitions — transform + colors only (GPU) */
+            "transition-all duration-150 ease-out",
+            /* Collapsed icon-only mode */
+            collapsedMode && "justify-center px-0 py-2.5",
+            /* Active state */
+            active
+              ? [
+                  "bg-sidebar-active text-white nav-active-glow",
+                  /* Left/Right accent bar */
+                  !collapsedMode &&
+                    (isRtl
+                      ? "before:absolute before:right-0 before:top-1/2 before:h-4 before:-translate-y-1/2 before:w-0.5 before:rounded-full before:bg-emerald-300 before:opacity-70"
+                      : "before:absolute before:left-0 before:top-1/2 before:h-4 before:-translate-y-1/2 before:w-0.5 before:rounded-full before:bg-emerald-300 before:opacity-70"),
+                ]
+              : [
+                  "text-sidebar-muted",
+                  isRtl
+                    ? "hover:bg-sidebar-hover hover:text-sidebar-foreground hover:-translate-x-0.5"
+                    : "hover:bg-sidebar-hover hover:text-sidebar-foreground hover:translate-x-0.5",
+                ],
+          );
+
+          if (item.external) {
+            return (
+              <a
+                key={item.href}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={onNavigate}
+                title={collapsedMode ? item.label : undefined}
+                className={linkClassName}
+              >
+                <Icon
+                  className="h-4 w-4 shrink-0 text-emerald-400 transition-transform duration-150"
+                  aria-hidden="true"
+                />
+                {!collapsedMode && (
+                  <>
+                    <span className="truncate">{item.label}</span>
+                    <ExternalLink className="ms-auto h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
+                  </>
+                )}
+                <span className={collapsedMode ? "sr-only" : "hidden"}>{item.label}</span>
+              </a>
+            );
+          }
+
           return (
             <Link
               key={item.href}
@@ -562,30 +647,7 @@ function NavGroupBlock({
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
               title={collapsedMode ? item.label : undefined}
-              className={cn(
-                /* Base */
-                "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
-                /* Smooth transitions — transform + colors only (GPU) */
-                "transition-all duration-150 ease-out",
-                /* Collapsed icon-only mode */
-                collapsedMode && "justify-center px-0 py-2.5",
-                /* Active state */
-                active
-                  ? [
-                      "bg-sidebar-active text-white nav-active-glow",
-                      /* Left/Right accent bar */
-                      !collapsedMode &&
-                        (isRtl
-                          ? "before:absolute before:right-0 before:top-1/2 before:h-4 before:-translate-y-1/2 before:w-0.5 before:rounded-full before:bg-emerald-300 before:opacity-70"
-                          : "before:absolute before:left-0 before:top-1/2 before:h-4 before:-translate-y-1/2 before:w-0.5 before:rounded-full before:bg-emerald-300 before:opacity-70"),
-                    ]
-                  : [
-                      "text-sidebar-muted",
-                      isRtl
-                        ? "hover:bg-sidebar-hover hover:text-sidebar-foreground hover:-translate-x-0.5"
-                        : "hover:bg-sidebar-hover hover:text-sidebar-foreground hover:translate-x-0.5",
-                    ],
-              )}
+              className={linkClassName}
             >
               <Icon
                 className={cn(

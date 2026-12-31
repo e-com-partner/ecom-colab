@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireSession } from "@/lib/rbac";
 import { getPartnerDashboardData } from "@/modules/analytics/partner";
+import { getPartnerLevelStatus } from "@/modules/finance/performance-service";
 import { formatPrice } from "@/lib/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { AnimatedCard, AnimatedKpiValue } from "@/components/ui/animated-card";
 import { PartnerRecentOrders } from "./recent-orders";
 import { PartnerFinancialSummary } from "./summary-card";
 import { PartnerFirstOrderChecklist } from "./first-order-checklist";
+import { PartnerMyLevelCard } from "./my-level-card";
 import { Wallet, TrendingUp, RotateCcw, PlusCircle, PackageCheck, ChevronRight } from "lucide-react";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -28,7 +30,10 @@ export default async function PartnerDashboardPage() {
     return <div className="p-6 font-medium text-destructive">{locale === "ar" ? "الحساب غير مهيأ." : locale === "en" ? "Account not configured." : "Compte non configuré."}</div>;
   }
 
-  const data = await getPartnerDashboardData(user.partnerId);
+  const [data, levelData] = await Promise.all([
+    getPartnerDashboardData(user.partnerId),
+    getPartnerLevelStatus(user.partnerId),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -61,6 +66,8 @@ export default async function PartnerDashboardPage() {
           }
         />
       ) : null}
+
+      <PartnerMyLevelCard data={levelData} />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1 — Solde disponible */}

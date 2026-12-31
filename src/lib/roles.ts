@@ -47,6 +47,7 @@ export const PARTNER_PREFIXES = [
   "/mes-performances",
   "/portefeuille",
   "/mes-notifications",
+  "/aide",
 ] as const;
 
 /** Route prefixes reserved for confirmation agents (Confirmatrice). */
