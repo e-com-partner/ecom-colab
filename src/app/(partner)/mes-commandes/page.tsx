@@ -1,15 +1,17 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ChevronRight, PlusCircle, X } from "lucide-react";
+import { ChevronRight, Download, PlusCircle, Upload, X } from "lucide-react";
 import { requireSession } from "@/lib/rbac";
 import { listPartnerOrders } from "@/modules/orders/queries";
 import { formatPrice } from "@/lib/money";
+import { formatTunisShortDate, parseCalendarDate } from "@/lib/tunis-date";
 import {
   ORDER_FILTER_STATUSES,
   ORDER_STATUS_LABELS,
 } from "@/modules/orders/labels";
 import type { OrderStatus } from "@prisma/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { NativeSelect } from "@/components/ui/native-select";
 import { PageHeader } from "@/components/ui/page-header";
@@ -28,6 +30,8 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export const metadata: Metadata = { title: "Mes commandes" };
 
+const LTR_STYLE = { direction: "ltr", unicodeBidi: "isolate" } as const;
+
 export default async function MyOrdersPage({
   searchParams,
 }: {
@@ -40,85 +44,172 @@ export default async function MyOrdersPage({
     (ORDER_FILTER_STATUSES as string[]).includes(sp.status)
       ? (sp.status as OrderStatus)
       : undefined;
+  const from =
+    typeof sp.from === "string" && parseCalendarDate(sp.from)
+      ? sp.from.trim()
+      : undefined;
+  const to =
+    typeof sp.to === "string" && parseCalendarDate(sp.to)
+      ? sp.to.trim()
+      : undefined;
   const page = Math.max(1, Number(sp.page) || 1);
 
   const locale = await getServerLocale();
   const dict = getDictionary(locale);
   const t = dict.orders;
   const c = dict.common;
-  const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
-  const intlLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-US" : "fr-FR";
+  const currencySymbol = dict.common.currency;
 
   const { items, total, totalPages } = await listPartnerOrders(
     user.partnerId!,
-    { status, page },
+    { status, from, to, page },
   );
 
+  const exportParams = new URLSearchParams();
+  if (status) exportParams.set("status", status);
+  if (from) exportParams.set("from", from);
+  if (to) exportParams.set("to", to);
+  const exportQuery = exportParams.toString();
+  const exportHref = `/api/partner/orders/export${exportQuery ? `?${exportQuery}` : ""}`;
+
+  const paginationSearchParams: Record<string, string> = {};
+  if (status) paginationSearchParams.status = status;
+  if (from) paginationSearchParams.from = from;
+  if (to) paginationSearchParams.to = to;
+
+  const hasFilters = Boolean(status || from || to);
   const countSuffix = locale === "ar" ? "طلب" : locale === "en" ? "order(s)" : "commande(s)";
   const trackLabel = locale === "ar" ? "متابعة" : locale === "en" ? "Track" : "Suivre";
-  const viewAllOrdersLabel = locale === "ar" ? "عرض جميع طلباتي" : locale === "en" ? "View all my orders" : "Voir toutes mes commandes";
+  const viewAllOrdersLabel =
+    locale === "ar"
+      ? "عرض جميع طلباتي"
+      : locale === "en"
+        ? "View all my orders"
+        : "Voir toutes mes commandes";
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-20 lg:pb-0">
       <PageHeader
         title={t.partnerOrdersTitle}
-        description={`${total} ${countSuffix}`}
+        description={
+          <span className="inline-flex items-center gap-1">
+            <bdi dir="ltr" style={LTR_STYLE}>
+              {total}
+            </bdi>
+            <span>{countSuffix}</span>
+          </span>
+        }
         action={
-          <Button asChild size="sm">
-            <Link href="/nouvelle-commande">
-              <PlusCircle className="h-4 w-4 mr-1.5" aria-hidden="true" />
-              {t.newOrderTitle}
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/mes-commandes/importer">
+                <Upload className="h-4 w-4 me-1.5 shrink-0" aria-hidden="true" />
+                {t.importCsv}
+              </Link>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a href={exportHref} download="mes-commandes.csv" data-testid="export-orders-csv">
+                <Download className="h-4 w-4 me-1.5 shrink-0" aria-hidden="true" />
+                {t.exportCsv}
+              </a>
+            </Button>
+            <Button asChild size="sm">
+              <Link href="/nouvelle-commande">
+                <PlusCircle className="h-4 w-4 me-1.5 shrink-0" aria-hidden="true" />
+                {t.newOrderTitle}
+              </Link>
+            </Button>
+          </div>
         }
       />
 
-      {/* Status filter */}
+      {/* Status + Africa/Tunis creation date filter */}
       <form
-        className="flex flex-wrap items-center gap-3"
+        className="flex flex-wrap items-end gap-3 rounded-xl border bg-card p-3"
         method="GET"
         role="search"
         aria-label={t.partnerOrdersTitle}
       >
-        <NativeSelect
-          name="status"
-          defaultValue={status ?? ""}
-          className="w-52"
-          aria-label={t.filterStatus}
-        >
-          <option value="">{t.allStatuses}</option>
-          {ORDER_FILTER_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {dict.statuses.order[s] ?? ORDER_STATUS_LABELS[s]}
-            </option>
-          ))}
-        </NativeSelect>
-        <Button type="submit" variant="outline" size="sm">
-          {c.filter}
-        </Button>
-        {status && (
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/mes-commandes">
-              <X className="h-4 w-4 mr-1" aria-hidden="true" />
-              {locale === "ar" ? "إعادة ضبط" : locale === "en" ? "Reset" : "Réinitialiser"}
-            </Link>
+        <div className="flex min-w-[170px] flex-1 flex-col gap-1 sm:flex-initial sm:w-52">
+          <label htmlFor="orders-filter-status" className="text-xs font-medium text-muted-foreground">
+            {t.filterStatus}
+          </label>
+          <NativeSelect
+            id="orders-filter-status"
+            name="status"
+            defaultValue={status ?? ""}
+            className="w-full"
+            aria-label={t.filterStatus}
+          >
+            <option value="">{t.allStatuses}</option>
+            {ORDER_FILTER_STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {dict.statuses.order[s] ?? ORDER_STATUS_LABELS[s]}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+
+        <div className="flex min-w-[130px] flex-1 flex-col gap-1 sm:flex-initial sm:w-40">
+          <label htmlFor="orders-filter-from" className="text-xs font-medium text-muted-foreground">
+            {t.filterFrom}
+          </label>
+          <Input
+            id="orders-filter-from"
+            type="date"
+            name="from"
+            defaultValue={from ?? ""}
+            dir="ltr"
+            className="h-9"
+          />
+        </div>
+
+        <div className="flex min-w-[130px] flex-1 flex-col gap-1 sm:flex-initial sm:w-40">
+          <label htmlFor="orders-filter-to" className="text-xs font-medium text-muted-foreground">
+            {t.filterTo}
+          </label>
+          <Input
+            id="orders-filter-to"
+            type="date"
+            name="to"
+            defaultValue={to ?? ""}
+            dir="ltr"
+            className="h-9"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" variant="outline" size="sm">
+            {c.filter}
           </Button>
-        )}
+          {hasFilters && (
+            <Button asChild variant="ghost" size="sm">
+              <Link href="/mes-commandes">
+                <X className="h-4 w-4 me-1" aria-hidden="true" />
+                {t.resetFilters}
+              </Link>
+            </Button>
+          )}
+        </div>
       </form>
 
       {items.length === 0 ? (
         <EmptyState
           title={locale === "ar" ? "لا توجد طلبات" : locale === "en" ? "No orders" : "Aucune commande"}
           description={
-            status
-              ? (locale === "ar" ? "لا توجد طلبات بهذه الحالة." : locale === "en" ? "No orders with this status." : "Aucune commande avec ce statut.")
-              : (locale === "ar" ? "أنشئ طلبك الأول بعد تأكيده هاتفياً مع عميلك." : locale === "en" ? "Create your first order after confirming with your customer." : "Créez votre première commande après l'avoir confirmée avec votre client.")
+            hasFilters
+              ? t.noOrdersDesc
+              : locale === "ar"
+                ? "أنشئ طلبك الأول بعد تأكيده هاتفياً مع عميلك."
+                : locale === "en"
+                  ? "Create your first order after confirming with your customer."
+                  : "Créez votre première commande après l'avoir confirmée avec votre client."
           }
           action={
-            !status ? (
+            !hasFilters ? (
               <Button asChild size="sm">
                 <Link href="/nouvelle-commande">
-                  <PlusCircle className="h-4 w-4 mr-1.5" aria-hidden="true" />
+                  <PlusCircle className="h-4 w-4 me-1.5" aria-hidden="true" />
                   {t.newOrderTitle}
                 </Link>
               </Button>
@@ -147,32 +238,44 @@ export default async function MyOrdersPage({
             <TableBody>
               {items.map((o) => (
                 <TableRow key={o.id}>
-                  <TableCell className="font-medium">#{o.orderNumber}</TableCell>
+                  <TableCell className="font-medium">
+                    <bdi dir="ltr" style={LTR_STYLE}>
+                      #{o.orderNumber}
+                    </bdi>
+                  </TableCell>
                   <TableCell>
                     <div>{o.customer.fullName}</div>
                     <div className="text-xs text-muted-foreground">
-                      {o.customer.phone}
+                      <bdi dir="ltr" style={LTR_STYLE}>
+                        {o.customer.phone}
+                      </bdi>
                     </div>
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {o.items[0]?.productName}
-                    {o.quantity > 1 ? ` ×${o.quantity}` : ""}
+                    <span>{o.items[0]?.productName}</span>
+                    {o.quantity > 1 ? (
+                      <bdi dir="ltr" style={LTR_STYLE} className="ms-1">
+                        {`×${o.quantity}`}
+                      </bdi>
+                    ) : null}
                   </TableCell>
                   <TableCell>
-                    {formatPrice(Number(o.unitSellingPrice) * o.quantity)} {currencySymbol}
+                    <bdi dir="ltr" style={LTR_STYLE}>
+                      {formatPrice(Number(o.unitSellingPrice) * o.quantity)} {currencySymbol}
+                    </bdi>
                   </TableCell>
                   <TableCell className="hidden font-medium text-primary sm:table-cell">
-                    {formatPrice(o.partnerEarning)} {currencySymbol}
+                    <bdi dir="ltr" style={LTR_STYLE}>
+                      {formatPrice(o.partnerEarning)} {currencySymbol}
+                    </bdi>
                   </TableCell>
                   <TableCell>
                     <OrderStatusBadge status={o.status} />
                   </TableCell>
                   <TableCell className="hidden text-muted-foreground lg:table-cell">
-                    {o.createdAt.toLocaleDateString(intlLocale, {
-                      day: "2-digit",
-                      month: "2-digit",
-                      year: "2-digit",
-                    })}
+                    <bdi dir="ltr" style={LTR_STYLE}>
+                      {formatTunisShortDate(o.createdAt)}
+                    </bdi>
                   </TableCell>
                   <TableCell>
                     <Link
@@ -194,7 +297,7 @@ export default async function MyOrdersPage({
         </div>
       )}
 
-      <Pagination page={page} totalPages={totalPages} searchParams={sp} />
+      <Pagination page={page} totalPages={totalPages} searchParams={paginationSearchParams} />
     </div>
   );
 }

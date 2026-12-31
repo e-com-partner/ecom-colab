@@ -1,4 +1,5 @@
-import { Prisma } from "@prisma/client";
+import type Decimal from "decimal.js";
+import { Prisma, type CommissionType, type PartnerProductStatus, type ProductStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { d, roundMoney } from "@/lib/money";
 import { recordAudit } from "@/modules/audit/service";
@@ -15,7 +16,9 @@ import {
   calculateMinimumSellingPrice,
   resolveContributionRate,
   verifyConfirmationIntegrity,
+  type ContributionCalculationResult,
   type FinancialSnapshot,
+  type LevelInput,
 } from "@/modules/finance/contribution-engine";
 import {
   computePartnerReturnShare,
@@ -25,7 +28,7 @@ import {
 import {
   computeConfirmationServiceSplit,
 } from "@/modules/confirmation/constants";
-import { getConfirmationPricing } from "@/modules/confirmation/pricing";
+import { getConfirmationPricing, type ConfirmationPricingConfig } from "@/modules/confirmation/pricing";
 import { notifyConfirmationAgentsNewOrder } from "@/modules/confirmation/service";
 import {
   CONFIRMATION_TEXT,
@@ -36,6 +39,200 @@ import {
 } from "./schemas";
 
 export class OrderError extends Error {}
+
+export type OrderEligibilityFailureCode =
+  | "PRODUCT_NOT_ASSIGNED"
+  | "PRODUCT_UNAVAILABLE"
+  | "INSUFFICIENT_STOCK"
+  | "INSUFFICIENT_CONTRIBUTION"
+  | "INSUFFICIENT_CONFIRMATION_COMMISSION";
+
+export type OrderEligibilityInput = {
+  assignment: {
+    status: PartnerProductStatus;
+    commissionType: CommissionType | null;
+    commissionValue: Decimal | number | string | null;
+  } | null;
+  product: {
+    status: ProductStatus;
+    stockQuantity: number;
+    sellingPrice: Decimal | number | string;
+    purchaseCost: Decimal | number | string;
+    packagingCost: Decimal | number | string;
+    deliveryCost: Decimal | number | string;
+  } | null;
+  partner: {
+    defaultCommissionType: CommissionType | null;
+    defaultCommissionValue: Decimal | number | string | null;
+  };
+  performanceLevel?: LevelInput;
+  globalCommission: {
+    commissionType: "PERCENTAGE" | "FIXED";
+    commissionValue: number;
+  };
+  minContribution: number;
+  quantity: number;
+  sellingPrice?: number | string | null;
+  confirmationMethod?: "PARTNER" | "PLATFORM_SERVICE";
+  confirmationPricing?: ConfirmationPricingConfig | null;
+  /** Optional cumulative remaining stock override used by read-only CSV batch previews. */
+  availableStockOverride?: number;
+};
+
+export type OrderEligibilityResult =
+  | {
+      ok: true;
+      calculation: ContributionCalculationResult;
+      sellingPrice: Decimal;
+      isCustomSellingPrice: boolean;
+      confirmationSplit: ReturnType<typeof computeConfirmationServiceSplit> | null;
+    }
+  | {
+      ok: false;
+      code: OrderEligibilityFailureCode;
+      message: string;
+      availableStock?: number;
+      contribution?: number;
+      minThreshold?: number;
+      minAllowed?: number;
+    };
+
+/**
+ * Canonical read-only eligibility and contribution calculation shared by
+ * `createOrder` and CSV import previews so business rules never drift.
+ */
+export function evaluateOrderEligibilityAndCalculation(
+  input: OrderEligibilityInput,
+): OrderEligibilityResult {
+  const {
+    assignment,
+    product,
+    partner,
+    performanceLevel,
+    globalCommission,
+    minContribution,
+    quantity,
+    confirmationMethod = "PARTNER",
+    confirmationPricing = null,
+  } = input;
+
+  if (!assignment || assignment.status !== "ACTIVE" || !product) {
+    return {
+      ok: false,
+      code: "PRODUCT_NOT_ASSIGNED",
+      message: "Ce produit ne vous est pas assigné.",
+    };
+  }
+
+  if (product.status !== "ACTIVE" && product.status !== "OUT_OF_STOCK") {
+    return {
+      ok: false,
+      code: "PRODUCT_UNAVAILABLE",
+      message: "Ce produit n'est pas disponible à la vente.",
+    };
+  }
+
+  const availableStock =
+    input.availableStockOverride !== undefined
+      ? input.availableStockOverride
+      : product.stockQuantity;
+
+  if (availableStock < quantity) {
+    return {
+      ok: false,
+      code: "INSUFFICIENT_STOCK",
+      message: `Stock insuffisant (disponible : ${availableStock}).`,
+      availableStock,
+    };
+  }
+
+  const rateRule = resolveContributionRate({
+    partnerProduct: {
+      commissionType: assignment.commissionType,
+      commissionValue: assignment.commissionValue,
+    },
+    partner: {
+      commissionType: partner.defaultCommissionType,
+      commissionValue: partner.defaultCommissionValue,
+    },
+    performanceLevel,
+    global: globalCommission,
+  });
+
+  const hasExplicitPrice =
+    input.sellingPrice !== undefined &&
+    input.sellingPrice !== null &&
+    input.sellingPrice !== "" &&
+    !isNaN(Number(input.sellingPrice)) &&
+    Number(input.sellingPrice) > 0;
+
+  const chosenSellingPrice = hasExplicitPrice
+    ? Number(input.sellingPrice)
+    : Number(product.sellingPrice);
+
+  const sellingPrice = roundMoney(d(chosenSellingPrice));
+  const isCustomSellingPrice =
+    hasExplicitPrice && !sellingPrice.equals(roundMoney(d(product.sellingPrice)));
+
+  // Discount is hardcoded to 0 (no unapproved discount mechanism).
+  const calculation = calculateOrderContribution({
+    sellingPrice,
+    isCustomSellingPrice,
+    quantity,
+    purchaseCost: product.purchaseCost,
+    packagingCost: product.packagingCost,
+    deliveryCost: product.deliveryCost,
+    discount: 0,
+    minContributionThreshold: minContribution,
+    rateRule,
+  });
+
+  if (!calculation.isEligible) {
+    const minAllowed = calculateMinimumSellingPrice({
+      quantity,
+      purchaseCost: product.purchaseCost,
+      packagingCost: product.packagingCost,
+      deliveryCost: product.deliveryCost,
+      minContributionThreshold: minContribution,
+    });
+    return {
+      ok: false,
+      code: "INSUFFICIENT_CONTRIBUTION",
+      message:
+        `Contribution insuffisante : minimum requis supérieur à ${calculation.minContributionThreshold.toFixed(2)} DT. ` +
+        `Contribution actuelle : ${calculation.contribution.toFixed(2)} DT. ` +
+        `Le prix de vente doit être d'au moins ${minAllowed.toFixed(3)} DT.`,
+      contribution: calculation.contribution.toNumber(),
+      minThreshold: calculation.minContributionThreshold.toNumber(),
+      minAllowed: minAllowed.toNumber(),
+    };
+  }
+
+  let confirmationSplit: ReturnType<typeof computeConfirmationServiceSplit> | null = null;
+  if (confirmationMethod === "PLATFORM_SERVICE" && confirmationPricing) {
+    const split = computeConfirmationServiceSplit(
+      calculation.partnerEarning,
+      calculation.platformShare,
+      confirmationPricing,
+    );
+    if (!split.eligible) {
+      return {
+        ok: false,
+        code: "INSUFFICIENT_CONFIRMATION_COMMISSION",
+        message: split.reason ?? "Commission insuffisante pour le service de confirmation.",
+      };
+    }
+    confirmationSplit = split;
+  }
+
+  return {
+    ok: true,
+    calculation,
+    sellingPrice,
+    isCustomSellingPrice,
+    confirmationSplit,
+  };
+}
 
 export const MAX_ORDER_TRANSACTION_ATTEMPTS = 3;
 
@@ -117,107 +314,50 @@ export async function createOrder(
             },
             include: { product: true, partner: true },
           });
-          if (!assignment || assignment.status !== "ACTIVE") {
-            throw new OrderError("Ce produit ne vous est pas assigné.");
-          }
-          const product = assignment.product;
-          const partner = assignment.partner;
 
-          if (product.status !== "ACTIVE" && product.status !== "OUT_OF_STOCK") {
-            throw new OrderError("Ce produit n'est pas disponible à la vente.");
-          }
-          if (product.stockQuantity < data.quantity) {
-            throw new OrderError(
-              `Stock insuffisant (disponible : ${product.stockQuantity}).`,
-            );
-          }
+          const [globalCommission, minContribution, level, confirmationPricing] =
+            assignment && assignment.status === "ACTIVE"
+              ? await Promise.all([
+                  getSetting<{
+                    commissionType: "PERCENTAGE" | "FIXED";
+                    commissionValue: number;
+                  }>(SETTING_KEYS.GLOBAL_COMMISSION, tx),
+                  getSetting<number>(SETTING_KEYS.MIN_ORDER_CONTRIBUTION, tx),
+                  readPartnerLevel(tx, partnerId),
+                  confirmationMethod === "PLATFORM_SERVICE"
+                    ? getConfirmationPricing(tx)
+                    : Promise.resolve(null),
+                ])
+              : [
+                  { commissionType: "PERCENTAGE" as const, commissionValue: 30 },
+                  0,
+                  null,
+                  null,
+                ];
 
-          // ── Canonical Contribution Calculation ──
-          // Re-read fresh from the database on every attempt
-          const globalCommission = await getSetting<{
-            commissionType: "PERCENTAGE" | "FIXED";
-            commissionValue: number;
-          }>(SETTING_KEYS.GLOBAL_COMMISSION, tx);
-
-          const minContribution = await getSetting<number>(
-            SETTING_KEYS.MIN_ORDER_CONTRIBUTION,
-            tx,
-          );
-
-          const level = await readPartnerLevel(tx, partnerId);
-
-          const rateRule = resolveContributionRate({
-            partnerProduct: {
-              commissionType: assignment.commissionType,
-              commissionValue: assignment.commissionValue,
-            },
-            partner: {
-              commissionType: partner.defaultCommissionType,
-              commissionValue: partner.defaultCommissionValue,
+          const eligibility = evaluateOrderEligibilityAndCalculation({
+            assignment,
+            product: assignment?.product ?? null,
+            partner: assignment?.partner ?? {
+              defaultCommissionType: null,
+              defaultCommissionValue: null,
             },
             performanceLevel: level,
-            global: globalCommission,
+            globalCommission,
+            minContribution,
+            quantity: data.quantity,
+            sellingPrice: data.sellingPrice,
+            confirmationMethod,
+            confirmationPricing,
           });
 
+          if (!eligibility.ok) {
+            throw new OrderError(eligibility.message);
+          }
+
+          const product = assignment!.product;
           const quantity = data.quantity;
-          const hasExplicitPrice =
-            data.sellingPrice !== undefined &&
-            data.sellingPrice !== null &&
-            !isNaN(Number(data.sellingPrice)) &&
-            Number(data.sellingPrice) > 0;
-
-          const chosenSellingPrice = hasExplicitPrice
-            ? Number(data.sellingPrice)
-            : Number(product.sellingPrice);
-
-          const sellingPrice = roundMoney(d(chosenSellingPrice));
-          const isCustomSellingPrice =
-            hasExplicitPrice && !sellingPrice.equals(roundMoney(d(product.sellingPrice)));
-
-          // Discount is hardcoded to 0 (no unapproved discount mechanism).
-          const calculation = calculateOrderContribution({
-            sellingPrice,
-            isCustomSellingPrice,
-            quantity,
-            purchaseCost: product.purchaseCost,
-            packagingCost: product.packagingCost,
-            deliveryCost: product.deliveryCost,
-            discount: 0,
-            minContributionThreshold: minContribution,
-            rateRule,
-          });
-
-          if (!calculation.isEligible) {
-            const minAllowed = calculateMinimumSellingPrice({
-              quantity,
-              purchaseCost: product.purchaseCost,
-              packagingCost: product.packagingCost,
-              deliveryCost: product.deliveryCost,
-              minContributionThreshold: minContribution,
-            });
-            throw new OrderError(
-              `Contribution insuffisante : minimum requis supérieur à ${calculation.minContributionThreshold.toFixed(2)} DT. ` +
-                `Contribution actuelle : ${calculation.contribution.toFixed(2)} DT. ` +
-                `Le prix de vente doit être d'au moins ${minAllowed.toFixed(3)} DT.`,
-            );
-          }
-
-          // ── Insufficient Commission Protection & Pricing Snapshot for PLATFORM_SERVICE ──
-          const confirmationPricing =
-            confirmationMethod === "PLATFORM_SERVICE"
-              ? await getConfirmationPricing(tx)
-              : null;
-
-          if (confirmationPricing) {
-            const split = computeConfirmationServiceSplit(
-              calculation.partnerEarning,
-              calculation.platformShare,
-              confirmationPricing,
-            );
-            if (!split.eligible) {
-              throw new OrderError(split.reason);
-            }
-          }
+          const { calculation } = eligibility;
 
           // ── Snapshot integrity verification ──
           const initialSnapshot: FinancialSnapshot = calculation.snapshot;

@@ -1,7 +1,31 @@
 import { Prisma, OrderStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { buildTunisCreatedAtFilter } from "@/lib/tunis-date";
 
 const PAGE_SIZE = 20;
+
+export type PartnerOrderListFilters = {
+  status?: OrderStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+};
+
+/** Shared WHERE builder for `/mes-commandes` list and CSV export (Africa/Tunis day bounds). */
+export function buildPartnerOrdersWhere(
+  partnerId: string,
+  filters: Omit<PartnerOrderListFilters, "page"> = {},
+): Prisma.OrderWhereInput {
+  const createdAt = buildTunisCreatedAtFilter({
+    from: filters.from,
+    to: filters.to,
+  });
+  return {
+    partnerId,
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(createdAt ? { createdAt } : {}),
+  };
+}
 
 export type OrderListFilters = {
   q?: string;
@@ -79,13 +103,10 @@ export async function listOrders(filters: OrderListFilters) {
 /** Partner list — ownership enforced in the WHERE clause (server-side). */
 export async function listPartnerOrders(
   partnerId: string,
-  filters: { status?: OrderStatus; page?: number } = {},
+  filters: PartnerOrderListFilters = {},
 ) {
   const page = Math.max(1, filters.page ?? 1);
-  const where: Prisma.OrderWhereInput = {
-    partnerId,
-    ...(filters.status ? { status: filters.status } : {}),
-  };
+  const where = buildPartnerOrdersWhere(partnerId, filters);
   const [total, items] = await Promise.all([
     prisma.order.count({ where }),
     prisma.order.findMany({
