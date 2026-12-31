@@ -1,10 +1,16 @@
-import { Prisma } from "@prisma/client";
+import {
+  Prisma,
+  type CommissionSource,
+  type CommissionType,
+} from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { recordAudit } from "@/modules/audit/service";
 import {
   dispatchAdminPushEvent,
   dispatchPartnerPushEvent,
 } from "@/modules/push/service";
+import { getGlobalCommission } from "@/modules/settings/service";
+import { resolveContributionRate } from "./contribution-engine";
 import {
   performanceLevelSchema,
   orderLevelsAsLadder,
@@ -497,6 +503,257 @@ export type PartnerPerformanceOverviewDTO = {
   nextLevelProgress: CriteriaEvaluation | null;
 };
 
+type LevelSnapshot = Awaited<ReturnType<typeof listPerformanceLevels>>[number];
+
+type PartnerRowForPerf = {
+  id: string;
+  code: string;
+  displayName: string;
+  phone: string | null;
+  user: {
+    id: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+  };
+  performanceLevel: {
+    id: string;
+    name: string;
+    sortOrder: number;
+    sharePercentage: Prisma.Decimal | number | string;
+    criteria: unknown;
+    isActive: boolean;
+  } | null;
+};
+
+/**
+ * Shared single-partner metric & level evaluation helper used by both admin
+ * overview (`getPartnersPerformanceOverview`) and partner dashboard (`getPartnerLevelStatus`).
+ */
+export function evaluateSinglePartnerPerformance(input: {
+  partner: PartnerRowForPerf;
+  counts: Record<string, number>;
+  turnoverRaw: number;
+  activeReferrals: number;
+  levelsDesc: LevelSnapshot[];
+  levelsAsc: LevelSnapshot[];
+  ignoreInactiveAssignedLevel?: boolean;
+}): PartnerPerformanceOverviewDTO {
+  const {
+    partner,
+    counts,
+    turnoverRaw,
+    activeReferrals,
+    levelsDesc,
+    levelsAsc,
+    ignoreInactiveAssignedLevel = false,
+  } = input;
+
+  const totalOrders = Object.values(counts).reduce((a, b) => a + b, 0);
+  const cancelledOrders = counts.CANCELLED ?? 0;
+  const deliveredOrdersCount = counts.DELIVERED ?? 0;
+  const returnedOrRefused = (counts.REFUSED ?? 0) + (counts.RETURNED ?? 0);
+  const resolved = deliveredOrdersCount + returnedOrRefused;
+  const deliveryRate =
+    resolved > 0 ? Math.round((deliveredOrdersCount / resolved) * 100) : 0;
+  const returnRate =
+    resolved > 0 ? Math.round((returnedOrRefused / resolved) * 100) : 0;
+  const confirmationRate =
+    totalOrders > 0
+      ? Math.round(((totalOrders - cancelledOrders) / totalOrders) * 100)
+      : 0;
+  const turnover = Math.round(turnoverRaw * 1000) / 1000;
+
+  const metrics: PartnerMetrics = {
+    totalOrders,
+    deliveredOrders: deliveredOrdersCount,
+    deliveryRate,
+    confirmationRate,
+    returnRate,
+    turnover,
+    activeReferrals,
+  };
+
+  const score = calculatePerformanceScore(metrics);
+  const effectiveAssignedLevel =
+    ignoreInactiveAssignedLevel && partner.performanceLevel && !partner.performanceLevel.isActive
+      ? null
+      : partner.performanceLevel;
+  const currentSortOrder = effectiveAssignedLevel?.sortOrder ?? -1;
+
+  // Next higher level in the hierarchy
+  const nextLevel = levelsAsc.find((l) => l.sortOrder > currentSortOrder) ?? null;
+
+  // Highest tier the partner currently qualifies for (`levelsDesc` is sorted desc by sortOrder)
+  const eligibleLevel =
+    levelsDesc.find((l) => evaluateLevelCriteria(metrics, l.criteria).isEligible) ?? null;
+
+  const canPromote =
+    eligibleLevel !== null &&
+    (!effectiveAssignedLevel ||
+      (eligibleLevel.id !== effectiveAssignedLevel.id &&
+        eligibleLevel.sortOrder > currentSortOrder));
+
+  const targetForProgress = nextLevel ?? eligibleLevel;
+  const nextLevelProgress = targetForProgress
+    ? evaluateLevelCriteria(metrics, targetForProgress.criteria)
+    : null;
+
+  return {
+    id: partner.id,
+    code: partner.code,
+    displayName: partner.displayName,
+    phone: partner.phone,
+    user: partner.user,
+    metrics,
+    score,
+    currentLevel: effectiveAssignedLevel
+      ? {
+          id: effectiveAssignedLevel.id,
+          name: effectiveAssignedLevel.name,
+          sortOrder: effectiveAssignedLevel.sortOrder,
+          sharePercentage: Number(effectiveAssignedLevel.sharePercentage),
+          criteria: effectiveAssignedLevel.criteria,
+          isActive: effectiveAssignedLevel.isActive,
+        }
+      : null,
+    nextLevel: nextLevel
+      ? {
+          id: nextLevel.id,
+          name: nextLevel.name,
+          sortOrder: nextLevel.sortOrder,
+          sharePercentage: Number(nextLevel.sharePercentage),
+          criteria: nextLevel.criteria,
+          isActive: nextLevel.isActive,
+        }
+      : null,
+    eligibleLevel: eligibleLevel
+      ? {
+          id: eligibleLevel.id,
+          name: eligibleLevel.name,
+          sortOrder: eligibleLevel.sortOrder,
+          sharePercentage: Number(eligibleLevel.sharePercentage),
+          criteria: eligibleLevel.criteria,
+          isActive: eligibleLevel.isActive,
+        }
+      : null,
+    canPromote,
+    nextLevelProgress,
+  };
+}
+
+export type PartnerLevelCardData = {
+  hasActiveLevels: boolean;
+  overview: PartnerPerformanceOverviewDTO;
+  effectiveRate: {
+    type: CommissionType;
+    rate: number;
+    source: CommissionSource;
+  };
+  hasProductOverrides: boolean;
+  isMaxLevel: boolean;
+  pendingValidation: boolean;
+};
+
+/**
+ * Single-partner performance level & effective share lookup scoped strictly
+ * to `partnerId` (no cross-partner loading). Reuses `evaluateSinglePartnerPerformance`
+ * and `resolveContributionRate` so numbers match Admin > Niveaux & order creation.
+ */
+export async function getPartnerLevelStatus(
+  partnerId: string,
+): Promise<PartnerLevelCardData | null> {
+  const [levelsDesc, partner, orderGroups, deliveredOrders, globalCommission, customProductCount] =
+    await Promise.all([
+      listPerformanceLevels({ includeInactive: false }),
+      prisma.partner.findUnique({
+        where: { id: partnerId },
+        select: {
+          id: true,
+          code: true,
+          displayName: true,
+          phone: true,
+          userId: true,
+          defaultCommissionType: true,
+          defaultCommissionValue: true,
+          user: { select: { id: true, firstName: true, lastName: true, email: true } },
+          performanceLevel: true,
+        },
+      }),
+      prisma.order.groupBy({
+        by: ["status"],
+        where: { partnerId },
+        _count: { _all: true },
+      }),
+      prisma.order.findMany({
+        where: { partnerId, status: "DELIVERED" },
+        select: { unitSellingPrice: true, quantity: true },
+      }),
+      getGlobalCommission(),
+      prisma.partnerProduct.count({
+        where: { partnerId, status: "ACTIVE", commissionValue: { not: null } },
+      }),
+    ]);
+
+  if (!partner || levelsDesc.length === 0) {
+    return null;
+  }
+
+  const activeReferrals = await prisma.partner.count({
+    where: {
+      invitedByUserId: partner.userId,
+      orders: { some: { status: "DELIVERED" } },
+    },
+  });
+
+  const counts: Record<string, number> = {};
+  for (const g of orderGroups) {
+    counts[g.status] = g._count._all;
+  }
+
+  const turnoverRaw = deliveredOrders.reduce(
+    (sum, ord) => sum + Number(ord.unitSellingPrice) * ord.quantity,
+    0,
+  );
+
+  const levelsAsc = [...levelsDesc].sort((a, b) => a.sortOrder - b.sortOrder);
+  const overview = evaluateSinglePartnerPerformance({
+    partner,
+    counts,
+    turnoverRaw,
+    activeReferrals,
+    levelsDesc,
+    levelsAsc,
+    ignoreInactiveAssignedLevel: true,
+  });
+
+  const rateRule = resolveContributionRate({
+    partner: {
+      commissionType: partner.defaultCommissionType,
+      commissionValue: partner.defaultCommissionValue,
+    },
+    performanceLevel: partner.performanceLevel,
+    global: globalCommission,
+  });
+
+  const isMaxLevel = overview.currentLevel !== null && overview.nextLevel === null;
+  const pendingValidation =
+    overview.nextLevel !== null && (overview.nextLevelProgress?.isEligible ?? false);
+
+  return {
+    hasActiveLevels: true,
+    overview,
+    effectiveRate: {
+      type: rateRule.type,
+      rate: Number(rateRule.rate),
+      source: rateRule.source,
+    },
+    hasProductOverrides: customProductCount > 0,
+    isMaxLevel,
+    pendingValidation,
+  };
+}
+
 /**
  * Fetch all partners with real-time operational metrics and evaluation against
  * performance level criteria thresholds.
@@ -557,94 +814,16 @@ export async function getPartnersPerformanceOverview(): Promise<PartnerPerforman
   // Ladder ascending for finding the immediate next level
   const levelsAsc = [...levels].sort((a, b) => a.sortOrder - b.sortOrder);
 
-  return partners.map((partner) => {
-    const counts = countsByPartner.get(partner.id) ?? {};
-    const totalOrders = Object.values(counts).reduce((a, b) => a + b, 0);
-    const cancelledOrders = counts.CANCELLED ?? 0;
-    const deliveredOrdersCount = counts.DELIVERED ?? 0;
-    const returnedOrRefused = (counts.REFUSED ?? 0) + (counts.RETURNED ?? 0);
-    const resolved = deliveredOrdersCount + returnedOrRefused;
-    const deliveryRate = resolved > 0 ? Math.round((deliveredOrdersCount / resolved) * 100) : 0;
-    const returnRate = resolved > 0 ? Math.round((returnedOrRefused / resolved) * 100) : 0;
-    const confirmationRate =
-      totalOrders > 0 ? Math.round(((totalOrders - cancelledOrders) / totalOrders) * 100) : 0;
-    const turnover = Math.round((turnoverByPartner.get(partner.id) ?? 0) * 1000) / 1000;
-
-    const metrics: PartnerMetrics = {
-      totalOrders,
-      deliveredOrders: deliveredOrdersCount,
-      deliveryRate,
-      confirmationRate,
-      returnRate,
-      turnover,
+  return partners.map((partner) =>
+    evaluateSinglePartnerPerformance({
+      partner,
+      counts: countsByPartner.get(partner.id) ?? {},
+      turnoverRaw: turnoverByPartner.get(partner.id) ?? 0,
       activeReferrals: activeReferralsByUser.get(partner.userId) ?? 0,
-    };
-
-    const score = calculatePerformanceScore(metrics);
-
-    const currentSortOrder = partner.performanceLevel?.sortOrder ?? -1;
-
-    // Next higher level in the hierarchy
-    const nextLevel = levelsAsc.find((l) => l.sortOrder > currentSortOrder) ?? null;
-
-    // Highest tier the partner currently qualifies for
-    // `levels` is already sorted by sortOrder desc
-    const eligibleLevel =
-      levels.find((l) => evaluateLevelCriteria(metrics, l.criteria).isEligible) ?? null;
-
-    const canPromote =
-      eligibleLevel !== null &&
-      (!partner.performanceLevel ||
-        (eligibleLevel.id !== partner.performanceLevel.id &&
-          eligibleLevel.sortOrder > currentSortOrder));
-
-    const targetForProgress = nextLevel ?? eligibleLevel;
-    const nextLevelProgress = targetForProgress
-      ? evaluateLevelCriteria(metrics, targetForProgress.criteria)
-      : null;
-
-    return {
-      id: partner.id,
-      code: partner.code,
-      displayName: partner.displayName,
-      phone: partner.phone,
-      user: partner.user,
-      metrics,
-      score,
-      currentLevel: partner.performanceLevel
-        ? {
-            id: partner.performanceLevel.id,
-            name: partner.performanceLevel.name,
-            sortOrder: partner.performanceLevel.sortOrder,
-            sharePercentage: Number(partner.performanceLevel.sharePercentage),
-            criteria: partner.performanceLevel.criteria,
-            isActive: partner.performanceLevel.isActive,
-          }
-        : null,
-      nextLevel: nextLevel
-        ? {
-            id: nextLevel.id,
-            name: nextLevel.name,
-            sortOrder: nextLevel.sortOrder,
-            sharePercentage: Number(nextLevel.sharePercentage),
-            criteria: nextLevel.criteria,
-            isActive: nextLevel.isActive,
-          }
-        : null,
-      eligibleLevel: eligibleLevel
-        ? {
-            id: eligibleLevel.id,
-            name: eligibleLevel.name,
-            sortOrder: eligibleLevel.sortOrder,
-            sharePercentage: Number(eligibleLevel.sharePercentage),
-            criteria: eligibleLevel.criteria,
-            isActive: eligibleLevel.isActive,
-          }
-        : null,
-      canPromote,
-      nextLevelProgress,
-    };
-  });
+      levelsDesc: levels,
+      levelsAsc,
+    }),
+  );
 }
 
 /**
