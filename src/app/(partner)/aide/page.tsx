@@ -247,7 +247,15 @@ export default async function PartnerHelpPage() {
                 </h2>
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground break-words">
-                {h.whatsappSubtitle.replace("{number}", WHATSAPP_SUPPORT.displayNumber)}
+                {h.whatsappSubtitle.split("{number}")[0]}
+                <bdi
+                  dir="ltr"
+                  style={{ direction: "ltr", unicodeBidi: "isolate" }}
+                  className="inline-block whitespace-nowrap font-semibold text-foreground"
+                >
+                  {WHATSAPP_SUPPORT.displayNumber}
+                </bdi>
+                {h.whatsappSubtitle.split("{number}")[1] ?? ""}
               </p>
             </div>
             <Button
@@ -262,7 +270,17 @@ export default async function PartnerHelpPage() {
               >
                 <span className="flex items-center gap-2 min-w-0 break-words">
                   <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{h.whatsappCta.replace("{number}", WHATSAPP_SUPPORT.displayNumber)}</span>
+                  <span>
+                    {h.whatsappCta.split("{number}")[0]}
+                    <bdi
+                      dir="ltr"
+                      style={{ direction: "ltr", unicodeBidi: "isolate" }}
+                      className="inline-block whitespace-nowrap"
+                    >
+                      {WHATSAPP_SUPPORT.displayNumber}
+                    </bdi>
+                    {h.whatsappCta.split("{number}")[1] ?? ""}
+                  </span>
                 </span>
                 <ExternalLink className="ms-2 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </a>

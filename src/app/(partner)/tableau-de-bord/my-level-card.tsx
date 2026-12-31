@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Award, CheckCircle2, Circle, Clock, Info, Trophy } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -19,8 +20,37 @@ type CriterionRow = {
   key: string;
   label: string;
   met: boolean;
-  valueText: string;
+  valueNode: ReactNode;
 };
+
+function renderRatioLtr(
+  current: ReactNode,
+  required: ReactNode,
+  requiredDir: "ltr" | "rtl" | "auto" = "ltr",
+): ReactNode {
+  return (
+    <span
+      dir="ltr"
+      style={{ direction: "ltr", unicodeBidi: "isolate" }}
+      className="inline-flex flex-wrap items-center gap-1 tabular-nums"
+    >
+      <bdi dir="ltr" style={{ direction: "ltr", unicodeBidi: "isolate" }}>
+        {current}
+      </bdi>
+      <span>/</span>
+      <bdi
+        dir={requiredDir}
+        style={
+          requiredDir === "auto"
+            ? { unicodeBidi: "isolate" }
+            : { direction: requiredDir, unicodeBidi: "isolate" }
+        }
+      >
+        {required}
+      </bdi>
+    </span>
+  );
+}
 
 export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null }) {
   const { dict, locale } = useI18n();
@@ -61,7 +91,10 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
         key: "deliveredOrders",
         label: ml.criterionDeliveredOrders,
         met: checks.deliveredOrders.met,
-        valueText: `${checks.deliveredOrders.current} / ${checks.deliveredOrders.required}`,
+        valueNode: renderRatioLtr(
+          checks.deliveredOrders.current,
+          checks.deliveredOrders.required,
+        ),
       });
     }
     if (checks.deliveryRate.required > 0) {
@@ -69,7 +102,10 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
         key: "deliveryRate",
         label: ml.criterionDeliveryRate,
         met: checks.deliveryRate.met,
-        valueText: `${checks.deliveryRate.current} % / ${checks.deliveryRate.required} %`,
+        valueNode: renderRatioLtr(
+          `${checks.deliveryRate.current} %`,
+          `${checks.deliveryRate.required} %`,
+        ),
       });
     }
     if (checks.confirmationRate.required > 0) {
@@ -77,15 +113,36 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
         key: "confirmationRate",
         label: ml.criterionConfirmationRate,
         met: checks.confirmationRate.met,
-        valueText: `${checks.confirmationRate.current} % / ${checks.confirmationRate.required} %`,
+        valueNode: renderRatioLtr(
+          `${checks.confirmationRate.current} %`,
+          `${checks.confirmationRate.required} %`,
+        ),
       });
     }
     if (checks.returnRate.required < 100) {
+      const [maxPrefix, maxSuffix] = ml.maxReturnSuffix.split("{req}");
       visibleCriteria.push({
         key: "returnRate",
         label: ml.criterionMaxReturnRate,
         met: checks.returnRate.met,
-        valueText: `${checks.returnRate.current} % / ${ml.maxReturnSuffix.replace("{req}", String(checks.returnRate.required))}`,
+        valueNode: renderRatioLtr(
+          `${checks.returnRate.current} %`,
+          <span
+            dir={locale === "ar" ? "rtl" : "ltr"}
+            style={{
+              direction: locale === "ar" ? "rtl" : "ltr",
+              unicodeBidi: "isolate",
+            }}
+            className="inline-flex items-center gap-1"
+          >
+            <span>{maxPrefix.trim()}</span>
+            <bdi
+              dir="ltr"
+              style={{ direction: "ltr", unicodeBidi: "isolate" }}
+            >{`${checks.returnRate.required}${locale === "fr" ? " " : ""}${maxSuffix?.trim() ?? ""}`}</bdi>
+          </span>,
+          locale === "ar" ? "rtl" : "ltr",
+        ),
       });
     }
     if (checks.turnover.required > 0) {
@@ -93,7 +150,10 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
         key: "turnover",
         label: ml.criterionTurnover,
         met: checks.turnover.met,
-        valueText: `${formatPrice(checks.turnover.current)} ${currencySymbol} / ${formatPrice(checks.turnover.required)} ${currencySymbol}`,
+        valueNode: renderRatioLtr(
+          `${formatPrice(checks.turnover.current)} ${currencySymbol}`,
+          `${formatPrice(checks.turnover.required)} ${currencySymbol}`,
+        ),
       });
     }
     if (checks.activeReferrals.required > 0) {
@@ -101,12 +161,17 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
         key: "activeReferrals",
         label: ml.criterionActiveReferrals,
         met: checks.activeReferrals.met,
-        valueText: `${checks.activeReferrals.current} / ${checks.activeReferrals.required}`,
+        valueNode: renderRatioLtr(
+          checks.activeReferrals.current,
+          checks.activeReferrals.required,
+        ),
       });
     }
   }
 
   const visibleMetCount = visibleCriteria.filter((c) => c.met).length;
+  const [progBefore, progAfter] = ml.criteriaProgress.split("{met} / {total}");
+  const nextShareParts = ml.nextLevelShare.split("{rate}");
 
   return (
     <Card
@@ -148,12 +213,14 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
               {ml.appliedShareLabel}
             </span>
             <div className="flex flex-wrap items-baseline gap-2">
-              <span
+              <bdi
+                dir="ltr"
+                style={{ direction: "ltr", unicodeBidi: "isolate" }}
                 className="text-lg font-bold tabular-nums text-foreground"
                 data-testid="applied-share-value"
               >
                 {shareDisplay}
-              </span>
+              </bdi>
               <span className="text-[11px] text-muted-foreground break-words">
                 ({shareSourceLabel})
               </span>
@@ -190,15 +257,30 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
                 >
                   {getLocalizedLevelName(nextLevel, locale)}
                 </span>
-                <Badge variant="outline" className="text-[11px]">
-                  {ml.nextLevelShare.replace("{rate}", String(nextLevel.sharePercentage))}
+                <Badge variant="outline" className="gap-1 text-[11px]">
+                  <span>{nextShareParts[0].trim()}</span>
+                  <bdi
+                    dir="ltr"
+                    style={{ direction: "ltr", unicodeBidi: "isolate" }}
+                  >
+                    {`${nextLevel.sharePercentage}${locale === "fr" ? " " : ""}${nextShareParts[1]?.trim() ?? ""}`}
+                  </bdi>
                 </Badge>
               </div>
               {visibleCriteria.length > 0 ? (
-                <Badge variant="secondary" className="text-[11px] whitespace-nowrap">
-                  {ml.criteriaProgress
-                    .replace("{met}", String(visibleMetCount))
-                    .replace("{total}", String(visibleCriteria.length))}
+                <Badge
+                  variant="secondary"
+                  className="gap-1 text-[11px] whitespace-nowrap"
+                  data-testid="criteria-progress-badge"
+                >
+                  {progBefore.trim() ? <span>{progBefore.trim()}</span> : null}
+                  <bdi
+                    dir="ltr"
+                    style={{ direction: "ltr", unicodeBidi: "isolate" }}
+                  >
+                    {`${visibleMetCount} / ${visibleCriteria.length}`}
+                  </bdi>
+                  {progAfter?.trim() ? <span>{progAfter.trim()}</span> : null}
                 </Badge>
               ) : null}
             </div>
@@ -247,9 +329,9 @@ export function PartnerMyLevelCard({ data }: { data: PartnerLevelCardData | null
                       <p className="text-xs font-medium text-muted-foreground break-words">
                         {criterion.label}
                       </p>
-                      <p className="text-sm font-semibold tabular-nums text-foreground break-words">
-                        {criterion.valueText}
-                      </p>
+                      <div className="text-sm font-semibold tabular-nums text-foreground break-words">
+                        {criterion.valueNode}
+                      </div>
                     </div>
                   </div>
                 ))}

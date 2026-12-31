@@ -477,10 +477,10 @@ export function AppShell({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={t("partnerPortal.help.whatsappShortLabel", {
-                  number: WHATSAPP_SUPPORT.displayNumber,
+                  number: `\u2066${WHATSAPP_SUPPORT.displayNumber}\u2069`,
                 })}
                 title={t("partnerPortal.help.whatsappShortLabel", {
-                  number: WHATSAPP_SUPPORT.displayNumber,
+                  number: `\u2066${WHATSAPP_SUPPORT.displayNumber}\u2069`,
                 })}
                 data-testid="header-whatsapp-support"
                 className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-emerald-600 transition-colors hover:bg-emerald-500/10 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300"

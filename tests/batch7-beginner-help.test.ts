@@ -277,4 +277,21 @@ describe("Batch 7 — i18n parity and Mon niveau card rules", () => {
     expect(checklistPos).toBeGreaterThan(-1);
     expect(levelCardPos).toBeGreaterThan(checklistPos);
   });
+
+  it("isolates WhatsApp displayNumber and level ratios in LTR for RTL Arabic rendering", () => {
+    const aideSrc = readSource("src/app/(partner)/aide/page.tsx");
+    expect(aideSrc).toContain("<bdi");
+    expect(aideSrc).toContain('dir="ltr"');
+    expect(aideSrc).toContain('unicodeBidi: "isolate"');
+    expect(aideSrc).toContain("{WHATSAPP_SUPPORT.displayNumber}");
+
+    const shellSrc = readSource("src/components/layout/app-shell.tsx");
+    expect(shellSrc).toContain("\\u2066${WHATSAPP_SUPPORT.displayNumber}\\u2069");
+
+    const cardSrc = readSource("src/app/(partner)/tableau-de-bord/my-level-card.tsx");
+    expect(cardSrc).toContain('dir="ltr"');
+    expect(cardSrc).toContain("<bdi");
+    expect(cardSrc).toContain('unicodeBidi: "isolate"');
+    expect(cardSrc).toContain("renderRatioLtr");
+  });
 });
