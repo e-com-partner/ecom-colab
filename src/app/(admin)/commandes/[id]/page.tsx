@@ -32,7 +32,6 @@ export default async function OrderDetailPage({
   const locale = await getServerLocale();
   const dict = getDictionary(locale);
   const t = dict.orders;
-  const c = dict.common;
   const p = dict.products;
   const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
   const intlLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-US" : "fr-FR";

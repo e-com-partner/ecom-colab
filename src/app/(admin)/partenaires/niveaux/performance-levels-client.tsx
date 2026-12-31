@@ -18,20 +18,14 @@ import {
   Pencil,
   Trash2,
   Search,
-  CheckCircle2,
-  XCircle,
   ArrowUpRight,
   History,
   UserCheck,
-  Percent,
-  Package,
   Layers,
   Sparkles,
-  Info,
   Clock,
   User,
   Phone,
-  ShieldAlert,
   Loader2,
   Filter,
   ArrowUp,
@@ -64,7 +58,6 @@ import {
   getLocalizedLevelName,
   getLocalizedLevelDescription,
   validateProgressionRules,
-  type PerformanceLevelCriteria,
 } from "@/modules/finance/performance-levels";
 import type { PartnerPerformanceOverviewDTO } from "@/modules/finance/performance-service";
 
@@ -136,7 +129,7 @@ export function PerformanceLevelsClient({
 }) {
   const { t, locale, isRtl } = useI18n();
   const [levels, setLevels] = useState(initialLevels);
-  const [partners, setPartners] = useState(initialPartners);
+  const [partners] = useState(initialPartners);
 
   // Filters & Search
   const [searchQuery, setSearchQuery] = useState("");

@@ -22,6 +22,22 @@ jobs:
   quality:
     name: Lint, types, unit tests, build
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ecomcolab
+          POSTGRES_PASSWORD: ecomcolab
+          POSTGRES_DB: ecomcolab
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U ecomcolab -d ecomcolab"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
     steps:
       - uses: actions/checkout@v7
 
@@ -50,7 +66,16 @@ jobs:
       - name: Unit tests
         run: npm test
 
+      - name: Push schema for Next.js build
+        env:
+          DATABASE_URL: postgresql://ecomcolab:ecomcolab@localhost:5433/ecomcolab?schema=public
+          DIRECT_URL: postgresql://ecomcolab:ecomcolab@localhost:5433/ecomcolab?schema=public
+        run: npx prisma db push --skip-generate
+
       - name: Build
+        env:
+          DATABASE_URL: postgresql://ecomcolab:ecomcolab@localhost:5433/ecomcolab?schema=public
+          DIRECT_URL: postgresql://ecomcolab:ecomcolab@localhost:5433/ecomcolab?schema=public
         run: npm run build
 
   integration:
