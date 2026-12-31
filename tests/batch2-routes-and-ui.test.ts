@@ -231,5 +231,16 @@ describe("Batch 2 — Settings System Health link & English/Arabic/French Hub St
 
     const bellDropdown = readSource("src/components/notifications/notification-center-dropdown.tsx");
     expect(bellDropdown).toContain("localizeDeliveryFailedNotification");
+    expect(bellDropdown).toContain("if (initialUnreadCount !== prevInitialUnread)");
+
+    const notifFeed = readSource("src/components/notifications/notification-feed.tsx");
+    expect(notifFeed).toContain("flex-wrap sm:flex-nowrap");
+    expect(notifFeed).toContain("flex w-full justify-end items-center gap-2 sm:w-auto sm:shrink-0 sm:self-start");
+
+    const lightbox = readSource("src/components/catalogue/product-image-lightbox.tsx");
+    expect(lightbox).toContain("if (!open) return null;");
+
+    const regService = readSource("src/modules/registration/service.ts");
+    expect(regService).toContain("idempotencyKey: `partner-reg:${partner.id}`");
   });
 });

@@ -8,6 +8,7 @@ import { listNotifications, markAllAsRead, markAsRead, countUnread, Notification
 import { createOrder } from "@/modules/orders/create";
 import { changeOrderStatus } from "@/modules/orders/status";
 import { requestWithdrawal } from "@/modules/finance/withdrawals";
+import { registerPartner } from "@/modules/registration/service";
 
 const prisma = new PrismaClient();
 const stamp = Date.now();
@@ -378,6 +379,96 @@ describe("notifications — emitters fire on real business events", () => {
       where: { id: productId },
       data: { stockQuantity: 100 },
     });
+  });
+
+  it("partner registration notifies each authorized admin ONCE (keyed by partner.id) and permits re-registration after deletion", async () => {
+    const email = `reg-dedup-${stamp}@example.test`;
+    const pwd = `RegPass#${stamp}Aa!`;
+    const legacyKey = `partner-reg:${email}`;
+    const regInput = {
+      fullName: "Nouveau Partenaire Test",
+      email,
+      phone: `55${String(stamp).slice(-6)}`,
+      password: pwd,
+      confirmPassword: pwd,
+      invitationCode: "admin",
+      experience: "DEBUTANT",
+      termsAccepted: true,
+    };
+
+    try {
+      // Simulate a legacy row still keyed by email in production.
+      await prisma.notification.create({
+        data: {
+          userId: superAdminId,
+          type: "SYSTEM",
+          eventType: "PARTNER_REGISTERED",
+          title: "Legacy notice",
+          body: "Legacy",
+          idempotencyKey: legacyKey,
+        },
+      });
+
+      const firstReg = await registerPartner(regInput);
+      expect(firstReg.ok).toBe(true);
+
+      const firstPartner = await prisma.partner.findFirstOrThrow({
+        where: { user: { email } },
+        select: { id: true, userId: true },
+      });
+
+      const firstAdminNotices = await prisma.notification.findMany({
+        where: {
+          userId: superAdminId,
+          relatedEntityType: "Partner",
+          relatedEntityId: firstPartner.id,
+        },
+      });
+      expect(firstAdminNotices).toHaveLength(1);
+      expect(firstAdminNotices[0].idempotencyKey).toBe(
+        `partner-reg:${firstPartner.id}:${superAdminId}`,
+      );
+      // Plain ADMIN without MANAGE_PARTNERS does not receive registration alert.
+      expect(
+        await prisma.notification.count({
+          where: { userId: adminId, eventType: "PARTNER_REGISTERED" },
+        }),
+      ).toBe(0);
+
+      // Delete the registered account, then re-register with the exact same email.
+      await prisma.user.delete({ where: { id: firstPartner.userId } });
+
+      const secondReg = await registerPartner(regInput);
+      expect(secondReg.ok).toBe(true);
+
+      const secondPartner = await prisma.partner.findFirstOrThrow({
+        where: { user: { email } },
+        select: { id: true, userId: true },
+      });
+      expect(secondPartner.id).not.toBe(firstPartner.id);
+
+      const secondAdminNotices = await prisma.notification.findMany({
+        where: {
+          userId: superAdminId,
+          relatedEntityType: "Partner",
+          relatedEntityId: secondPartner.id,
+        },
+      });
+      expect(secondAdminNotices).toHaveLength(1);
+      expect(secondAdminNotices[0].idempotencyKey).toBe(
+        `partner-reg:${secondPartner.id}:${superAdminId}`,
+      );
+
+      await prisma.user.delete({ where: { id: secondPartner.userId } });
+    } finally {
+      await prisma.user.deleteMany({ where: { email } });
+      await prisma.notification.deleteMany({
+        where: {
+          userId: superAdminId,
+          OR: [{ idempotencyKey: legacyKey }, { eventType: "PARTNER_REGISTERED" }],
+        },
+      });
+    }
   });
 });
 

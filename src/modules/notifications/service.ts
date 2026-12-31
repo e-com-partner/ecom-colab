@@ -160,7 +160,7 @@ export async function notifyReferralRegistration(
  */
 export async function notifyAdminsPendingPartner(
   db: Db,
-  params: { partnerId: string; partnerName: string },
+  params: { partnerId: string; partnerName: string; idempotencyKey?: string },
 ) {
   const admins = await db.user.findMany({
     where: { role: { in: ["SUPER_ADMIN", "ADMIN"] }, status: "ACTIVE" },
@@ -193,9 +193,18 @@ export async function notifyAdminsPendingPartner(
       return {
         userId: adminId,
         type: "SYSTEM" as const,
+        eventType: "PARTNER_REGISTERED",
         title: titles[locale] ?? titles.fr,
         body: bodies[locale] ?? bodies.fr,
         link: `/partenaires/${params.partnerId}`,
+        relatedEntityType: "Partner",
+        relatedEntityId: params.partnerId,
+        ...(params.idempotencyKey
+          ? {
+              idempotencyKey: `${params.idempotencyKey}:${adminId}`,
+              deliveryStatus: "PENDING",
+            }
+          : {}),
       };
     }),
   );

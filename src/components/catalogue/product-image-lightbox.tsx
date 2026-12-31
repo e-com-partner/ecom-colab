@@ -56,62 +56,64 @@ export function ProductImageLightbox({
   initialIndex = 0,
   product,
 }: ProductImageLightboxProps) {
+  if (!open) return null;
+
+  return (
+    <ProductImageLightboxContent
+      key={`${product.id}:${initialIndex}:${images.length}`}
+      onOpenChange={onOpenChange}
+      images={images}
+      initialIndex={initialIndex}
+      product={product}
+    />
+  );
+}
+
+function ProductImageLightboxContent({
+  onOpenChange,
+  images,
+  initialIndex = 0,
+  product,
+}: Omit<ProductImageLightboxProps, "open">) {
   const { dict, dir, locale } = useI18n();
   const t = dict.partnerPortal.catalogue;
   const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
 
   const clampedInitial = Math.max(0, Math.min(initialIndex, images.length - 1));
-  const syncKey = `${open}:${initialIndex}:${images.length}`;
   const [viewState, setViewState] = useState({
-    syncKey,
     index: clampedInitial,
     zoomed: false,
   });
 
-  const currentIndex = viewState.syncKey === syncKey ? viewState.index : clampedInitial;
-  const isZoomed = viewState.syncKey === syncKey ? viewState.zoomed : false;
+  const currentIndex = viewState.index;
+  const isZoomed = viewState.zoomed;
 
   const hasMultiple = images.length > 1;
   const currentImage = images[currentIndex];
 
   const handleNext = useCallback(() => {
-    setViewState((prev) => {
-      const current = prev.syncKey === syncKey ? prev.index : clampedInitial;
-      return {
-        syncKey,
-        index: (current + 1) % images.length,
-        zoomed: false,
-      };
-    });
-  }, [images.length, syncKey, clampedInitial]);
+    setViewState((prev) => ({
+      index: (prev.index + 1) % images.length,
+      zoomed: false,
+    }));
+  }, [images.length]);
 
   const handlePrev = useCallback(() => {
-    setViewState((prev) => {
-      const current = prev.syncKey === syncKey ? prev.index : clampedInitial;
-      return {
-        syncKey,
-        index: (current - 1 + images.length) % images.length,
-        zoomed: false,
-      };
-    });
-  }, [images.length, syncKey, clampedInitial]);
+    setViewState((prev) => ({
+      index: (prev.index - 1 + images.length) % images.length,
+      zoomed: false,
+    }));
+  }, [images.length]);
 
   const toggleZoom = () => {
-    setViewState((prev) => {
-      const activeIndex = prev.syncKey === syncKey ? prev.index : clampedInitial;
-      const activeZoomed = prev.syncKey === syncKey ? prev.zoomed : false;
-      return {
-        syncKey,
-        index: activeIndex,
-        zoomed: !activeZoomed,
-      };
-    });
+    setViewState((prev) => ({
+      ...prev,
+      zoomed: !prev.zoomed,
+    }));
   };
 
   // Keyboard navigation
   useEffect(() => {
-    if (!open) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") {
         e.preventDefault();
@@ -128,7 +130,7 @@ export function ProductImageLightbox({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, handleNext, handlePrev, dir, onOpenChange]);
+  }, [handleNext, handlePrev, dir, onOpenChange]);
 
   const sellingPriceFormatted = formatPrice(product.sellingPrice);
   const purchaseCostNum =
@@ -138,7 +140,7 @@ export function ProductImageLightbox({
   const purchaseCostFormatted = purchaseCostNum ? formatPrice(purchaseCostNum) : null;
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md transition-opacity duration-200" />
         <Dialog.Content
@@ -280,7 +282,7 @@ export function ProductImageLightbox({
                       key={img.id}
                       type="button"
                       onClick={() => {
-                        setViewState({ syncKey, index: idx, zoomed: false });
+                        setViewState({ index: idx, zoomed: false });
                       }}
                       className={`relative h-12 w-12 sm:h-14 sm:w-14 rounded-lg overflow-hidden border-2 transition-all shrink-0 bg-neutral-900 ${
                         isSelected

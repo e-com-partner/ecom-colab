@@ -93,14 +93,13 @@ export function NotificationCenterDropdown({
   const router = useRouter();
   const { dict, locale, isRtl } = useI18n();
   const [open, setOpen] = useState(false);
-  const [unreadOverride, setUnreadOverride] = useState<{
-    base: number;
-    count: number;
-  } | null>(null);
-  const unreadCount =
-    unreadOverride && unreadOverride.base === initialUnreadCount
-      ? unreadOverride.count
-      : initialUnreadCount;
+  const [prevInitialUnread, setPrevInitialUnread] = useState(initialUnreadCount);
+  const [localUnread, setLocalUnread] = useState<number | null>(null);
+  if (initialUnreadCount !== prevInitialUnread) {
+    setPrevInitialUnread(initialUnreadCount);
+    setLocalUnread(null);
+  }
+  const unreadCount = localUnread ?? initialUnreadCount;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -115,14 +114,14 @@ export function NotificationCenterDropdown({
     try {
       const res = await fetchRecentNotificationsAction(8);
       setItems(res.items);
-      setUnreadOverride({ base: initialUnreadCount, count: res.unread });
+      setLocalUnread(res.unread);
       setHasLoaded(true);
     } catch {
       // Fallback
     } finally {
       setIsLoading(false);
     }
-  }, [initialUnreadCount]);
+  }, []);
 
   const handleToggle = () => {
     const nextOpen = !open;
@@ -163,10 +162,7 @@ export function NotificationCenterDropdown({
       setItems((prev) =>
         prev.map((i) => (i.id === item.id ? { ...i, readAt: new Date().toISOString() } : i)),
       );
-      setUnreadOverride((prev) => {
-        const current = prev && prev.base === initialUnreadCount ? prev.count : initialUnreadCount;
-        return { base: initialUnreadCount, count: Math.max(0, current - 1) };
-      });
+      setLocalUnread((prev) => Math.max(0, (prev ?? initialUnreadCount) - 1));
 
       // Server update
       startTransition(async () => {
@@ -188,7 +184,7 @@ export function NotificationCenterDropdown({
 
     // Optimistic update
     setItems((prev) => prev.map((i) => ({ ...i, readAt: i.readAt || new Date().toISOString() })));
-    setUnreadOverride({ base: initialUnreadCount, count: 0 });
+    setLocalUnread(0);
 
     // Server update
     startTransition(async () => {
