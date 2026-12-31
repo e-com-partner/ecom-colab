@@ -290,7 +290,7 @@ async function fetchAuthPagesDesign(db: DbClient): Promise<AuthPagesDesign> {
 const getCachedAuthPagesDesign = cache(
   unstable_cache(
     () => fetchAuthPagesDesign(prisma),
-    ["auth-pages-design"],
+    ["auth-pages-design-v2"],
     { tags: ["auth-pages-design"], revalidate: 3600 },
   ),
 );

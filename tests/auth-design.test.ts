@@ -215,4 +215,19 @@ describe("Auth Pages Design Service Layer", () => {
       }),
     );
   });
+
+  it("uses approval-first registration copy without leader or pre-approval catalogue claims", () => {
+    expect(DEFAULT_AUTH_PAGES_DESIGN.content.fr.registerSubtitle).toBe(
+      "Rejoignez le réseau de vendeurs e-commerce en Tunisie. Accès au catalogue et suivi en temps réel après validation de votre compte.",
+    );
+    expect(DEFAULT_AUTH_PAGES_DESIGN.content.ar.registerSubtitle).toBe(
+      "انضم إلى شبكة البائعين في التجارة الإلكترونية في تونس. بعد تفعيل حسابك، تدخل للكتالوج وتتابع طلبياتك في الوقت الحقيقي.",
+    );
+    expect(DEFAULT_AUTH_PAGES_DESIGN.content.en.registerSubtitle).toBe(
+      "Join Tunisia's e-commerce seller network. Once your account is approved, browse the catalogue and track your orders live.",
+    );
+    expect(DEFAULT_AUTH_PAGES_DESIGN.content.fr.registerSubtitle).not.toMatch(/leader|immédiat/i);
+    expect(DEFAULT_AUTH_PAGES_DESIGN.content.ar.registerSubtitle).not.toMatch(/الرائدة|فوري/);
+    expect(DEFAULT_AUTH_PAGES_DESIGN.content.en.registerSubtitle).not.toMatch(/leading|instant/i);
+  });
 });
