@@ -13,7 +13,27 @@ export type NotificationInput = {
   body: string;
   /** In-app destination, e.g. /mes-commandes/<id>. Stored as given. */
   link?: string | null;
+  eventType?: string | null;
+  relatedEntityType?: string | null;
+  relatedEntityId?: string | null;
+  idempotencyKey?: string | null;
+  deliveryStatus?: string;
 };
+
+function buildNotificationData(input: NotificationInput) {
+  return {
+    userId: input.userId,
+    type: input.type,
+    title: input.title,
+    body: input.body,
+    link: input.link ?? null,
+    ...(input.eventType !== undefined ? { eventType: input.eventType } : {}),
+    ...(input.relatedEntityType !== undefined ? { relatedEntityType: input.relatedEntityType } : {}),
+    ...(input.relatedEntityId !== undefined ? { relatedEntityId: input.relatedEntityId } : {}),
+    ...(input.idempotencyKey !== undefined ? { idempotencyKey: input.idempotencyKey } : {}),
+    ...(input.deliveryStatus !== undefined ? { deliveryStatus: input.deliveryStatus } : {}),
+  };
+}
 
 /**
  * Write one notification.
@@ -24,13 +44,7 @@ export type NotificationInput = {
  */
 export async function notify(db: Db, input: NotificationInput) {
   return db.notification.create({
-    data: {
-      userId: input.userId,
-      type: input.type,
-      title: input.title,
-      body: input.body,
-      link: input.link ?? null,
-    },
+    data: buildNotificationData(input),
   });
 }
 
@@ -38,13 +52,7 @@ export async function notify(db: Db, input: NotificationInput) {
 export async function notifyMany(db: Db, inputs: NotificationInput[]) {
   if (inputs.length === 0) return { count: 0 };
   return db.notification.createMany({
-    data: inputs.map((i) => ({
-      userId: i.userId,
-      type: i.type,
-      title: i.title,
-      body: i.body,
-      link: i.link ?? null,
-    })),
+    data: inputs.map((i) => buildNotificationData(i)),
   });
 }
 
@@ -63,7 +71,11 @@ export async function notifyBackOffice(
   });
   return notifyMany(
     db,
-    users.map((u) => ({ ...input, userId: u.id })),
+    users.map((u) => ({
+      ...input,
+      userId: u.id,
+      ...(input.idempotencyKey ? { idempotencyKey: `${input.idempotencyKey}:${u.id}` } : {}),
+    })),
   );
 }
 
@@ -78,7 +90,11 @@ export async function notifyPartnerAccount(
     select: { userId: true },
   });
   if (!partner) return { count: 0 };
-  return notify(db, { ...input, userId: partner.userId });
+  return notify(db, {
+    ...input,
+    userId: partner.userId,
+    ...(input.idempotencyKey ? { idempotencyKey: `${input.idempotencyKey}:${partner.userId}` } : {}),
+  });
 }
 
 /** Convenience wrapper on the global client (outside any transaction). */
@@ -144,7 +160,7 @@ export async function notifyReferralRegistration(
  */
 export async function notifyAdminsPendingPartner(
   db: Db,
-  params: { partnerId: string; partnerName: string },
+  params: { partnerId: string; partnerName: string; idempotencyKey?: string },
 ) {
   const admins = await db.user.findMany({
     where: { role: { in: ["SUPER_ADMIN", "ADMIN"] }, status: "ACTIVE" },
@@ -177,9 +193,18 @@ export async function notifyAdminsPendingPartner(
       return {
         userId: adminId,
         type: "SYSTEM" as const,
+        eventType: "PARTNER_REGISTERED",
         title: titles[locale] ?? titles.fr,
         body: bodies[locale] ?? bodies.fr,
         link: `/partenaires/${params.partnerId}`,
+        relatedEntityType: "Partner",
+        relatedEntityId: params.partnerId,
+        ...(params.idempotencyKey
+          ? {
+              idempotencyKey: `${params.idempotencyKey}:${adminId}`,
+              deliveryStatus: "PENDING",
+            }
+          : {}),
       };
     }),
   );

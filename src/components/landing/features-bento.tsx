@@ -61,8 +61,8 @@ export function FeaturesBento() {
               </h3>
               <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-xl">
                 Suivi des commandes et des statuts de livraison, gestion des
-                retours et notifications pour tenir vos clients informés à
-                chaque étape.
+                retours et notifications aux partenaires à chaque changement de
+                statut de leurs commandes.
               </p>
             </div>
 

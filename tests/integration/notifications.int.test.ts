@@ -8,6 +8,7 @@ import { listNotifications, markAllAsRead, markAsRead, countUnread, Notification
 import { createOrder } from "@/modules/orders/create";
 import { changeOrderStatus } from "@/modules/orders/status";
 import { requestWithdrawal } from "@/modules/finance/withdrawals";
+import { registerPartner } from "@/modules/registration/service";
 
 const prisma = new PrismaClient();
 const stamp = Date.now();
@@ -186,16 +187,29 @@ describe("notifications — emitters fire on real business events", () => {
     });
     await changeOrderStatus({ orderId: order.id, to: "VALIDATED", actorId: adminId, role: "ADMIN" });
 
-    const forA = await prisma.notification.findMany({ where: { userId: partnerAUserId } });
-    expect(forA).toHaveLength(1);
-    expect(forA[0].type).toBe("ORDER_STATUS");
-    expect(forA[0].title).toContain(String(order.orderNumber));
-    expect(forA[0].link).toBe(`/mes-commandes/${order.id}`);
+    const forA = await prisma.notification.findMany({
+      where: { userId: partnerAUserId },
+      orderBy: { createdAt: "asc" },
+    });
+    // Order creation (ORDER_CREATED) + 1 status update (ORDER_STATUS_CHANGED), zero duplicates.
+    expect(forA).toHaveLength(2);
+    expect(forA.every((n) => n.type === "ORDER_STATUS")).toBe(true);
+    expect(forA.every((n) => n.link === `/mes-commandes/${order.id}`)).toBe(true);
+    const createdNotice = forA.find((n) => n.eventType === "ORDER_CREATED");
+    const statusNotice = forA.find((n) => n.eventType === "ORDER_STATUS_CHANGED");
+    expect(createdNotice?.body).toContain(String(order.orderNumber));
+    expect(statusNotice?.title).toContain(String(order.orderNumber));
 
     // Data isolation: partner B is untouched.
     expect(await prisma.notification.count({ where: { userId: partnerBUserId } })).toBe(0);
-    // The operator who acted is not spammed about it.
-    expect(await prisma.notification.count({ where: { userId: adminId } })).toBe(0);
+    // Back-office admin receives at most one notification per distinct event (no duplicates).
+    const forAdmin = await prisma.notification.findMany({
+      where: { userId: adminId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(forAdmin).toHaveLength(2);
+    expect(forAdmin.filter((n) => n.eventType === "ORDER_CREATED")).toHaveLength(1);
+    expect(forAdmin.filter((n) => n.eventType === "ORDER_STATUS_CHANGED")).toHaveLength(1);
 
     await prisma.order.delete({ where: { id: order.id } });
   });
@@ -242,32 +256,56 @@ describe("notifications — emitters fire on real business events", () => {
   });
 
   it("a refund/return that reverses the earning tells the partner about the money", async () => {
+    const prevRule = await prisma.systemSetting.findUnique({
+      where: { key: "finance.return_cost_rule" },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: "finance.return_cost_rule" },
+      create: {
+        key: "finance.return_cost_rule",
+        value: "REVERSE_PLUS_DELIVERY",
+        category: "finance",
+        description: "Test rule for return charge notification",
+      },
+      update: { value: "REVERSE_PLUS_DELIVERY" },
+    });
+
     const order = await createOrder(orderInput(), {
       partnerId: partnerAId,
       actorId: partnerAUserId,
     });
-    for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY", "DELIVERED"] as const) {
-      await changeOrderStatus({ orderId: order.id, to: hop, actorId: adminId, role: "ADMIN" });
+    try {
+      for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY"] as const) {
+        await changeOrderStatus({ orderId: order.id, to: hop, actorId: adminId, role: "ADMIN" });
+      }
+      await prisma.notification.deleteMany({ where: { userId: partnerAUserId } });
+
+      await changeOrderStatus({
+        orderId: order.id,
+        to: "RETURNED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "integration return",
+      });
+
+      const types = await prisma.notification.findMany({
+        where: { userId: partnerAUserId },
+        select: { type: true, title: true },
+      });
+      // Exactly one status notice + one explicit return-fee/earning notice (no duplicates).
+      expect(types.map((t) => t.type).sort()).toEqual(["EARNING", "ORDER_STATUS"]);
+    } finally {
+      await prisma.financialTransaction.deleteMany({ where: { orderId: order.id } });
+      await prisma.order.delete({ where: { id: order.id } });
+      if (prevRule) {
+        await prisma.systemSetting.update({
+          where: { key: "finance.return_cost_rule" },
+          data: { value: prevRule.value as never },
+        });
+      } else {
+        await prisma.systemSetting.deleteMany({ where: { key: "finance.return_cost_rule" } });
+      }
     }
-    await prisma.notification.deleteMany({ where: { userId: partnerAUserId } });
-
-    await changeOrderStatus({
-      orderId: order.id,
-      to: "RETURNED",
-      actorId: adminId,
-      role: "ADMIN",
-      reason: "integration return",
-    });
-
-    const types = await prisma.notification.findMany({
-      where: { userId: partnerAUserId },
-      select: { type: true, title: true },
-    });
-    // One status notice + one explicit financial reversal notice.
-    expect(types.map((t) => t.type).sort()).toEqual(["EARNING", "ORDER_STATUS"]);
-
-    await prisma.financialTransaction.deleteMany({ where: { orderId: order.id } });
-    await prisma.order.delete({ where: { id: order.id } });
   });
 
   it("a withdrawal request notifies the back office, not the partner", async () => {
@@ -341,6 +379,96 @@ describe("notifications — emitters fire on real business events", () => {
       where: { id: productId },
       data: { stockQuantity: 100 },
     });
+  });
+
+  it("partner registration notifies each authorized admin ONCE (keyed by partner.id) and permits re-registration after deletion", async () => {
+    const email = `reg-dedup-${stamp}@example.test`;
+    const pwd = `RegPass#${stamp}Aa!`;
+    const legacyKey = `partner-reg:${email}`;
+    const regInput = {
+      fullName: "Nouveau Partenaire Test",
+      email,
+      phone: `55${String(stamp).slice(-6)}`,
+      password: pwd,
+      confirmPassword: pwd,
+      invitationCode: "admin",
+      experience: "DEBUTANT",
+      termsAccepted: true,
+    };
+
+    try {
+      // Simulate a legacy row still keyed by email in production.
+      await prisma.notification.create({
+        data: {
+          userId: superAdminId,
+          type: "SYSTEM",
+          eventType: "PARTNER_REGISTERED",
+          title: "Legacy notice",
+          body: "Legacy",
+          idempotencyKey: legacyKey,
+        },
+      });
+
+      const firstReg = await registerPartner(regInput);
+      expect(firstReg.ok).toBe(true);
+
+      const firstPartner = await prisma.partner.findFirstOrThrow({
+        where: { user: { email } },
+        select: { id: true, userId: true },
+      });
+
+      const firstAdminNotices = await prisma.notification.findMany({
+        where: {
+          userId: superAdminId,
+          relatedEntityType: "Partner",
+          relatedEntityId: firstPartner.id,
+        },
+      });
+      expect(firstAdminNotices).toHaveLength(1);
+      expect(firstAdminNotices[0].idempotencyKey).toBe(
+        `partner-reg:${firstPartner.id}:${superAdminId}`,
+      );
+      // Plain ADMIN without MANAGE_PARTNERS does not receive registration alert.
+      expect(
+        await prisma.notification.count({
+          where: { userId: adminId, eventType: "PARTNER_REGISTERED" },
+        }),
+      ).toBe(0);
+
+      // Delete the registered account, then re-register with the exact same email.
+      await prisma.user.delete({ where: { id: firstPartner.userId } });
+
+      const secondReg = await registerPartner(regInput);
+      expect(secondReg.ok).toBe(true);
+
+      const secondPartner = await prisma.partner.findFirstOrThrow({
+        where: { user: { email } },
+        select: { id: true, userId: true },
+      });
+      expect(secondPartner.id).not.toBe(firstPartner.id);
+
+      const secondAdminNotices = await prisma.notification.findMany({
+        where: {
+          userId: superAdminId,
+          relatedEntityType: "Partner",
+          relatedEntityId: secondPartner.id,
+        },
+      });
+      expect(secondAdminNotices).toHaveLength(1);
+      expect(secondAdminNotices[0].idempotencyKey).toBe(
+        `partner-reg:${secondPartner.id}:${superAdminId}`,
+      );
+
+      await prisma.user.delete({ where: { id: secondPartner.userId } });
+    } finally {
+      await prisma.user.deleteMany({ where: { email } });
+      await prisma.notification.deleteMany({
+        where: {
+          userId: superAdminId,
+          OR: [{ idempotencyKey: legacyKey }, { eventType: "PARTNER_REGISTERED" }],
+        },
+      });
+    }
   });
 });
 

@@ -163,7 +163,7 @@ export function NotificationFeed({
               )}
               <div
                 className={cn(
-                  "flex items-start gap-3.5 rounded-xl border bg-card p-4 transition-all duration-150",
+                  "flex flex-wrap sm:flex-nowrap items-start gap-3.5 rounded-xl border bg-card p-4 transition-all duration-150",
                   isUnread
                     ? "border-primary/40 bg-primary/[0.04] shadow-xs"
                     : "border-border/60 hover:bg-muted/30",
@@ -197,7 +197,7 @@ export function NotificationFeed({
                   <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">{displayCopy.body}</p>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 self-center sm:self-start">
+                <div className="flex w-full justify-end items-center gap-2 sm:w-auto sm:shrink-0 sm:self-start">
                   {n.link && (
                     <Button asChild variant="outline" size="sm" className="h-8 text-xs font-medium">
                       <Link href={n.link}>{dict.common.view}</Link>

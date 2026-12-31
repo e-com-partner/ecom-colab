@@ -333,8 +333,8 @@ describe("Notification Center & Referral Notifications", () => {
         },
       };
 
-      vi.spyOn(prisma, "$transaction").mockImplementation(async (callback: any) => {
-        return callback(txMock);
+      vi.spyOn(prisma, "$transaction").mockImplementation(async (callback: unknown) => {
+        return (callback as (tx: typeof txMock) => Promise<unknown>)(txMock);
       });
 
       const result = await setPartnerStatus("p100", "ACTIVE", "admin-actor");
@@ -371,8 +371,8 @@ describe("Notification Center & Referral Notifications", () => {
         },
       };
 
-      vi.spyOn(prisma, "$transaction").mockImplementation(async (callback: any) => {
-        return callback(txMock);
+      vi.spyOn(prisma, "$transaction").mockImplementation(async (callback: unknown) => {
+        return (callback as (tx: typeof txMock) => Promise<unknown>)(txMock);
       });
 
       await setPartnerStatus("p101", "ACTIVE", "admin-actor");

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   availableTransitions,
   checkTransition,
+  isPostShipmentOrder,
   TERMINAL_STATUSES,
   type ReasonRule,
 } from "@/modules/orders/transitions";
@@ -126,5 +127,24 @@ describe("order state machine — spec §4", () => {
     expect(checkTransition("DELIVERY_FAILED", "RETURNED", "ADMIN", null).ok).toBe(true);
     expect(checkTransition("DELIVERY_FAILED", "CANCELLED", "ADMIN", null).ok).toBe(false);
     expect(checkTransition("IN_DELIVERY", "DELIVERY_FAILED", "PARTNER", null).ok).toBe(false);
+  });
+
+  it("detects post-shipment orders accurately across shippedAt and statusBeforeHold", () => {
+    expect(isPostShipmentOrder({ status: "PREPARING", statusBeforeHold: null, shipment: null })).toBe(false);
+    expect(
+      isPostShipmentOrder({ status: "ON_HOLD", statusBeforeHold: "PACKAGED", shipment: null }),
+    ).toBe(false);
+    expect(
+      isPostShipmentOrder({ status: "ON_HOLD", statusBeforeHold: "PREPARING", shipment: { shippedAt: new Date() } }),
+    ).toBe(true);
+    expect(
+      isPostShipmentOrder({ status: "ON_HOLD", statusBeforeHold: "SHIPPED", shipment: null }),
+    ).toBe(true);
+    expect(
+      isPostShipmentOrder({ status: "ON_HOLD", statusBeforeHold: "IN_DELIVERY", shipment: null }),
+    ).toBe(true);
+    expect(
+      isPostShipmentOrder({ status: "ON_HOLD", statusBeforeHold: "DELIVERY_FAILED", shipment: null }),
+    ).toBe(true);
   });
 });

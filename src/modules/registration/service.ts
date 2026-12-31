@@ -122,6 +122,7 @@ export async function registerPartner(raw: unknown): Promise<RegistrationResult>
   const passwordHash = await bcrypt.hash(input.password, 12);
   const { firstName, lastName } = splitName(input.fullName);
 
+  let createdPartnerId = "";
   try {
     await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
@@ -149,6 +150,8 @@ export async function registerPartner(raw: unknown): Promise<RegistrationResult>
         },
       });
 
+      createdPartnerId = partner.id;
+
       // For partner referral, create ReferralAttribution inside the transaction
       if (!isAdminInvite && partnerReferrer) {
         await tx.referralAttribution.create({
@@ -171,6 +174,7 @@ export async function registerPartner(raw: unknown): Promise<RegistrationResult>
       await notifyAdminsPendingPartner(tx, {
         partnerId: partner.id,
         partnerName: partner.displayName,
+        idempotencyKey: `partner-reg:${partner.id}`,
       });
 
       await tx.wallet.create({ data: { partnerId: partner.id } });
@@ -212,10 +216,14 @@ export async function registerPartner(raw: unknown): Promise<RegistrationResult>
     eventType: "PARTNER_REGISTERED",
     title: "🆕 Nouvelle inscription partenaire",
     body: `Un nouveau partenaire s'est inscrit : ${input.fullName}.`,
-    link: "/partenaires",
+    link: createdPartnerId ? `/partenaires/${createdPartnerId}` : "/partenaires",
     relatedEntityType: "Partner",
-    idempotencyKey: `partner-reg:${input.email.toLowerCase()}`,
+    relatedEntityId: createdPartnerId || null,
+    idempotencyKey: createdPartnerId
+      ? `partner-reg:${createdPartnerId}`
+      : `partner-reg:${input.email.toLowerCase()}`,
     requiredPermission: "MANAGE_PARTNERS",
+    reuseExistingNotification: true,
   });
 
   return { ok: true, email: input.email };

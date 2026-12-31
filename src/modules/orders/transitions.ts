@@ -143,6 +143,28 @@ export const TERMINAL_STATUSES: OrderStatus[] = [
   "CANCELLED",
 ];
 
+/** Statuses indicating the parcel has already left the warehouse for delivery. */
+export const POST_SHIPMENT_STATUSES: readonly OrderStatus[] = [
+  "SHIPPED",
+  "IN_DELIVERY",
+  "DELIVERY_FAILED",
+];
+
+/** True once an order has shipped, including when later placed ON_HOLD. */
+export function isPostShipmentOrder(order: {
+  status: OrderStatus;
+  statusBeforeHold?: OrderStatus | null;
+  shipment?: { shippedAt: Date | null } | null;
+}): boolean {
+  if (order.shipment?.shippedAt) return true;
+  if (POST_SHIPMENT_STATUSES.includes(order.status)) return true;
+  return (
+    order.status === "ON_HOLD" &&
+    order.statusBeforeHold != null &&
+    POST_SHIPMENT_STATUSES.includes(order.statusBeforeHold)
+  );
+}
+
 /** Pipeline step labels (partner timeline). */
 export const ORDER_STEP_LABELS: Record<string, string> = {
   CONFIRMED: "Confirmée",

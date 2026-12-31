@@ -56,38 +56,64 @@ export function ProductImageLightbox({
   initialIndex = 0,
   product,
 }: ProductImageLightboxProps) {
+  if (!open) return null;
+
+  return (
+    <ProductImageLightboxContent
+      key={`${product.id}:${initialIndex}:${images.length}`}
+      onOpenChange={onOpenChange}
+      images={images}
+      initialIndex={initialIndex}
+      product={product}
+    />
+  );
+}
+
+function ProductImageLightboxContent({
+  onOpenChange,
+  images,
+  initialIndex = 0,
+  product,
+}: Omit<ProductImageLightboxProps, "open">) {
   const { dict, dir, locale } = useI18n();
   const t = dict.partnerPortal.catalogue;
   const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
 
-  const [currentIndex, setCurrentIndex] = useState(initialIndex);
-  const [isZoomed, setIsZoomed] = useState(false);
+  const clampedInitial = Math.max(0, Math.min(initialIndex, images.length - 1));
+  const [viewState, setViewState] = useState({
+    index: clampedInitial,
+    zoomed: false,
+  });
 
-  // Sync index when initialIndex changes or modal opens
-  useEffect(() => {
-    if (open) {
-      setCurrentIndex(Math.max(0, Math.min(initialIndex, images.length - 1)));
-      setIsZoomed(false);
-    }
-  }, [open, initialIndex, images.length]);
+  const currentIndex = viewState.index;
+  const isZoomed = viewState.zoomed;
 
   const hasMultiple = images.length > 1;
   const currentImage = images[currentIndex];
 
   const handleNext = useCallback(() => {
-    setIsZoomed(false);
-    setCurrentIndex((prev) => (prev + 1) % images.length);
+    setViewState((prev) => ({
+      index: (prev.index + 1) % images.length,
+      zoomed: false,
+    }));
   }, [images.length]);
 
   const handlePrev = useCallback(() => {
-    setIsZoomed(false);
-    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
+    setViewState((prev) => ({
+      index: (prev.index - 1 + images.length) % images.length,
+      zoomed: false,
+    }));
   }, [images.length]);
+
+  const toggleZoom = () => {
+    setViewState((prev) => ({
+      ...prev,
+      zoomed: !prev.zoomed,
+    }));
+  };
 
   // Keyboard navigation
   useEffect(() => {
-    if (!open) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") {
         e.preventDefault();
@@ -104,7 +130,7 @@ export function ProductImageLightbox({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, handleNext, handlePrev, dir, onOpenChange]);
+  }, [handleNext, handlePrev, dir, onOpenChange]);
 
   const sellingPriceFormatted = formatPrice(product.sellingPrice);
   const purchaseCostNum =
@@ -114,7 +140,7 @@ export function ProductImageLightbox({
   const purchaseCostFormatted = purchaseCostNum ? formatPrice(purchaseCostNum) : null;
 
   return (
-    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+    <Dialog.Root open onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md transition-opacity duration-200" />
         <Dialog.Content
@@ -173,7 +199,7 @@ export function ProductImageLightbox({
               {/* Zoom toggle button */}
               <button
                 type="button"
-                onClick={() => setIsZoomed((prev) => !prev)}
+                onClick={toggleZoom}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white/90"
                 title={isZoomed ? t.zoomOut : t.zoomIn}
               >
@@ -212,7 +238,7 @@ export function ProductImageLightbox({
               className={`relative max-h-full max-w-full flex items-center justify-center transition-all duration-300 ${
                 isZoomed ? "cursor-zoom-out scale-150 overflow-auto" : "cursor-zoom-in scale-100"
               }`}
-              onClick={() => setIsZoomed((prev) => !prev)}
+              onClick={toggleZoom}
             >
               {currentImage?.url ? (
                 <Image
@@ -256,8 +282,7 @@ export function ProductImageLightbox({
                       key={img.id}
                       type="button"
                       onClick={() => {
-                        setIsZoomed(false);
-                        setCurrentIndex(idx);
+                        setViewState({ index: idx, zoomed: false });
                       }}
                       className={`relative h-12 w-12 sm:h-14 sm:w-14 rounded-lg overflow-hidden border-2 transition-all shrink-0 bg-neutral-900 ${
                         isSelected

@@ -34,6 +34,7 @@ import {
   formatUnreadCount,
   isReferralOrPartnerNotification,
 } from "@/modules/notifications/labels";
+import { localizeDeliveryFailedNotification } from "@/modules/orders/labels";
 import type { NotificationType } from "@prisma/client";
 
 export type NotificationItem = {
@@ -92,7 +93,13 @@ export function NotificationCenterDropdown({
   const router = useRouter();
   const { dict, locale, isRtl } = useI18n();
   const [open, setOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const [prevInitialUnread, setPrevInitialUnread] = useState(initialUnreadCount);
+  const [localUnread, setLocalUnread] = useState<number | null>(null);
+  if (initialUnreadCount !== prevInitialUnread) {
+    setPrevInitialUnread(initialUnreadCount);
+    setLocalUnread(null);
+  }
+  const unreadCount = localUnread ?? initialUnreadCount;
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -101,18 +108,13 @@ export function NotificationCenterDropdown({
   const containerRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Sync unread count if parent prop changes
-  useEffect(() => {
-    setUnreadCount(initialUnreadCount);
-  }, [initialUnreadCount]);
-
   // Load recent notifications when dropdown is opened
   const loadNotifications = useCallback(async () => {
     setIsLoading(true);
     try {
       const res = await fetchRecentNotificationsAction(8);
       setItems(res.items);
-      setUnreadCount(res.unread);
+      setLocalUnread(res.unread);
       setHasLoaded(true);
     } catch {
       // Fallback
@@ -160,7 +162,7 @@ export function NotificationCenterDropdown({
       setItems((prev) =>
         prev.map((i) => (i.id === item.id ? { ...i, readAt: new Date().toISOString() } : i)),
       );
-      setUnreadCount((prev) => Math.max(0, prev - 1));
+      setLocalUnread((prev) => Math.max(0, (prev ?? initialUnreadCount) - 1));
 
       // Server update
       startTransition(async () => {
@@ -182,7 +184,7 @@ export function NotificationCenterDropdown({
 
     // Optimistic update
     setItems((prev) => prev.map((i) => ({ ...i, readAt: i.readAt || new Date().toISOString() })));
-    setUnreadCount(0);
+    setLocalUnread(0);
 
     // Server update
     startTransition(async () => {
@@ -280,8 +282,12 @@ export function NotificationCenterDropdown({
               </div>
             ) : (
               items.map((item) => {
+                const displayItem =
+                  item.type === "ORDER_STATUS"
+                    ? { ...item, ...localizeDeliveryFailedNotification(item, locale) }
+                    : item;
                 const isUnread = item.readAt === null;
-                const { Icon, bgColor, textColor } = getNotificationIcon(item);
+                const { Icon, bgColor, textColor } = getNotificationIcon(displayItem);
                 const relTime = formatRelativeTime(item.createdAt, now, locale);
 
                 return (
@@ -324,14 +330,14 @@ export function NotificationCenterDropdown({
                             isUnread ? "font-semibold text-foreground" : "font-medium text-foreground/80",
                           )}
                         >
-                          {item.title}
+                          {displayItem.title}
                         </p>
                         <span className="text-[10px] text-muted-foreground/80 shrink-0 font-normal">
                           {relTime}
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                        {item.body}
+                        {displayItem.body}
                       </p>
                     </div>
 

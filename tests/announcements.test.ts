@@ -401,7 +401,7 @@ describe("Popup Non-Repeating & Persistence Verification", () => {
         buttonText: "Voir",
         buttonUrl: "/info",
         imageUrl: null,
-      } as unknown as any,
+      } as unknown as Awaited<ReturnType<typeof prisma.announcement.findMany>>[number],
     ]);
 
     vi.spyOn(prisma.partnerPopupEvent, "create").mockResolvedValue({
@@ -574,7 +574,7 @@ describe("Performance Level Upgrade Notification & Idempotency", () => {
     vi.spyOn(prisma.systemSetting, "findUnique").mockResolvedValue({
       key: "user.user-ar.locale",
       value: "ar",
-    } as unknown as any);
+    } as unknown as Awaited<ReturnType<typeof prisma.systemSetting.findUnique>>);
 
     const upsertSpy = vi.spyOn(prisma.partnerPopupEvent, "upsert").mockResolvedValue({
       id: "popup-ar",

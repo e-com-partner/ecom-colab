@@ -223,7 +223,11 @@ async function settleDueEarningsInTransaction(
   });
 
   if (due.length === 0) {
-    return { settled: 0, partners: [] as string[] };
+    return {
+      settled: 0,
+      partners: [] as string[],
+      pushTasks: [] as Array<{ partnerId: string; count: number; idempotencyKey: string }>,
+    };
   }
 
   const updateResult = await db.financialTransaction.updateMany({
@@ -373,41 +377,42 @@ async function settleDueEarningsInTransaction(
     }
   }
 
-  const releasedByPartner = new Map<string, number>();
+  const releasedByPartner = new Map<string, { count: number; firstTxId: string }>();
 
   for (const row of due) {
-    releasedByPartner.set(
-      row.partnerId,
-      (releasedByPartner.get(row.partnerId) ?? 0) + 1,
-    );
+    const entry = releasedByPartner.get(row.partnerId);
+    if (entry) {
+      entry.count += 1;
+    } else {
+      releasedByPartner.set(row.partnerId, { count: 1, firstTxId: row.id });
+    }
   }
 
-  for (const [partnerId, count] of releasedByPartner) {
+  const pushTasks: Array<{ partnerId: string; count: number; idempotencyKey: string }> = [];
+
+  for (const [partnerId, info] of releasedByPartner) {
+    const idempotencyKey = `balance-updated:${partnerId}:${info.firstTxId}`;
     await notifyPartnerAccount(db, partnerId, {
       type: "SETTLEMENT",
+      eventType: "BALANCE_UPDATED",
       title: "Gains débloqués",
       body:
-        count === 1
+        info.count === 1
           ? "1 gain est désormais disponible et retirable dans votre portefeuille."
-          : `${count} gains sont désormais disponibles et retirables dans votre portefeuille.`,
-      link: "/portefeuille",
-    });
-    await dispatchPartnerPushEvent(partnerId, {
-      eventType: "BALANCE_UPDATED",
-      title: "💰 Gains débloqués",
-      body:
-        count === 1
-          ? "1 gain est désormais disponible dans votre portefeuille."
-          : `${count} gains sont désormais disponibles dans votre portefeuille.`,
+          : `${info.count} gains sont désormais disponibles et retirables dans votre portefeuille.`,
       link: "/portefeuille",
       relatedEntityType: "Wallet",
       relatedEntityId: partnerId,
+      idempotencyKey,
+      deliveryStatus: "PENDING",
     });
+    pushTasks.push({ partnerId, count: info.count, idempotencyKey });
   }
 
   return {
     settled: due.length,
     partners,
+    pushTasks,
   };
 }
 
@@ -416,29 +421,43 @@ export async function settleDueEarnings(
 ) {
   const now = opts.now ?? new Date();
 
-  // Preserve compatibility with existing tests using a mock DB.
-  if (opts.db) {
-    return settleDueEarningsInTransaction(
-      opts.db as Prisma.TransactionClient,
-      now,
-      { forceAll: opts.forceAll, transactionId: opts.transactionId },
-    );
+  const { settled, partners, pushTasks } = opts.db
+    ? await settleDueEarningsInTransaction(
+        opts.db as Prisma.TransactionClient,
+        now,
+        { forceAll: opts.forceAll, transactionId: opts.transactionId },
+      )
+    : await prisma.$transaction(
+        async (tx) => {
+          await tx.$executeRaw`
+            SELECT pg_advisory_xact_lock(741852963)
+          `;
+
+          return settleDueEarningsInTransaction(tx, now, {
+            forceAll: opts.forceAll,
+            transactionId: opts.transactionId,
+          });
+        },
+        { timeout: 30000 },
+      );
+
+  for (const task of pushTasks) {
+    await dispatchPartnerPushEvent(task.partnerId, {
+      eventType: "BALANCE_UPDATED",
+      title: "💰 Gains débloqués",
+      body:
+        task.count === 1
+          ? "1 gain est désormais disponible dans votre portefeuille."
+          : `${task.count} gains sont désormais disponibles dans votre portefeuille.`,
+      link: "/portefeuille",
+      relatedEntityType: "Wallet",
+      relatedEntityId: task.partnerId,
+      idempotencyKey: task.idempotencyKey,
+      reuseExistingNotification: true,
+    });
   }
 
-  // Production: serialize settlement executions and make all changes atomic.
-  return prisma.$transaction(
-    async (tx) => {
-      await tx.$executeRaw`
-        SELECT pg_advisory_xact_lock(741852963)
-      `;
-
-      return settleDueEarningsInTransaction(tx, now, {
-        forceAll: opts.forceAll,
-        transactionId: opts.transactionId,
-      });
-    },
-    { timeout: 30000 },
-  );
+  return { settled, partners };
 }
 /**
  * REFUSED / RETURNED → applies the configured return-cost rule to the ledger.

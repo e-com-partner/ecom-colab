@@ -826,6 +826,87 @@ describe("return cost rule variants (system setting)", () => {
         }),
       ).toBe(1);
       expect(Number((await walletOf()).availableBalance)).toBeCloseTo(balBeforeAttempt - 1.2, 3);
+
+      // 8) Cancelling ON_HOLD pre-shipment restores stock (0 return fee),
+      //    while cancelling ON_HOLD post-shipment (including after DELIVERY_FAILED)
+      //    does NOT restock, records restocked: false in audit, and keeps return fees.
+      const stockBeforePreHold = (await prisma.product.findUniqueOrThrow({ where: { id: productId } }))
+        .stockQuantity;
+      const preHoldOrder = await makeOrder();
+      await advance(preHoldOrder.id, ["VALIDATED", "PREPARING"]);
+      const stockAfterPreCreate = (await prisma.product.findUniqueOrThrow({ where: { id: productId } }))
+        .stockQuantity;
+      expect(stockAfterPreCreate).toBe(stockBeforePreHold - 1);
+
+      await changeOrderStatus({
+        orderId: preHoldOrder.id,
+        to: "ON_HOLD",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Suspendue avant expédition",
+      });
+      await changeOrderStatus({
+        orderId: preHoldOrder.id,
+        to: "CANCELLED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Annulée avant expédition",
+      });
+      const stockAfterPreCancel = (await prisma.product.findUniqueOrThrow({ where: { id: productId } }))
+        .stockQuantity;
+      expect(stockAfterPreCancel).toBe(stockBeforePreHold);
+      const preCancelAudit = await prisma.auditLog.findFirstOrThrow({
+        where: { entityId: preHoldOrder.id, action: "ORDER_STATUS_CHANGED" },
+        orderBy: { createdAt: "desc" },
+      });
+      expect((preCancelAudit.after as { restocked?: boolean }).restocked).toBe(true);
+
+      const postHoldFailedOrder = await makeOrder();
+      await advance(postHoldFailedOrder.id, PIPELINE);
+      await changeOrderStatus({
+        orderId: postHoldFailedOrder.id,
+        to: "DELIVERY_FAILED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Client injoignable",
+      });
+      const stockBeforePostHoldCancel = (
+        await prisma.product.findUniqueOrThrow({ where: { id: productId } })
+      ).stockQuantity;
+      const balBeforePostHoldCancel = Number((await walletOf()).availableBalance);
+
+      await changeOrderStatus({
+        orderId: postHoldFailedOrder.id,
+        to: "ON_HOLD",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "En attente suite échec",
+      });
+      await changeOrderStatus({
+        orderId: postHoldFailedOrder.id,
+        to: "CANCELLED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Annulation post-échec de livraison",
+      });
+      const stockAfterPostHoldCancel = (
+        await prisma.product.findUniqueOrThrow({ where: { id: productId } })
+      ).stockQuantity;
+      expect(stockAfterPostHoldCancel).toBe(stockBeforePostHoldCancel);
+      const postCancelAudit = await prisma.auditLog.findFirstOrThrow({
+        where: { entityId: postHoldFailedOrder.id, action: "ORDER_STATUS_CHANGED" },
+        orderBy: { createdAt: "desc" },
+      });
+      expect((postCancelAudit.after as { restocked?: boolean }).restocked).toBe(false);
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: postHoldFailedOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(1);
+      expect(Number((await walletOf()).availableBalance)).toBeCloseTo(
+        balBeforePostHoldCancel - 1.2,
+        3,
+      );
     } finally {
       await prisma.partner.update({
         where: { id: partnerId },
