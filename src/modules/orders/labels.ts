@@ -122,6 +122,19 @@ export function buildEarningReversalBody(
   return `${reversal}${charge} Règle appliquée : ${rule}.`;
 }
 
+/**
+ * Body for the EARNING notification raised when return fees are debited from a
+ * partner's balance without an earning reversal (e.g. SHARED_4_DT or delivery fee).
+ */
+export function buildReturnCostDebitBody(
+  chargedAmount: string,
+  rule: string,
+): string {
+  return rule === "SHARED_4_DT"
+    ? `Frais de retour débités : ${chargedAmount} DT (votre part sur 4.000 DT).`
+    : `Frais de retour débités : ${chargedAmount} DT (${rule}).`;
+}
+
 /** Tunisian governorates (for order/customer forms). */
 export const GOVERNORATES = [
   "Ariana",

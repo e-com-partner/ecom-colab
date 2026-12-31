@@ -13,7 +13,12 @@ import {
   dispatchPartnerPushEvent,
 } from "@/modules/push/service";
 import type { PushEventKey } from "@/modules/push/events";
-import { buildEarningReversalBody, buildStatusBody, ORDER_STATUS_LABELS } from "@/modules/orders/labels";
+import {
+  buildEarningReversalBody,
+  buildReturnCostDebitBody,
+  buildStatusBody,
+  ORDER_STATUS_LABELS,
+} from "@/modules/orders/labels";
 import { checkAndQualifyOrder } from "@/modules/referrals/qualification";
 import { ensureOrderReferralCommission } from "@/modules/finance/referral-commissions";
 import { checkTransition } from "./transitions";
@@ -158,12 +163,19 @@ export async function changeOrderStatus(opts: {
       };
     }
 
-    if (to === "REFUSED" || to === "RETURNED") {
+    const wasShippedBeforeHold =
+      order.status === "ON_HOLD" &&
+      (Boolean(order.shipment?.shippedAt) ||
+        order.statusBeforeHold === "SHIPPED" ||
+        order.statusBeforeHold === "IN_DELIVERY");
+
+    if (to === "REFUSED" || to === "RETURNED" || (to === "CANCELLED" && wasShippedBeforeHold)) {
       const cost = await applyReturnCostRule(tx, {
         id: orderId,
         partnerId: order.partnerId,
         deliveryCost: order.deliveryCost,
         status: order.status,
+        statusBeforeHold: order.statusBeforeHold,
         shipment: order.shipment,
         returnFeePolicy: order.returnFeePolicy,
         returnFeeTotal: order.returnFeeTotal,
@@ -173,33 +185,37 @@ export async function changeOrderStatus(opts: {
         partnerEarning: order.partnerEarning,
         contribution: order.contribution,
       });
-      // Handle ConfirmationLiability for confirmed PLATFORM_SERVICE orders:
-      // - REFUSED -> CUSTOMER_REFUSAL (Partner liable by default, DUE)
-      // - RETURNED -> UNDETERMINED (PENDING_REVIEW for Admin)
-      const liability = await tx.confirmationLiability.findUnique({
-        where: { orderId },
-      });
-      if (liability && (liability.feeStatus === "PENDING" || liability.feeStatus === "PENDING_REVIEW")) {
-        if (to === "REFUSED") {
-          await tx.confirmationLiability.update({
-            where: { id: liability.id },
-            data: {
-              decision: "CUSTOMER_REFUSAL",
-              feeStatus: "DUE",
-              decisionReason: "Refus client après confirmation (responsabilité partenaire par défaut).",
-            },
-          });
-          await recoverPartnerLiabilities(tx, order.partnerId);
-        } else {
-          await tx.confirmationLiability.update({
-            where: { id: liability.id },
-            data: {
-              decision: "UNDETERMINED",
-              feeStatus: "PENDING_REVIEW",
-            },
-          });
+
+      if (to === "REFUSED" || to === "RETURNED") {
+        // Handle ConfirmationLiability for confirmed PLATFORM_SERVICE orders:
+        // - REFUSED -> CUSTOMER_REFUSAL (Partner liable by default, DUE)
+        // - RETURNED -> UNDETERMINED (PENDING_REVIEW for Admin)
+        const liability = await tx.confirmationLiability.findUnique({
+          where: { orderId },
+        });
+        if (liability && (liability.feeStatus === "PENDING" || liability.feeStatus === "PENDING_REVIEW")) {
+          if (to === "REFUSED") {
+            await tx.confirmationLiability.update({
+              where: { id: liability.id },
+              data: {
+                decision: "CUSTOMER_REFUSAL",
+                feeStatus: "DUE",
+                decisionReason: "Refus client après confirmation (responsabilité partenaire par défaut).",
+              },
+            });
+            await recoverPartnerLiabilities(tx, order.partnerId);
+          } else {
+            await tx.confirmationLiability.update({
+              where: { id: liability.id },
+              data: {
+                decision: "UNDETERMINED",
+                feeStatus: "PENDING_REVIEW",
+              },
+            });
+          }
         }
       }
+
       financeNote = {
         rule: cost.rule,
         charged: cost.charged.toFixed(3),
@@ -208,8 +224,8 @@ export async function changeOrderStatus(opts: {
         sharedReturnCharge: cost.sharedReturnCharge?.toFixed(3) ?? null,
       };
 
-      // A reversal is a distinct, money-affecting event: the partner must be
-      // told how much was clawed back, not just that the parcel came back.
+      // Always notify the partner of the exact money-affecting amount:
+      // either an earning reversal or a return-fee debit.
       if (cost.reversedEarning && cost.reversedEarning.gt(0)) {
         await notifyPartnerAccount(tx, order.partnerId, {
           type: "EARNING",
@@ -220,6 +236,13 @@ export async function changeOrderStatus(opts: {
             cost.charged.toFixed(3),
             cost.rule,
           ),
+          link: "/portefeuille",
+        });
+      } else if (cost.charged.gt(0)) {
+        await notifyPartnerAccount(tx, order.partnerId, {
+          type: "EARNING",
+          title: `Frais de retour débités — commande #${order.orderNumber}`,
+          body: buildReturnCostDebitBody(cost.charged.toFixed(3), cost.rule),
           link: "/portefeuille",
         });
       }

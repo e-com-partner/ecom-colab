@@ -61,7 +61,8 @@ const TERMS_COPY: Record<
         title: "4. Traitement logistique, livraisons et retours",
         paragraphs: [
           "Les commandes confirmées et validées passent par les étapes de préparation, emballage, expédition et livraison. Les transitions de statut sont contrôlées côté serveur selon le rôle de chaque intervenant.",
-          "En cas de commande refusée ou retournée avant livraison finale, le traitement financier applique la règle de coût de retour configurée dans les paramètres de la plateforme (par défaut ou selon le paramétrage actif défini par l'administration).",
+          "En cas de commande refusée, retournée ou annulée après expédition (y compris depuis le statut en attente), un frais de retour de 4,000 DT s'applique selon la règle en vigueur, réparti entre le partenaire et la plateforme selon le ratio de commission de cette commande (0 DT pour une annulation avant expédition).",
+          "Lorsque les frais de retour applicables sont débités, le solde disponible du partenaire peut devenir négatif et sera automatiquement récupéré sur les gains futurs.",
         ],
       },
       {
@@ -120,7 +121,8 @@ const TERMS_COPY: Record<
         title: "4. Fulfilment, Deliveries, and Returns",
         paragraphs: [
           "Confirmed and validated orders proceed through preparation, packaging, shipping, and delivery stages. Status transitions are enforced server-side according to each user's role.",
-          "When an order is refused or returned during delivery, financial handling follows the return-cost rule configured in platform settings by the administration.",
+          "When a shipped order is refused, returned, or cancelled after dispatch (including from hold status), a 4.000 DT return fee applies under the active platform rule, split between the partner and the platform according to that order's commission ratio (0 DT for pre-shipment cancellations).",
+          "When applicable return fees are debited, the partner's available balance may go negative and will be recovered automatically from future earnings.",
         ],
       },
       {
@@ -178,7 +180,8 @@ const TERMS_COPY: Record<
         title: "4. اللوجستيك والتوصيل والمرتجعات",
         paragraphs: [
           "تمر الطلبات المؤكدة والمعتمدة بمراحل التحضير والتغليف والشحن والتوصيل وفق صلاحيات مضبوطة على الخادم.",
-          "في حال رفض الطرد أو إرجاعه قبل التسليم النهائي، تُطبق قاعدة تكلفة الإرجاع المضبوطة من قبل الإدارة في إعدادات المنصة.",
+          "في حال رفض الطلبية أو إرجاعها أو إلغائها بعد الشحن (بما في ذلك بعد التعليق)، يُطبق رسم إرجاع قدره 4.000 د.ت وفق القاعدة المعتمدة، ويُوزع بين الشريك والمنصة حسب نسبة العمولة الخاصة بتلك الطلبية (0 د.ت عند الإلغاء قبل الشحن).",
+          "عند خصم رسوم الإرجاع المستحقة، يمكن أن يصبح الرصيد المتاح للشريك سالباً وسيتم استرداده تلقائياً من الأرباح المستقبلية.",
         ],
       },
       {

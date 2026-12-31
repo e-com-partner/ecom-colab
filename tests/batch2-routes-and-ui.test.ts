@@ -156,6 +156,15 @@ describe("Batch 2 — Settings System Health link & English/Arabic/French Hub St
     expect(terms).not.toContain("fixées par l'exploitant");
     expect(terms).toContain("Brandita Lab");
     expect(terms).toContain("ecom.partenaire@gmail.com");
+    expect(terms).toContain("4,000 DT");
+    expect(terms).toContain("4.000 DT");
+    expect(terms).toContain("4.000 د.ت");
+    expect(terms).toContain("négatif");
+    expect(terms).toContain("negative");
+    expect(terms).toContain("سالباً");
+
+    const authShell = readSource("src/components/auth/auth-split-shell.tsx");
+    expect(authShell).toContain("left-4 lg:left-auto lg:right-4");
 
     const schema = readSource("prisma/schema.prisma");
     expect(schema).toContain("model RateLimitBucket");

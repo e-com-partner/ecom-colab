@@ -8,6 +8,7 @@ import {
 } from "@/modules/notifications/labels";
 import {
   buildEarningReversalBody,
+  buildReturnCostDebitBody,
   buildStatusBody,
 } from "@/modules/orders/labels";
 import {
@@ -187,5 +188,13 @@ describe("buildEarningReversalBody", () => {
       .toContain("7.000");
     expect(buildEarningReversalBody("13.200", "13.200", "0.000", "NO_COST"))
       .not.toMatch(/Frais de retour/);
+  });
+});
+
+describe("buildReturnCostDebitBody", () => {
+  it("reports the exact debited partner share for SHARED_4_DT and generic rules", () => {
+    expect(buildReturnCostDebitBody("1.200", "SHARED_4_DT")).toContain("1.200 DT");
+    expect(buildReturnCostDebitBody("1.200", "SHARED_4_DT")).toContain("4.000 DT");
+    expect(buildReturnCostDebitBody("7.000", "REVERSE_PLUS_DELIVERY")).toContain("7.000 DT");
   });
 });

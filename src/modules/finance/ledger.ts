@@ -451,6 +451,7 @@ export async function applyReturnCostRule(
     partnerId: string;
     deliveryCost: Prisma.Decimal | string | number;
     status?: string;
+    statusBeforeHold?: string | null;
     shipment?: { shippedAt: Date | null } | null;
     returnFeePolicy?: string | null;
     returnFeeTotal?: Prisma.Decimal | string | number | null;
@@ -470,10 +471,14 @@ export async function applyReturnCostRule(
   // Load return-fee policy snapshot & shipment proof when caller only passed summary fields.
   let policy = order.returnFeePolicy;
   let partnerShare = order.returnFeePartnerShare;
+  const shippedStatuses = new Set(["SHIPPED", "IN_DELIVERY"]);
+  const hasShippedStatus = (st?: string | null, beforeHold?: string | null) =>
+    shippedStatuses.has(st ?? "") ||
+    (st === "ON_HOLD" && shippedStatuses.has(beforeHold ?? ""));
+
   let shippedBeforeReturn =
     Boolean(order.shipment?.shippedAt) ||
-    order.status === "IN_DELIVERY" ||
-    order.status === "SHIPPED";
+    hasShippedStatus(order.status, order.statusBeforeHold);
 
   if (
     policy === undefined &&
@@ -483,6 +488,7 @@ export async function applyReturnCostRule(
       where: { id: order.id },
       select: {
         status: true,
+        statusBeforeHold: true,
         returnFeePolicy: true,
         returnFeeTotal: true,
         returnFeePartnerShare: true,
@@ -498,8 +504,7 @@ export async function applyReturnCostRule(
       partnerShare = meta.returnFeePartnerShare;
       shippedBeforeReturn =
         Boolean(meta.shipment?.shippedAt) ||
-        meta.status === "IN_DELIVERY" ||
-        meta.status === "SHIPPED";
+        hasShippedStatus(meta.status, meta.statusBeforeHold);
       if (
         policy === SHARED_RETURN_FEE_POLICY &&
         partnerShare == null

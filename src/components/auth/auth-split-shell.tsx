@@ -70,11 +70,11 @@ function AuthSplitShellInner({
       dir="ltr"
       className="relative min-h-screen w-full bg-background text-foreground antialiased selection:bg-primary/20 selection:text-primary flex flex-col justify-between"
     >
-      {/* Top action controls (Floating: Language & Theme) */}
+      {/* Top action controls (Floating: Language & Theme). On lg+ desktop keep above the right form pane so it never overlaps the top-left brand logo. */}
       <header
         className={cn(
           "fixed top-4 z-50 flex items-center gap-2",
-          isRtl ? "left-4" : "right-4"
+          isRtl ? "left-4 lg:left-auto lg:right-4" : "right-4"
         )}
       >
         <AuthLanguageToggle />
@@ -177,7 +177,7 @@ function AuthSplitShellInner({
           <div
             dir="ltr"
             className={cn(
-              "mb-6 flex flex-col items-center gap-2 w-full max-w-md pt-8",
+              "mb-6 flex flex-col items-center gap-2 w-full max-w-md pt-12 lg:pt-8",
               showMarketing ? "lg:hidden" : "flex"
             )}
           >

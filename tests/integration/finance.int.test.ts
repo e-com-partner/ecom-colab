@@ -3,6 +3,8 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { PrismaClient, type OrderStatus, type Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createOrder } from "@/modules/orders/create";
+import { confirmServiceOrder } from "@/modules/confirmation/service";
+import { getConfirmationPricing, updateConfirmationPricing } from "@/modules/confirmation/pricing";
 import { changeOrderStatus } from "@/modules/orders/status";
 import {
   applyReturnCostRule,
@@ -185,6 +187,17 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await restoreSettings();
+  await prisma.confirmationLiabilityRecovery.deleteMany({
+    where: { liability: { partnerId } },
+  });
+  await prisma.confirmationLiability.deleteMany({ where: { partnerId } });
+  await prisma.confirmationAgentLedger.deleteMany({ where: { partnerId } });
+  await prisma.confirmationCallAttempt.deleteMany({
+    where: { order: { partnerId } },
+  });
+  await prisma.notification.deleteMany({
+    where: { userId: { in: [adminId, partnerUserId] } },
+  });
   await prisma.financialTransaction.deleteMany({ where: { partnerId } });
   await prisma.withdrawal.deleteMany({ where: { partnerId } });
   await prisma.return.deleteMany({ where: { order: { partnerId } } });
@@ -544,6 +557,142 @@ describe("return cost rule variants (system setting)", () => {
       expect(dec((await walletOf()).availableBalance)).toBe(
         (earningAmount - 1.2).toFixed(3),
       );
+
+      // 5) Shipped -> ON_HOLD -> CANCELLED charges 1.200 DT AND notifies partner of exact debit;
+      //    Pre-shipment PREPARING -> ON_HOLD -> CANCELLED charges 0 DT and sends no EARNING debit notice.
+      await prisma.notification.deleteMany({
+        where: { userId: partnerUserId, type: "EARNING" },
+      });
+      const balBeforeHold = Number((await walletOf()).availableBalance);
+
+      const preShipHoldOrder = await makeOrder();
+      await advance(preShipHoldOrder.id, ["VALIDATED", "PREPARING"] as OrderStatus[]);
+      await changeOrderStatus({
+        orderId: preShipHoldOrder.id,
+        to: "ON_HOLD",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Mise en attente avant expédition",
+      });
+      await changeOrderStatus({
+        orderId: preShipHoldOrder.id,
+        to: "CANCELLED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Annulation avant expédition depuis ON_HOLD",
+      });
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: preShipHoldOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(0);
+      expect(Number((await walletOf()).availableBalance)).toBeCloseTo(balBeforeHold, 3);
+      expect(
+        await prisma.notification.count({
+          where: { userId: partnerUserId, type: "EARNING" },
+        }),
+      ).toBe(0);
+
+      const shippedHoldOrder = await makeOrder();
+      await advance(shippedHoldOrder.id, PIPELINE);
+      await changeOrderStatus({
+        orderId: shippedHoldOrder.id,
+        to: "ON_HOLD",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Mise en attente après expédition",
+      });
+      await changeOrderStatus({
+        orderId: shippedHoldOrder.id,
+        to: "CANCELLED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Annulation après expédition depuis ON_HOLD",
+      });
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: shippedHoldOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(1);
+      expect(Number((await walletOf()).availableBalance)).toBeCloseTo(balBeforeHold - 1.2, 3);
+      const debitNotices = await prisma.notification.findMany({
+        where: { userId: partnerUserId, type: "EARNING" },
+      });
+      expect(debitNotices).toHaveLength(1);
+      expect(debitNotices[0].body).toContain("1.200 DT");
+
+      // 6) PLATFORM_SERVICE order confirmed at 1.000 DT then REFUSED after shipment:
+      //    applies BOTH confirmation fee (1.000 DT) + dynamic partner share of 4 DT by ratio
+      //    (never hardcoded 2.200 DT across ratios: 25% -> 1.000 + 1.000 = 2.000; 30% -> 1.000 + 1.200 = 2.200).
+      const prevPricing = await getConfirmationPricing(prisma);
+      await updateConfirmationPricing(adminId, {
+        serviceFee: 1.0,
+        agentEarning: 0.8,
+        platformRevenue: 0.2,
+        reason: "Test 1 DT confirmation + dynamic 4 DT return share",
+      });
+      try {
+        for (const pct of [25, 30] as const) {
+          await prisma.partner.update({
+            where: { id: partnerId },
+            data: { defaultCommissionValue: pct },
+          });
+          // Seed sufficient positive available balance before each case.
+          const topUp = await deliver();
+          await makeDue(topUp.id);
+          await settleDueEarnings();
+          const startBal = Number((await walletOf()).availableBalance);
+
+          counter++;
+          const platOrder = await createOrder(
+            {
+              productId,
+              quantity: 1,
+              sellingPrice: 60,
+              customerFullName: `Plat Refused ${counter}`,
+              phone: `33${String(2000000 + counter).slice(-6)}`,
+              governorate: "Tunis",
+              city: "Ariana",
+              address: `${counter} rue Confirmation`,
+              notes: "",
+              confirmed: "on",
+              confirmationMethod: "PLATFORM_SERVICE",
+            } as never,
+            { partnerId, actorId: partnerUserId },
+          );
+          await confirmServiceOrder(
+            { orderId: platOrder.id },
+            { id: adminId, role: "ADMIN" },
+          );
+          await advance(platOrder.id, PIPELINE);
+          await changeOrderStatus({
+            orderId: platOrder.id,
+            to: "REFUSED",
+            actorId: adminId,
+            role: "ADMIN",
+            reason: `Refus client avec confirmation plateforme (${pct}%)`,
+          });
+
+          const expectedShare = Number((4 * (pct / 100)).toFixed(3));
+          const expectedTotal = Number((1 + expectedShare).toFixed(3));
+          const liab = await prisma.confirmationLiability.findUniqueOrThrow({
+            where: { orderId: platOrder.id },
+          });
+          expect(liab.decision).toBe("CUSTOMER_REFUSAL");
+          expect(dec(liab.originalFee)).toBe("1.000");
+          expect(Number((await walletOf()).availableBalance)).toBeCloseTo(
+            startBal - expectedTotal,
+            3,
+          );
+        }
+      } finally {
+        await updateConfirmationPricing(adminId, {
+          serviceFee: Number(prevPricing.serviceFee),
+          agentEarning: Number(prevPricing.agentEarning),
+          platformRevenue: Number(prevPricing.platformRevenue),
+          reason: "Restore confirmation pricing",
+        });
+      }
     } finally {
       await prisma.partner.update({
         where: { id: partnerId },
