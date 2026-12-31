@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertCircle } from "lucide-react";
 import type { OrderStatus, Role } from "@prisma/client";
 import { availableTransitions } from "@/modules/orders/transitions";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/labels";
@@ -149,6 +149,30 @@ export function OrderStatusActions({
           </Button>
         </form>
       )}
+
+      {!state.ok && state.error ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="font-medium break-words">{state.error}</p>
+            {state.error.includes("Livraison / colis") ? (
+              <a
+                href="#livraison"
+                className="inline-block font-semibold underline underline-offset-2 hover:opacity-80"
+              >
+                {locale === "ar"
+                  ? "الانتقال إلى قسم التوصيل / الطرد"
+                  : locale === "en"
+                    ? "Go to Delivery / Parcel section"
+                    : "Saisir dans le bloc Livraison / colis"}
+              </a>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Pagination } from "@/components/ui/pagination";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { Badge } from "@/components/ui/badge";
 import {
   Table,
   TableBody,
@@ -127,9 +128,19 @@ export default async function LogisticsPage({
               </TableCell>
               {lane.key === "SHIPPED" || lane.key === "IN_DELIVERY" || lane.key === "DELIVERY_FAILED" ? (
                 <TableCell className="text-xs text-muted-foreground">
-                  {o.shipment?.trackingNumber
-                    ? `${o.shipment.carrier ?? ""} ${o.shipment.trackingNumber}`
-                    : "—"}
+                  {o.shipment?.trackingNumber?.trim() ? (
+                    `${o.shipment.carrier ? `${o.shipment.carrier} ` : ""}${o.shipment.trackingNumber.trim()}`
+                  ) : lane.key === "SHIPPED" ? (
+                    <Badge variant="warning" className="whitespace-nowrap">
+                      {locale === "ar"
+                        ? "رقم التتبع مفقود"
+                        : locale === "en"
+                          ? "Tracking number missing"
+                          : "N° de suivi manquant"}
+                    </Badge>
+                  ) : (
+                    "—"
+                  )}
                 </TableCell>
               ) : null}
               {lane.key === "RETURNS" ? (

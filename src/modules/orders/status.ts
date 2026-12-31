@@ -85,6 +85,15 @@ export async function changeOrderStatus(opts: {
     );
     if (!check.ok) throw new StatusError(check.error);
 
+    if (order.status === "SHIPPED" && to === "IN_DELIVERY") {
+      const tracking = order.shipment?.trackingNumber?.trim() ?? "";
+      if (!tracking) {
+        throw new StatusError(
+          `La commande #${order.orderNumber} ne peut pas passer « En livraison » sans numéro de suivi (bloc Livraison / colis).`,
+        );
+      }
+    }
+
     const transition = check.transition;
     const isResume = transition === "RESUME";
     const reasonRequired = transition !== "RESUME" && transition.reason === "REQUIRED";

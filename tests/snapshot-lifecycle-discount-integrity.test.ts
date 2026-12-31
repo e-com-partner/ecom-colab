@@ -555,6 +555,7 @@ describe("FINAL VERIFICATION: InitialSnapshot vs FinalSnapshot Lifecycle & Disco
     });
     expect(JSON.stringify(env.getOrder().finalSnapshot)).toBe(frozenFinalSnapshot);
 
+    env.getOrder().shipment = { trackingNumber: "TRK-1001" } as never;
     await changeOrderStatus({
       orderId: order.id,
       to: "IN_DELIVERY",

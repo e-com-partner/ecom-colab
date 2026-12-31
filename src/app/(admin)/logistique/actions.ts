@@ -15,6 +15,7 @@ export type LogisticsState = {
   error?: string;
   applied?: number;
   failed?: number;
+  failedItems?: { orderId: string; error: string }[];
 };
 
 function str(v: FormDataEntryValue | null): string {
@@ -48,6 +49,7 @@ export async function bulkAdvance(
         ok: true,
         applied: result.applied,
         failed: result.failed.length,
+        failedItems: result.failed,
         message:
           `${result.applied} commande(s) mise(s) à jour.` +
           (result.failed.length
@@ -60,6 +62,7 @@ export async function bulkAdvance(
       error:
         result.failed[0]?.error ?? "Aucune commande n'a pu être mise à jour.",
       failed: result.failed.length,
+      failedItems: result.failed,
     };
   } catch (e) {
     if (e instanceof StatusError) return { ok: false, error: e.message };

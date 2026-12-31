@@ -64,6 +64,12 @@ async function makeOrder() {
 
 async function advance(orderId: string, statuses: OrderStatus[]) {
   for (const to of statuses) {
+    if (to === "IN_DELIVERY") {
+      await prisma.shipment.updateMany({
+        where: { orderId, trackingNumber: null },
+        data: { trackingNumber: `TRK-${orderId.slice(-6)}` },
+      });
+    }
     await changeOrderStatus({
       orderId,
       to,

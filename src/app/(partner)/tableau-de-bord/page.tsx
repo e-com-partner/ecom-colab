@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { AnimatedCard, AnimatedKpiValue } from "@/components/ui/animated-card";
 import { PartnerRecentOrders } from "./recent-orders";
 import { PartnerFinancialSummary } from "./summary-card";
+import { PartnerFirstOrderChecklist } from "./first-order-checklist";
 import { Wallet, TrendingUp, RotateCcw, PlusCircle, PackageCheck, ChevronRight } from "lucide-react";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -47,6 +48,19 @@ export default async function PartnerDashboardPage() {
           </Button>
         </div>
       </div>
+
+      {!data.onboarding.hasDeliveredOrder ? (
+        <PartnerFirstOrderChecklist
+          userId={user.id}
+          hasNonCancelledOrder={data.onboarding.hasNonCancelledOrder}
+          hasDeliveredOrder={data.onboarding.hasDeliveredOrder}
+          marketingKitHref={
+            data.onboarding.firstProductId
+              ? `/catalogue/${data.onboarding.firstProductId}#kit-marketing`
+              : "/catalogue"
+          }
+        />
+      ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Card 1 — Solde disponible */}

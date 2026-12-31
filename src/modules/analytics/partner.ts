@@ -52,8 +52,14 @@ async function loadPerfRows(partnerId: string) {
  * which is always taken from the session (never from user input).
  */
 export async function getPartnerDashboardData(partnerId: string) {
-  const [wallet, statusGroups, totalOrders, recentOrders, assignedProductsCount] =
-    await Promise.all([
+  const [
+    wallet,
+    statusGroups,
+    totalOrders,
+    recentOrders,
+    assignedProductsCount,
+    firstAssignedProduct,
+  ] = await Promise.all([
       prisma.wallet.findUnique({ where: { partnerId } }),
       prisma.order.groupBy({
         by: ["status"],
@@ -77,11 +83,23 @@ export async function getPartnerDashboardData(partnerId: string) {
         },
       }),
       prisma.partnerProduct.count({ where: { partnerId, status: "ACTIVE" } }),
+      prisma.partnerProduct.findFirst({
+        where: { partnerId, status: "ACTIVE", product: { status: "ACTIVE" } },
+        orderBy: [
+          { product: { marketingAssets: { _count: "desc" } } },
+          { assignedAt: "asc" },
+        ],
+        select: { productId: true },
+      }),
     ]);
 
   const counts = Object.fromEntries(
     statusGroups.map((g) => [g.status, g._count._all]),
   ) as OrderStatusCounts;
+  const nonCancelledOrders = statusGroups.reduce(
+    (sum, g) => (g.status === "CANCELLED" ? sum : sum + g._count._all),
+    0,
+  );
   const summary = summarizeOrders(counts);
 
   return {
@@ -92,6 +110,11 @@ export async function getPartnerDashboardData(partnerId: string) {
       totalWithdrawn: n(wallet?.totalWithdrawn),
     },
     orders: { total: totalOrders, ...summary },
+    onboarding: {
+      hasNonCancelledOrder: nonCancelledOrders > 0,
+      hasDeliveredOrder: (counts.DELIVERED ?? 0) > 0,
+      firstProductId: firstAssignedProduct?.productId ?? null,
+    },
     assignedProductsCount,
     recentOrders: recentOrders.map((o) => ({
       id: o.id,

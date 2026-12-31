@@ -88,7 +88,7 @@ export default async function PartnerProductPage({
       />
 
       {/* Marketing kit */}
-      <section className="space-y-4">
+      <section id="kit-marketing" className="space-y-4">
         <div className="flex items-center gap-2">
           <Megaphone className="h-4 w-4 text-primary" />
           <h2 className="text-base font-semibold">Kit marketing</h2>

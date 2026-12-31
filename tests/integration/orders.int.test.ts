@@ -347,6 +347,12 @@ describe("Order lifecycle integration (spec §33)", () => {
       actorId: partnerAUserId,
     });
     for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY"] as const) {
+      if (hop === "IN_DELIVERY") {
+        await prisma.shipment.updateMany({
+          where: { orderId: o.id },
+          data: { trackingNumber: `TRK-${o.id.slice(-6)}` },
+        });
+      }
       await changeOrderStatus({ orderId: o.id, to: hop, actorId: adminId, role: "ADMIN" });
     }
     const delivered = await changeOrderStatus({

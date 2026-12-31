@@ -237,6 +237,12 @@ describe("Dynamic Confirmation Pricing — Real PostgreSQL Integration", () => {
     // Scenario H & I: Deliver & settle both -> Wallet & Agent Ledger reconcile
     for (const oid of [o1.id, o2.id]) {
       for (const st of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY", "DELIVERED"] as const) {
+        if (st === "IN_DELIVERY") {
+          await prisma.shipment.updateMany({
+            where: { orderId: oid },
+            data: { trackingNumber: `TRK-${oid.slice(-6)}` },
+          });
+        }
         await changeOrderStatus({ orderId: oid, to: st, actorId: adminId, role: "SUPER_ADMIN" });
       }
     }

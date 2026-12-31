@@ -276,6 +276,12 @@ describe("notifications — emitters fire on real business events", () => {
     });
     try {
       for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY"] as const) {
+        if (hop === "IN_DELIVERY") {
+          await prisma.shipment.updateMany({
+            where: { orderId: order.id },
+            data: { trackingNumber: `TRK-${order.id.slice(-6)}` },
+          });
+        }
         await changeOrderStatus({ orderId: order.id, to: hop, actorId: adminId, role: "ADMIN" });
       }
       await prisma.notification.deleteMany({ where: { userId: partnerAUserId } });
@@ -316,6 +322,12 @@ describe("notifications — emitters fire on real business events", () => {
       actorId: partnerAUserId,
     });
     for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY", "DELIVERED"] as const) {
+      if (hop === "IN_DELIVERY") {
+        await prisma.shipment.updateMany({
+          where: { orderId: order.id },
+          data: { trackingNumber: `TRK-${order.id.slice(-6)}` },
+        });
+      }
       await changeOrderStatus({ orderId: order.id, to: hop, actorId: adminId, role: "ADMIN" });
     }
     await prisma.financialTransaction.updateMany({

@@ -60,6 +60,21 @@ export function BulkLaneForm({
           {toLabel}
         </Button>
       </div>
+      {state.failedItems && state.failedItems.length > 0 ? (
+        <div
+          role="alert"
+          className="border-t border-destructive/20 bg-destructive/5 px-4 py-3 text-xs text-destructive"
+        >
+          <p className="font-semibold">
+            {state.failedItems.length} commande{state.failedItems.length > 1 ? "s" : ""} non mise{state.failedItems.length > 1 ? "s" : ""} à jour :
+          </p>
+          <ul className="mt-1 list-disc space-y-0.5 ps-4">
+            {state.failedItems.map((item) => (
+              <li key={item.orderId}>{item.error}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
     </form>
   );
 }
