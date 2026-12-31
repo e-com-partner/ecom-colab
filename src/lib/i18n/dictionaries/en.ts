@@ -134,6 +134,7 @@ export const en: TranslationDictionary = {
       PACKAGED: "Packaged",
       SHIPPED: "Shipped",
       IN_DELIVERY: "In Delivery",
+      DELIVERY_FAILED: "Delivery Failed",
       DELIVERED: "Delivered",
       REFUSED: "Refused",
       RETURNED: "Returned",

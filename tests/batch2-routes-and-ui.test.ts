@@ -196,5 +196,14 @@ describe("Batch 2 — Settings System Health link & English/Arabic/French Hub St
     expect(tg).toContain("getServerLocale");
     expect(tg).toContain("Telegram Integration");
     expect(tg).toContain("تكامل تيليجرام (Telegram)");
+
+    expect(fr.statuses.order.DELIVERY_FAILED).toBe("Échec de livraison");
+    expect(en.statuses.order.DELIVERY_FAILED).toBe("Delivery Failed");
+    expect(ar.statuses.order.DELIVERY_FAILED).toBe("فشل التوصيل");
+
+    const commissionForm = readSource("src/app/(admin)/parametres/commission/commission-form.tsx");
+    expect(commissionForm).toContain("resolveReturnCostRuleSelection");
+    expect(commissionForm).toContain("RETURN_COST_RULE_OPTIONS");
+    expect(commissionForm).not.toContain('"REVERSE_PENDING_EARNING"');
   });
 });

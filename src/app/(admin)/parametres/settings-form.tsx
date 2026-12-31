@@ -16,6 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { saveFinanceSettings, type SettingsState } from "./actions";
+import {
+  RETURN_COST_RULE_OPTIONS,
+  resolveReturnCostRuleSelection,
+} from "@/modules/settings/defaults";
 
 type SettingDTO = {
   key: string;
@@ -115,26 +119,16 @@ export function FinanceSettingsForm({
             <NativeSelect
               id="returnCostRule"
               name="returnCostRule"
-              defaultValue={String(
-                getValue("finance.return_cost_rule") ??
-                  "SHARED_4_DT",
+              defaultValue={resolveReturnCostRuleSelection(
+                getValue("finance.return_cost_rule"),
               )}
               disabled={!canEdit}
             >
-              <option value="SHARED_4_DT">
-                {locale === "ar"
-                  ? "رسوم إرجاع 4 د.ت مقسمة حسب نسبة العمولة (المعتمد)"
-                  : locale === "en"
-                    ? "4 DT return fee split by order commission ratio (approved default)"
-                    : "Frais de retour 4 DT partagé selon la commission (défaut approuvé)"}
-              </option>
-              <option value="REVERSE_PENDING_EARNING">
-                {locale === "ar" ? "إلغاء الربح المعلق (تتحمل المنصة الشحن)" : locale === "en" ? "Reverse pending earning (platform covers delivery)" : "Réverser le gain en attente (livraison à la plateforme)"}
-              </option>
-              <option value="REVERSE_PLUS_DELIVERY">
-                {locale === "ar" ? "إلغاء الربح + احتساب الشحن على الشريك" : locale === "en" ? "Reverse earning + charge delivery to partner" : "Réverser le gain + facturer la livraison au partenaire"}
-              </option>
-              <option value="NO_COST">{locale === "ar" ? "لا توجد تكلفة على الشريك" : locale === "en" ? "No cost to partner" : "Aucun coût partenaire"}</option>
+              {RETURN_COST_RULE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.labels[locale] ?? opt.labels.fr}
+                </option>
+              ))}
             </NativeSelect>
             <p className="text-xs text-muted-foreground">
               {locale === "ar" ? "تطبق عند رفض أو إرجاع الشحنة." : locale === "en" ? "Applied during parcel returns and refusals." : "Appliquée lors des retours et refus."}

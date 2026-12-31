@@ -134,6 +134,7 @@ export const ar: TranslationDictionary = {
       PACKAGED: "تم التغليف",
       SHIPPED: "تم الشحن",
       IN_DELIVERY: "قيد التوصيل",
+      DELIVERY_FAILED: "فشل التوصيل",
       DELIVERED: "تم التسليم",
       REFUSED: "مرفوضة",
       RETURNED: "مرجعة",

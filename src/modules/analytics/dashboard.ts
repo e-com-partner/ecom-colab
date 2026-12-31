@@ -65,7 +65,7 @@ export async function getAdminDashboardData() {
     totalOrders,
     statusCounts,
     delivered: statusCounts.DELIVERED ?? 0,
-    inDelivery: statusCounts.IN_DELIVERY ?? 0,
+    inDelivery: (statusCounts.IN_DELIVERY ?? 0) + (statusCounts.DELIVERY_FAILED ?? 0),
     refusedOrReturned:
       (statusCounts.REFUSED ?? 0) + (statusCounts.RETURNED ?? 0),
     onHold: statusCounts.ON_HOLD ?? 0,

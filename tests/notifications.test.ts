@@ -111,6 +111,13 @@ describe("buildStatusBody — partner notification wording", () => {
   it("never leaks an empty 'Motif :' when no reason was given", () => {
     expect(buildStatusBody("RETURNED", "IN_DELIVERY")).not.toContain("Motif");
   });
+
+  it("includes the failure reason and no-fee retry note on DELIVERY_FAILED", () => {
+    const body = buildStatusBody("DELIVERY_FAILED", "IN_DELIVERY", "client ne répond pas");
+    expect(body).toContain("Échec de livraison");
+    expect(body).toContain("client ne répond pas");
+    expect(body).toContain("aucuns frais");
+  });
 });
 
 describe("shouldAlertLowStock — anti-flooding rule", () => {

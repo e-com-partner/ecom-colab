@@ -11,6 +11,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PACKAGED: "Emballée",
   SHIPPED: "Expédiée",
   IN_DELIVERY: "En livraison",
+  DELIVERY_FAILED: "Échec de livraison",
   DELIVERED: "Livrée",
   REFUSED: "Refusée",
   RETURNED: "Retournée",
@@ -35,6 +36,7 @@ export const ORDER_STATUS_TONES: Record<OrderStatus, BadgeTone> = {
   PACKAGED: "info",
   SHIPPED: "info",
   IN_DELIVERY: "warning",
+  DELIVERY_FAILED: "warning",
   DELIVERED: "success",
   REFUSED: "destructive",
   RETURNED: "destructive",
@@ -55,6 +57,7 @@ export const ORDER_STATUS_CLASSES: Record<OrderStatus, string> = {
   PACKAGED: "border-transparent bg-cyan-100 text-cyan-700",
   SHIPPED: "border-transparent bg-brand-100 text-brand-700",
   IN_DELIVERY: "border-transparent bg-orange-100 text-orange-700",
+  DELIVERY_FAILED: "border-transparent bg-amber-100 text-amber-900",
   DELIVERED: "border-transparent bg-success-100 text-success-700",
   REFUSED: "border-transparent bg-danger-100 text-danger-700",
   RETURNED: "border-transparent bg-danger-100 text-danger-700",
@@ -70,6 +73,7 @@ export const ORDER_FILTER_STATUSES: OrderStatus[] = [
   "PACKAGED",
   "SHIPPED",
   "IN_DELIVERY",
+  "DELIVERY_FAILED",
   "DELIVERED",
   "REFUSED",
   "RETURNED",
@@ -90,6 +94,8 @@ export function buildStatusBody(
   switch (to) {
     case "DELIVERED":
       return `${move} Votre gain est calculé et sera disponible après la période de règlement.`;
+    case "DELIVERY_FAILED":
+      return `${move} Tentative de livraison échouée (aucuns frais appliqués ; nouvelle tentative possible).${reason ? ` Motif : ${reason}.` : ""}`;
     case "REFUSED":
     case "RETURNED":
       return `${move} Le traitement financier du retour a été appliqué.${reason ? ` Motif : ${reason}.` : ""}`;

@@ -5,7 +5,7 @@ import type { OrderStatus, Role } from "@prisma/client";
  * The frontend only mirrors these rules; they are never the only guard.
  *
  * CONFIRMED → VALIDATED → PREPARING → PACKAGED → SHIPPED → IN_DELIVERY
- *   → DELIVERED | REFUSED | RETURNED
+ *   ⇄ DELIVERY_FAILED → DELIVERED | REFUSED | RETURNED
  * ON_HOLD from any operational stage (resume returns to statusBeforeHold)
  * CANCELLED: Partner only from CONFIRMED; Admin until PACKAGED (restock).
  */
@@ -55,6 +55,14 @@ export const TRANSITIONS: Record<OrderStatus, Transition[]> = {
   ],
   SHIPPED: [{ to: "IN_DELIVERY", roles: OPERATOR, reason: "NONE" }],
   IN_DELIVERY: [
+    { to: "DELIVERED", roles: OPERATOR, reason: "NONE" },
+    { to: "DELIVERY_FAILED", roles: OPERATOR, reason: "REQUIRED" },
+    { to: "REFUSED", roles: OPERATOR, reason: "REQUIRED" },
+    { to: "RETURNED", roles: OPERATOR, reason: "REQUIRED" },
+    { to: "ON_HOLD", roles: OPERATOR, reason: "REQUIRED" },
+  ],
+  DELIVERY_FAILED: [
+    { to: "IN_DELIVERY", roles: OPERATOR, reason: "NONE" },
     { to: "DELIVERED", roles: OPERATOR, reason: "NONE" },
     { to: "REFUSED", roles: OPERATOR, reason: "REQUIRED" },
     { to: "RETURNED", roles: OPERATOR, reason: "REQUIRED" },
@@ -143,6 +151,7 @@ export const ORDER_STEP_LABELS: Record<string, string> = {
   PACKAGED: "Emballée",
   SHIPPED: "Expédiée",
   IN_DELIVERY: "En livraison",
+  DELIVERY_FAILED: "Échec de livraison",
   DELIVERED: "Livrée",
 };
 

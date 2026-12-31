@@ -693,6 +693,79 @@ describe("return cost rule variants (system setting)", () => {
           reason: "Restore confirmation pricing",
         });
       }
+
+      // 7) Failed delivery attempt (DELIVERY_FAILED):
+      //    requires mandatory reason, notifies partner with exact failure reason,
+      //    charges 0 DT (no Return / no RETURN_COST ledger entry), stays in delivery flow for retry,
+      //    and only applies the 4 DT split fee if later terminal REFUSED/RETURNED.
+      const balBeforeAttempt = Number((await walletOf()).availableBalance);
+      const retryOrder = await makeOrder();
+      await advance(retryOrder.id, PIPELINE);
+
+      await expect(
+        changeOrderStatus({
+          orderId: retryOrder.id,
+          to: "DELIVERY_FAILED",
+          actorId: adminId,
+          role: "ADMIN",
+          reason: "   ",
+        }),
+      ).rejects.toThrow(/motif/i);
+
+      await prisma.notification.deleteMany({
+        where: { userId: partnerUserId, type: "ORDER_STATUS" },
+      });
+
+      const failedAttempt = await changeOrderStatus({
+        orderId: retryOrder.id,
+        to: "DELIVERY_FAILED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "client ne répond pas",
+      });
+      expect(failedAttempt.status).toBe("DELIVERY_FAILED");
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: retryOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(0);
+      expect(
+        await prisma.return.findUnique({ where: { orderId: retryOrder.id } }),
+      ).toBeNull();
+      expect(Number((await walletOf()).availableBalance)).toBeCloseTo(balBeforeAttempt, 3);
+
+      const failStatusNotices = await prisma.notification.findMany({
+        where: {
+          userId: partnerUserId,
+          type: "ORDER_STATUS",
+          link: `/mes-commandes/${retryOrder.id}`,
+        },
+        orderBy: { createdAt: "desc" },
+      });
+      expect(failStatusNotices.length).toBeGreaterThanOrEqual(1);
+      expect(failStatusNotices.every((n) => n.title.includes("Échec de livraison"))).toBe(true);
+      expect(failStatusNotices.every((n) => n.body.includes("client ne répond pas"))).toBe(true);
+
+      // Retrying delivery (DELIVERY_FAILED -> IN_DELIVERY) and then terminal REFUSED charges 1.200 DT
+      await changeOrderStatus({
+        orderId: retryOrder.id,
+        to: "IN_DELIVERY",
+        actorId: adminId,
+        role: "ADMIN",
+      });
+      await changeOrderStatus({
+        orderId: retryOrder.id,
+        to: "REFUSED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "Refus définitif après deuxième tentative",
+      });
+      expect(
+        await prisma.financialTransaction.count({
+          where: { orderId: retryOrder.id, type: "RETURN_COST" },
+        }),
+      ).toBe(1);
+      expect(Number((await walletOf()).availableBalance)).toBeCloseTo(balBeforeAttempt - 1.2, 3);
     } finally {
       await prisma.partner.update({
         where: { id: partnerId },

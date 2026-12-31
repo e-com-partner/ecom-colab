@@ -167,7 +167,8 @@ export async function changeOrderStatus(opts: {
       order.status === "ON_HOLD" &&
       (Boolean(order.shipment?.shippedAt) ||
         order.statusBeforeHold === "SHIPPED" ||
-        order.statusBeforeHold === "IN_DELIVERY");
+        order.statusBeforeHold === "IN_DELIVERY" ||
+        order.statusBeforeHold === "DELIVERY_FAILED");
 
     if (to === "REFUSED" || to === "RETURNED" || (to === "CANCELLED" && wasShippedBeforeHold)) {
       const cost = await applyReturnCostRule(tx, {
@@ -300,6 +301,7 @@ export async function changeOrderStatus(opts: {
     PACKAGED: "ORDER_READY_FOR_PROCESSING",
     SHIPPED: "ORDER_SHIPPED",
     IN_DELIVERY: "ORDER_SHIPPED",
+    DELIVERY_FAILED: "ORDER_STATUS_CHANGED",
     DELIVERED: "ORDER_DELIVERED",
     RETURNED: "ORDER_RETURNED",
   };
@@ -315,7 +317,9 @@ export async function changeOrderStatus(opts: {
           ? "❌"
           : to === "RETURNED"
             ? "↩️"
-            : "📦";
+            : to === "DELIVERY_FAILED"
+              ? "⚠️"
+              : "📦";
   const idempotencyBase = `order-status:${updated.id}:${to}:${updated.updatedAt?.getTime() ?? Date.now()}`;
 
   await Promise.all([
@@ -332,7 +336,7 @@ export async function changeOrderStatus(opts: {
     dispatchPartnerPushEvent(updated.partnerId, {
       eventType: eventKey,
       title: `${emoji} Commande #${updated.orderNumber} — ${statusLabel}`,
-      body: `Votre commande #${updated.orderNumber} est désormais : ${statusLabel}.`,
+      body: `Votre commande #${updated.orderNumber} est désormais : ${statusLabel}.${to === "DELIVERY_FAILED" && trimmedReason ? ` Motif : ${trimmedReason}.` : ""}`,
       link: `/mes-commandes/${updated.id}`,
       relatedEntityType: "Order",
       relatedEntityId: updated.id,

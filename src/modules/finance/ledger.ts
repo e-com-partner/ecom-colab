@@ -471,7 +471,7 @@ export async function applyReturnCostRule(
   // Load return-fee policy snapshot & shipment proof when caller only passed summary fields.
   let policy = order.returnFeePolicy;
   let partnerShare = order.returnFeePartnerShare;
-  const shippedStatuses = new Set(["SHIPPED", "IN_DELIVERY"]);
+  const shippedStatuses = new Set(["SHIPPED", "IN_DELIVERY", "DELIVERY_FAILED"]);
   const hasShippedStatus = (st?: string | null, beforeHold?: string | null) =>
     shippedStatuses.has(st ?? "") ||
     (st === "ON_HOLD" && shippedStatuses.has(beforeHold ?? ""));

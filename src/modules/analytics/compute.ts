@@ -42,7 +42,10 @@ export type OrderSummary = {
 /** Bucket a per-status order count map into the operational funnel. */
 export function summarizeOrders(counts: OrderStatusCounts): OrderSummary {
   const delivered = counts.DELIVERED ?? 0;
-  const inDelivery = (counts.SHIPPED ?? 0) + (counts.IN_DELIVERY ?? 0);
+  const inDelivery =
+    (counts.SHIPPED ?? 0) +
+    (counts.IN_DELIVERY ?? 0) +
+    (counts.DELIVERY_FAILED ?? 0);
   const preparing = PREPARING_STATES.reduce(
     (acc, status) => acc + (counts[status] ?? 0),
     0,
