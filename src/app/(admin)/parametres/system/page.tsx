@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requireSession } from "@/lib/rbac";
 import { getSystemHealth } from "@/modules/system/health";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -9,11 +11,25 @@ import { TelegramSettings } from "./telegram-settings";
 export const metadata: Metadata = { title: "État du système" };
 export const dynamic = "force-dynamic";
 
-const STATUS_LABEL: Record<string, string> = {
-  operational: "Opérationnel",
-  warning: "Attention",
-  error: "Erreur",
-  not_configured: "Non configuré",
+const STATUS_LABEL: Record<"fr" | "en" | "ar", Record<string, string>> = {
+  fr: {
+    operational: "Opérationnel",
+    warning: "Attention",
+    error: "Erreur",
+    not_configured: "Non configuré",
+  },
+  en: {
+    operational: "Operational",
+    warning: "Warning",
+    error: "Error",
+    not_configured: "Not configured",
+  },
+  ar: {
+    operational: "يعمل بشكل طبيعي",
+    warning: "تنبيه",
+    error: "خطأ",
+    not_configured: "غير مهيأ",
+  },
 };
 
 const STATUS_VARIANT = {
@@ -24,14 +40,19 @@ const STATUS_VARIANT = {
 } as const;
 
 export default async function SystemHealthPage() {
-  await requireSession(["SUPER_ADMIN", "ADMIN"]);
+  const [session, locale] = await Promise.all([
+    requireSession(["SUPER_ADMIN", "ADMIN"]),
+    getServerLocale(),
+  ]);
+  const dict = getDictionary(locale);
   const checks = await getSystemHealth();
+  const labels = STATUS_LABEL[locale] ?? STATUS_LABEL.fr;
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="État du système"
-        description="Vérifications réelles de l'infrastructure et des intégrations."
+        title={dict.nav.systemStatus}
+        description={dict.settingsHub.systemStatusDesc}
       />
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -46,14 +67,14 @@ export default async function SystemHealthPage() {
                 variant={STATUS_VARIANT[c.status]}
                 className="shrink-0"
               >
-                {STATUS_LABEL[c.status]}
+                {labels[c.status] ?? c.status}
               </Badge>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      <TelegramSettings />
+      {session.role === "SUPER_ADMIN" && <TelegramSettings />}
     </div>
   );
 }

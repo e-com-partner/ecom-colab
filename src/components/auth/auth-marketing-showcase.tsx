@@ -25,6 +25,11 @@ interface AuthMarketingShowcaseProps {
   forcedLang?: "fr" | "ar" | "en";
 }
 
+/** Replaces breakable hyphens inside words (e.g. "E-commerce") with non-breaking hyphens. */
+function preventHyphenBreak(text: string): string {
+  return text.replace(/(\p{L})-(\p{L})/gu, "$1\u2011$2");
+}
+
 export function AuthMarketingShowcase({
   pageType,
   authDesign = DEFAULT_AUTH_PAGES_DESIGN,
@@ -72,7 +77,7 @@ export function AuthMarketingShowcase({
       {/* Hero Headline & Subtitle */}
       <div className="space-y-3">
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl text-white leading-[1.2]">
-          {headline}
+          {preventHyphenBreak(headline)}
         </h2>
         <p className="text-sm text-slate-300/90 leading-relaxed max-w-lg">
           {subtitle}

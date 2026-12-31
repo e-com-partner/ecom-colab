@@ -5,15 +5,40 @@ import { ThemeInjector } from "@/components/brand/theme-injector";
 import { getServerLocale } from "@/lib/i18n/server";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { I18nProvider, isRTL } from "@/lib/i18n";
+import { getCanonicalBaseUrl } from "./sitemap";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getCanonicalBaseUrl()),
   title: {
     default: "EcomPartner · Operating System",
     template: "%s · EcomPartner",
   },
   description:
     "EcomPartner — Your E-commerce Business Operating System. Together, We Grow.",
+  openGraph: {
+    type: "website",
+    siteName: "EcomPartner",
+    title: "EcomPartner · Operating System",
+    description:
+      "Plateforme e-commerce COD & réseau de partenaires en Tunisie : catalogue, confirmation, logistique et suivi des commissions.",
+    url: "/",
+    images: [
+      {
+        url: "/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: "EcomPartner — Plateforme E-commerce & Opérations COD",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "EcomPartner · Operating System",
+    description:
+      "Plateforme e-commerce COD & réseau de partenaires en Tunisie : catalogue, confirmation, logistique et suivi des commissions.",
+    images: ["/opengraph-image"],
+  },
   icons: {
     icon: "/brand/app-icon.svg",
     apple: "/brand/app-icon.svg",

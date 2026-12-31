@@ -65,14 +65,14 @@ export default async function AuditPage({
       <Card>
         <CardContent className="pt-6">
           <form method="GET" className="flex flex-wrap items-end gap-3">
-            <div className="min-w-64 flex-1 space-y-1">
+            <div className="w-full min-w-0 sm:min-w-64 flex-1 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">{c.search}</label>
               <div className="relative">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input name="q" defaultValue={q} placeholder={locale === "ar" ? "إجراء، نوع المورد، المعرف..." : locale === "en" ? "Action, resource type, ID..." : "Action, type d'entité, ID..."} className="pl-8 text-sm" />
               </div>
             </div>
-            <div className="w-48 space-y-1">
+            <div className="w-full sm:w-48 space-y-1">
               <label className="text-xs font-medium text-muted-foreground">{t.entity}</label>
               <NativeSelect name="entityType" defaultValue={entityType}>
                 <option value="ALL">{locale === "ar" ? "جميع الأنواع" : locale === "en" ? "All types" : "Tous les types"}</option>

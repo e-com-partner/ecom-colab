@@ -180,7 +180,7 @@ export default async function FinancePage({
             description={locale === "ar" ? "تظهر طلبات الشركاء هنا بمجرد إرسالها." : locale === "en" ? "Partner requests appear here as soon as submitted." : "Les demandes des partenaires apparaissent ici dès leur envoi."}
           />
         ) : (
-          <div className="rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -244,7 +244,7 @@ export default async function FinancePage({
             description={locale === "ar" ? "يتم إنشاء المحافظ تلقائياً عند أول ربح." : locale === "en" ? "Wallets are created automatically on first earning." : "Les portefeuilles sont créés automatiquement au premier gain."}
           />
         ) : (
-          <div className="rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -294,7 +294,7 @@ export default async function FinancePage({
             description={locale === "ar" ? "تظهر الأرباح والتكاليف والسحوبات هنا عند أول توصيل." : locale === "en" ? "Earnings, costs and withdrawals appear here upon first delivery." : "Les gains, coûts et retraits apparaissent ici dès la première livraison."}
           />
         ) : (
-          <div className="rounded-xl border bg-card">
+          <div className="overflow-x-auto rounded-xl border bg-card">
             <Table>
               <TableHeader>
                 <TableRow>

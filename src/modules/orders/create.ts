@@ -91,9 +91,7 @@ export async function createOrder(
   const isUnconfirmedMode =
     opts?.unconfirmed === true ||
     confirmationMethod === "PLATFORM_SERVICE" ||
-    input.confirmed === false ||
-    !("confirmed" in input) ||
-    input.confirmed !== "on";
+    input.confirmed === false;
 
   const data = isUnconfirmedMode
     ? unconfirmedOrderSchema.parse({ ...input, confirmationMethod })

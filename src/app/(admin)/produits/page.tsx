@@ -73,7 +73,7 @@ export default async function ProductsPage({
           <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
           <p className="text-sm text-muted-foreground">{total} {countSuffix}</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="outline">
             <Link href="/produits/categories">
               <FolderTree className="h-4 w-4 mr-1.5" /> {dict.nav.categories}
@@ -88,7 +88,7 @@ export default async function ProductsPage({
       </div>
 
       <form className="flex flex-wrap items-center gap-3" method="GET">
-        <div className="relative min-w-56 flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-56 flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
             type="search"
@@ -98,7 +98,7 @@ export default async function ProductsPage({
             className="flex h-9 w-full rounded-md border border-input bg-card pl-8 pr-3 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
         </div>
-        <NativeSelect name="category" defaultValue={categoryId ?? ""} className="w-52">
+        <NativeSelect name="category" defaultValue={categoryId ?? ""} className="w-full sm:w-52">
           <option value="">{t.allCategories}</option>
           {categories.map((cat) => (
             <option key={cat.id} value={cat.id}>
@@ -106,7 +106,7 @@ export default async function ProductsPage({
             </option>
           ))}
         </NativeSelect>
-        <NativeSelect name="status" defaultValue={status ?? ""} className="w-44">
+        <NativeSelect name="status" defaultValue={status ?? ""} className="w-full sm:w-44">
           <option value="">{allStatusesLabel}</option>
           <option value="ACTIVE">{dict.statuses.product.ACTIVE}</option>
           <option value="INACTIVE">{dict.statuses.product.INACTIVE}</option>

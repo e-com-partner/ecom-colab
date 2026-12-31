@@ -1,12 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowUp, Heart, Shield, Lock } from "lucide-react";
+import { ArrowUp, Shield, Lock } from "lucide-react";
 import { EcomPartnerLogo } from "@/components/brand/logo";
 import { useI18n } from "@/lib/i18n";
 
 export function LandingFooter() {
-  const { dict } = useI18n();
+  const { dict, locale } = useI18n();
+  const termsLinkLabel =
+    locale === "ar"
+      ? "شروط الاستخدام"
+      : locale === "en"
+        ? "Terms of Use"
+        : "Conditions d'utilisation";
 
   function scrollToTop() {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -101,6 +107,14 @@ export function LandingFooter() {
               <li className="flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-slate-400" />
                 <span>{dict.landing.encryptedTransactions}</span>
+              </li>
+              <li>
+                <Link
+                  href="/conditions-utilisation"
+                  className="hover:text-white transition-colors underline underline-offset-4 decoration-slate-600"
+                >
+                  {termsLinkLabel}
+                </Link>
               </li>
             </ul>
           </div>

@@ -49,7 +49,7 @@ export default async function ClientsPage({
       </div>
 
       <form className="flex flex-wrap items-center gap-3" method="GET">
-        <div className="relative min-w-56 flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-56 flex-1">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
           <input
             type="search"
@@ -70,7 +70,7 @@ export default async function ClientsPage({
           description={locale === "ar" ? "يتم إنشاء العملاء تلقائياً عند تسجيل طلب جديد." : locale === "en" ? "Clients are automatically created when partners place orders." : "Les clients sont créés automatiquement lorsqu'un partenaire saisit une commande."}
         />
       ) : (
-        <div className="rounded-xl border bg-card">
+        <div className="overflow-x-auto rounded-xl border bg-card">
           <Table>
             <TableHeader>
               <TableRow>

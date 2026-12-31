@@ -320,7 +320,7 @@ export function AppShell({
   return (
     <div
       className={cn(
-        "min-h-screen bg-background transition-[padding] duration-200 ease-out",
+        "min-h-screen overflow-x-clip bg-background transition-[padding] duration-200 ease-out",
         isRtl
           ? (collapsed ? "lg:pr-[76px]" : "lg:pr-60")
           : (collapsed ? "lg:pl-[76px]" : "lg:pl-60"),
@@ -435,12 +435,12 @@ export function AppShell({
       </Dialog.Root>
 
       {/* Topbar + content */}
-      <div className="flex min-h-screen flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b bg-card/95 px-4 backdrop-blur lg:px-6">
+      <div className="flex min-h-screen min-w-0 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 min-w-0 items-center gap-2 sm:gap-3 border-b bg-card/95 px-3 sm:px-4 backdrop-blur lg:px-6">
           <button
             type="button"
             onClick={() => (drawerOpen ? closeDrawer() : openDrawer())}
-            className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground lg:hidden"
+            className="shrink-0 rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground lg:hidden"
             aria-label={drawerOpen ? "Fermer la navigation" : "Ouvrir la navigation"}
             aria-expanded={drawerOpen}
             aria-controls="mobile-nav-drawer"
@@ -450,7 +450,7 @@ export function AppShell({
 
           <GlobalSearch />
 
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+          <div className="ms-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
             <TodayChip />
             <ThemeToggle />
             <LanguageSelector />

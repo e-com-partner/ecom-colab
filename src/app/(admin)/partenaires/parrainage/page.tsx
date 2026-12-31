@@ -6,20 +6,17 @@ import {
   Clock,
   Wallet,
   Award,
-  AlertTriangle,
   History,
-  ShieldCheck,
-  Calendar,
 } from "lucide-react";
 import { requireSession } from "@/lib/rbac";
 import { formatMoney } from "@/lib/money";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getAdminReferralDashboardData } from "@/modules/referrals/service";
-import { ApprovalQueueTable, type QueueCommissionItem } from "./approval-queue";
-import { PaymentQueueTable, type PaymentQueueItem } from "./payment-queue";
-import { PromotionQueueTable, type PromotionCandidate } from "./promotion-queue";
+import { ApprovalQueueTable } from "./approval-queue";
+import { PaymentQueueTable } from "./payment-queue";
+import { PromotionQueueTable } from "./promotion-queue";
 import { CalculationBreakdownModal } from "./breakdown-modal";
 import { ReferralSettingsForm } from "./referral-settings-form";
 import { getServerLocale } from "@/lib/i18n/server";
@@ -34,7 +31,13 @@ export default async function AdminReferralHubPage() {
   await requireSession(["SUPER_ADMIN", "ADMIN"]);
   const locale = await getServerLocale();
   const dict = getDictionary(locale);
-  const t = dict.partnerPortal.referrals;
+  const h = dict.adminReferralHub;
+  const intlLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-US" : "fr-FR";
+  const formatReferralDate = (value: string | Date, opts?: Intl.DateTimeFormatOptions) =>
+    new Date(value).toLocaleDateString(
+      intlLocale,
+      opts ?? { day: "2-digit", month: "short", year: "numeric" },
+    );
 
   // 2. Fetch all hub data via domain service (encapsulates Prisma queries)
   const {
@@ -58,8 +61,8 @@ export default async function AdminReferralHubPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="Hub Parrainage & Commissions"
-        description="Supervision du réseau de parrainage, approbation des commissions et exécution des paiements."
+        title={h.title}
+        description={h.subtitle}
       />
 
       {/* Overview Metrics Cards */}
@@ -70,7 +73,7 @@ export default async function AdminReferralHubPage() {
               <LinkIcon className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Liens actifs</p>
+              <p className="text-xs text-muted-foreground">{h.activeLinks}</p>
               <p className="text-xl font-bold text-foreground">{activeLinksCount}</p>
             </div>
           </div>
@@ -82,7 +85,7 @@ export default async function AdminReferralHubPage() {
               <Users className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total attributions</p>
+              <p className="text-xs text-muted-foreground">{h.totalAttributions}</p>
               <p className="text-xl font-bold text-foreground">{totalAttributionsCount}</p>
             </div>
           </div>
@@ -94,7 +97,7 @@ export default async function AdminReferralHubPage() {
               <CheckCircle2 className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Filleuls qualifiés</p>
+              <p className="text-xs text-muted-foreground">{h.qualifiedReferrals}</p>
               <p className="text-xl font-bold text-foreground">{qualifiedReferralsCount}</p>
             </div>
           </div>
@@ -106,7 +109,7 @@ export default async function AdminReferralHubPage() {
               <Clock className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">En attente d&apos;approbation</p>
+              <p className="text-xs text-muted-foreground">{h.pendingApproval}</p>
               <p className="text-xl font-bold text-foreground">{pendingApprovalCount}</p>
             </div>
           </div>
@@ -118,7 +121,7 @@ export default async function AdminReferralHubPage() {
               <Wallet className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-muted-foreground">Total commissions payées</p>
+              <p className="text-xs text-muted-foreground">{h.totalPaidCommissions}</p>
               <p className="text-xl font-bold text-foreground">
                 {formatMoney(totalPaidAmount)}
               </p>
@@ -164,14 +167,14 @@ export default async function AdminReferralHubPage() {
 
       {/* 2. Payment Queue */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Wallet className="h-5 w-5 text-primary" />
-              File d&apos;exécution des paiements ({paymentQueueItems.length})
+              {h.paymentQueueTitle.replace("{count}", String(paymentQueueItems.length))}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Commissions approuvées prêtes pour versement. Saisissez la référence bancaire ou du reçu pour archiver le paiement.
+              {h.paymentQueueDesc}
             </p>
           </div>
         </div>
@@ -180,14 +183,18 @@ export default async function AdminReferralHubPage() {
 
       {/* 3. Partner Promotion Queue */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Award className="h-5 w-5 text-amber-600" />
-              File de confirmation des promotions ({promotionCandidates.length})
+              {h.promotionQueueTitle.replace("{count}", String(promotionCandidates.length))}
             </h2>
             <p className="text-xs text-muted-foreground">
-              Partenaires ayant atteint les seuils de qualification (Seuils qualifiés requis : Niv 2: {thresholds.level2Threshold}, Niv 3: {thresholds.level3Threshold}, Niv 4: {thresholds.level4Threshold}, Niv 5: {thresholds.level5Threshold}).
+              {h.promotionQueueDesc
+                .replace("{l2}", String(thresholds.level2Threshold))
+                .replace("{l3}", String(thresholds.level3Threshold))
+                .replace("{l4}", String(thresholds.level4Threshold))
+                .replace("{l5}", String(thresholds.level5Threshold))}
             </p>
           </div>
         </div>
@@ -199,28 +206,28 @@ export default async function AdminReferralHubPage() {
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" />
-            Réseau d&apos;attributions ({attributions.length})
+            {h.attributionsTitle.replace("{count}", String(attributions.length))}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Historique des rattachements de parrainage et statuts de qualification.
+            {h.attributionsDesc}
           </p>
         </div>
 
         {attributions.length === 0 ? (
           <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-            <p className="text-sm">Aucune attribution de parrainage enregistrée.</p>
+            <p className="text-sm">{h.noAttributions}</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-muted/50 border-b font-semibold text-muted-foreground">
                 <tr>
-                  <th className="p-3">Parrain</th>
-                  <th className="p-3">Filleul</th>
-                  <th className="p-3">Statut</th>
-                  <th className="p-3">Commande de qualification</th>
-                  <th className="p-3">Date de qualification</th>
-                  <th className="p-3">Création</th>
+                  <th className="p-3">{h.colReferrer}</th>
+                  <th className="p-3">{h.colReferred}</th>
+                  <th className="p-3">{h.colStatus}</th>
+                  <th className="p-3">{h.colQualifyingOrder}</th>
+                  <th className="p-3">{h.colQualificationDate}</th>
+                  <th className="p-3">{h.colCreatedAt}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -249,7 +256,7 @@ export default async function AdminReferralHubPage() {
                           variant={isQualified ? "success" : "secondary"}
                           className="text-[11px] font-normal"
                         >
-                          {isQualified ? "Qualifié" : "En attente"}
+                          {isQualified ? h.statusQualified : h.statusPending}
                         </Badge>
                       </td>
                       <td className="p-3 font-mono">
@@ -262,20 +269,10 @@ export default async function AdminReferralHubPage() {
                         )}
                       </td>
                       <td className="p-3 text-muted-foreground">
-                        {a.qualifiedAt
-                          ? new Date(a.qualifiedAt).toLocaleDateString("fr-FR", {
-                              day: "2-digit",
-                              month: "short",
-                              year: "numeric",
-                            })
-                          : "—"}
+                        {a.qualifiedAt ? formatReferralDate(a.qualifiedAt) : "—"}
                       </td>
                       <td className="p-3 text-muted-foreground">
-                        {new Date(a.createdAt).toLocaleDateString("fr-FR", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {formatReferralDate(a.createdAt)}
                       </td>
                     </tr>
                   );
@@ -291,29 +288,29 @@ export default async function AdminReferralHubPage() {
         <div>
           <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
             <History className="h-5 w-5 text-primary" />
-            Journal historique des règlements & rejets ({historicalCommissions.length})
+            {h.historyTitle.replace("{count}", String(historicalCommissions.length))}
           </h2>
           <p className="text-xs text-muted-foreground">
-            Grand livre des commissions traitées (Payées, Rejetées, Inversées) avec piste d&apos;audit intégrale.
+            {h.historyDesc}
           </p>
         </div>
 
         {historicalCommissions.length === 0 ? (
           <div className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-            <p className="text-sm">Aucune opération clôturée dans le grand livre.</p>
+            <p className="text-sm">{h.noHistory}</p>
           </div>
         ) : (
           <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-start text-xs">
               <thead className="bg-muted/50 border-b font-semibold text-muted-foreground">
                 <tr>
-                  <th className="p-3">Bénéficiaire</th>
-                  <th className="p-3">Filleul</th>
-                  <th className="p-3">Montant net</th>
-                  <th className="p-3">Statut final</th>
-                  <th className="p-3">Piste d&apos;audit & Référence</th>
-                  <th className="p-3">Date mise à jour</th>
-                  <th className="p-3">Détail du calcul</th>
+                  <th className="p-3">{h.colBeneficiary}</th>
+                  <th className="p-3">{h.colReferred}</th>
+                  <th className="p-3">{h.colNetAmount}</th>
+                  <th className="p-3">{h.colFinalStatus}</th>
+                  <th className="p-3">{h.colAuditRef}</th>
+                  <th className="p-3">{h.colUpdatedAt}</th>
+                  <th className="p-3">{h.colCalcDetails}</th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -354,7 +351,7 @@ export default async function AdminReferralHubPage() {
                           }
                           className="text-[11px] font-normal"
                         >
-                          {isPaid ? "Payé" : isRejected ? "Rejeté" : "Inversé"}
+                          {isPaid ? h.statusPaid : isRejected ? h.statusRejected : h.statusReversed}
                         </Badge>
                       </td>
 
@@ -363,35 +360,31 @@ export default async function AdminReferralHubPage() {
                           <div className="space-y-0.5">
                             <span className="font-mono text-xs text-foreground">
                               {hc.paidAt
-                                ? `Payé le ${new Date(hc.paidAt).toLocaleDateString("fr-FR")}`
-                                : "Paiement validé"}
+                                ? h.paidOn.replace("{date}", formatReferralDate(hc.paidAt, { day: "2-digit", month: "2-digit", year: "numeric" }))
+                                : h.paidValidated}
                             </span>
                             {hc.paidById && (
                               <p className="text-[10px] text-muted-foreground">
-                                Par: {hc.paidById}
+                                {h.byActor.replace("{actor}", hc.paidById)}
                               </p>
                             )}
                           </div>
                         )}
                         {isRejected && (
                           <div className="space-y-0.5 text-danger-700">
-                            <span className="font-medium">Motif : </span>
-                            <span className="italic">{hc.rejectionReason || "Non spécifié"}</span>
+                            <span className="font-medium">{h.reasonPrefix} </span>
+                            <span className="italic">{hc.rejectionReason || h.unspecifiedReason}</span>
                           </div>
                         )}
                         {isReversed && (
                           <span className="text-muted-foreground italic">
-                            Commission inversée
+                            {h.commissionReversed}
                           </span>
                         )}
                       </td>
 
                       <td className="p-3 text-muted-foreground">
-                        {new Date(hc.updatedAt).toLocaleDateString("fr-FR", {
-                          day: "2-digit",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        {formatReferralDate(hc.updatedAt)}
                       </td>
 
                       <td className="p-3">

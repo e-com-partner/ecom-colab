@@ -186,7 +186,7 @@ export function PromotionQueueTable({ candidates }: { candidates: PromotionCandi
 
   return (
     <div className="overflow-x-auto rounded-xl border bg-card shadow-soft">
-      <table className="w-full text-left">
+      <table className="w-full text-start">
         <thead className="bg-muted/50 border-b text-xs font-semibold text-muted-foreground">
           <tr>
             <th className="p-3">{dict.nav.partnerList}</th>

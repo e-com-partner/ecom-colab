@@ -236,7 +236,7 @@ export function AdminConfirmationClient({
 
       {/* Confirmation Agents */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
           <CardTitle className="text-base">Confirmatrices ({agents.length})</CardTitle>
           {canManage && (
             <Button size="sm" onClick={() => setCreateOpen(true)}>

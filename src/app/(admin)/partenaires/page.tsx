@@ -106,7 +106,7 @@ export default async function PartnersPage({
 
       {/* Pending alert — only when not already filtering by PENDING */}
       {!status && pendingOnPage > 0 && (
-        <div className="flex items-center justify-between gap-4 rounded-lg border border-warning/30 bg-warning/10 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-warning/30 bg-warning/10 p-4">
           <div className="flex items-center gap-3">
             <Clock className="h-5 w-5 shrink-0 text-warning-600" aria-hidden="true" />
             <div>
@@ -131,7 +131,7 @@ export default async function PartnersPage({
       <PartnerPresenceSummaryCard />
 
       <form className="flex flex-wrap items-end gap-3" method="GET" role="search">
-        <div className="relative min-w-56 flex-1">
+        <div className="relative w-full min-w-0 sm:min-w-56 flex-1">
           <Search
             className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
             aria-hidden="true"
@@ -148,7 +148,7 @@ export default async function PartnersPage({
         <NativeSelect
           name="status"
           defaultValue={status ?? ""}
-          className="w-44"
+          className="w-full sm:w-44"
           aria-label={t.status}
         >
           <option value="">{t.allStatuses}</option>

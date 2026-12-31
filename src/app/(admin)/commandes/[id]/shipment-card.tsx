@@ -6,6 +6,7 @@ import { Truck, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useI18n } from "@/lib/i18n";
 import { saveShipmentInfo, type LogisticsState } from "@/app/(admin)/logistique/actions";
 
 type ShipmentInfo = {
@@ -24,6 +25,7 @@ export function ShipmentCard({
   orderId: string;
   shipment: ShipmentInfo;
 }) {
+  const { locale } = useI18n();
   const [state, formAction, pending] = useActionState(
     saveShipmentInfo,
     initialState,
@@ -34,9 +36,10 @@ export function ShipmentCard({
     if (!state.ok && state.error) toast.error(state.error);
   }, [state]);
 
-  const fr = (d: Date | null) =>
+  const intlLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-US" : "fr-FR";
+  const formatShipmentDate = (d: Date | null) =>
     d
-      ? d.toLocaleDateString("fr-FR", {
+      ? new Date(d).toLocaleDateString(intlLocale, {
           day: "2-digit",
           month: "2-digit",
           year: "numeric",
@@ -45,21 +48,62 @@ export function ShipmentCard({
         })
       : "—";
 
+  const titleLabel =
+    locale === "ar"
+      ? "التوصيل / الطرد"
+      : locale === "en"
+        ? "Delivery / Parcel"
+        : "Livraison / colis";
+  const shippedLabel =
+    locale === "ar"
+      ? "تم الشحن:"
+      : locale === "en"
+        ? "Shipped:"
+        : "Expédiée :";
+  const deliveredLabel =
+    locale === "ar"
+      ? "تم التسليم:"
+      : locale === "en"
+        ? "Delivered:"
+        : "Livrée :";
+  const carrierLabel =
+    locale === "ar"
+      ? "شركة التوصيل"
+      : locale === "en"
+        ? "Carrier"
+        : "Transporteur";
+  const trackingLabel =
+    locale === "ar"
+      ? "رقم التتبع"
+      : locale === "en"
+        ? "Tracking number"
+        : "N° de suivi";
+  const saveLabel =
+    locale === "ar"
+      ? "حفظ"
+      : locale === "en"
+        ? "Save"
+        : "Enregistrer";
+
   return (
     <section id="livraison" className="space-y-3">
       <h2 className="flex items-center gap-2 text-base font-semibold">
-        <Truck className="h-4 w-4 text-primary" /> Livraison / colis
+        <Truck className="h-4 w-4 text-primary" /> {titleLabel}
       </h2>
       <div className="rounded-xl border p-4">
         <div className="mb-3 flex flex-wrap gap-6 text-xs text-muted-foreground">
-          <span>Expédiée : {fr(shipment?.shippedAt ?? null)}</span>
-          <span>Livrée : {fr(shipment?.deliveredAt ?? null)}</span>
+          <span>
+            {shippedLabel} {formatShipmentDate(shipment?.shippedAt ?? null)}
+          </span>
+          <span>
+            {deliveredLabel} {formatShipmentDate(shipment?.deliveredAt ?? null)}
+          </span>
         </div>
         <form action={formAction} className="flex flex-wrap items-end gap-3">
           <input type="hidden" name="orderId" value={orderId} />
-          <div className="min-w-44 space-y-1.5">
+          <div className="w-full sm:w-auto sm:min-w-44 space-y-1.5">
             <Label htmlFor="carrier" className="text-xs">
-              Transporteur
+              {carrierLabel}
             </Label>
             <Input
               id="carrier"
@@ -69,9 +113,9 @@ export function ShipmentCard({
               placeholder="Yalidine, Poste Tunisienne…"
             />
           </div>
-          <div className="min-w-48 space-y-1.5">
+          <div className="w-full sm:w-auto sm:min-w-48 space-y-1.5">
             <Label htmlFor="trackingNumber" className="text-xs">
-              N° de suivi
+              {trackingLabel}
             </Label>
             <Input
               id="trackingNumber"
@@ -83,7 +127,7 @@ export function ShipmentCard({
           </div>
           <Button type="submit" variant="outline" size="sm" disabled={pending}>
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Enregistrer
+            {saveLabel}
           </Button>
         </form>
       </div>

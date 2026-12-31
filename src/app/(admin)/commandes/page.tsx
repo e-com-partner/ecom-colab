@@ -88,7 +88,7 @@ export default async function OrdersPage({
         role="search"
         aria-label={t.title}
       >
-        <div className="min-w-56 flex-1 space-y-1">
+        <div className="w-full min-w-0 sm:min-w-56 flex-1 space-y-1">
           <Label className="text-xs font-medium text-muted-foreground">
             {t.searchPlaceholder}
           </Label>
@@ -107,14 +107,14 @@ export default async function OrdersPage({
           </div>
         </div>
 
-        <div className="space-y-1">
+        <div className="w-full sm:w-auto space-y-1">
           <Label className="text-xs font-medium text-muted-foreground">
             {t.filterStatus}
           </Label>
           <NativeSelect
             name="status"
             defaultValue={status ?? ""}
-            className="w-44"
+            className="w-full sm:w-44"
           >
             <option value="">{c.all}</option>
             {ORDER_FILTER_STATUSES.map((s) => (
@@ -125,14 +125,14 @@ export default async function OrdersPage({
           </NativeSelect>
         </div>
 
-        <div className="space-y-1">
+        <div className="w-full sm:w-auto space-y-1">
           <Label className="text-xs font-medium text-muted-foreground">
             {t.partner}
           </Label>
           <NativeSelect
             name="partnerId"
             defaultValue={partnerId}
-            className="w-48"
+            className="w-full sm:w-48"
           >
             <option value="">{c.all}</option>
             {partners.map((p) => (
@@ -143,14 +143,14 @@ export default async function OrdersPage({
           </NativeSelect>
         </div>
 
-        <div className="space-y-1">
+        <div className="w-full sm:w-auto space-y-1">
           <Label className="text-xs font-medium text-muted-foreground">
             {t.governorate.replace("*", "").trim()}
           </Label>
           <NativeSelect
             name="gouvernorat"
             defaultValue={governorate}
-            className="w-40"
+            className="w-full sm:w-40"
           >
             <option value="">{c.all}</option>
             {GOVERNORATES.map((g) => (
@@ -161,7 +161,7 @@ export default async function OrdersPage({
           </NativeSelect>
         </div>
 
-        <div className="space-y-1">
+        <div className="w-full sm:w-auto space-y-1">
           <Label htmlFor="from-date" className="text-xs font-medium text-muted-foreground">
             {fromLabel}
           </Label>
@@ -170,11 +170,11 @@ export default async function OrdersPage({
             type="date"
             name="from"
             defaultValue={from}
-            className="w-36"
+            className="w-full sm:w-36"
           />
         </div>
 
-        <div className="space-y-1">
+        <div className="w-full sm:w-auto space-y-1">
           <Label htmlFor="to-date" className="text-xs font-medium text-muted-foreground">
             {toLabel}
           </Label>
@@ -183,7 +183,7 @@ export default async function OrdersPage({
             type="date"
             name="to"
             defaultValue={to}
-            className="w-36"
+            className="w-full sm:w-36"
           />
         </div>
 

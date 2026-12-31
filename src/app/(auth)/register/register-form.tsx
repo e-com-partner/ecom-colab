@@ -426,12 +426,28 @@ export function RegisterForm({ authDesign }: RegisterFormProps) {
               aria-invalid={!!fe.termsAccepted}
               className="mt-1 h-4 w-4 accent-primary cursor-pointer rounded border-input"
             />
-            <Label
-              htmlFor="termsAccepted"
-              className="cursor-pointer text-xs font-normal leading-5 text-muted-foreground"
-            >
-              {t.register.termsLabel}
-            </Label>
+            <span className="text-xs font-normal leading-5 text-muted-foreground">
+              <Label
+                htmlFor="termsAccepted"
+                className="cursor-pointer text-xs font-normal leading-5 text-muted-foreground inline"
+              >
+                {t.register.termsPrefix}
+              </Label>
+              <Link
+                href="/conditions-utilisation"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-primary underline underline-offset-2 hover:opacity-80"
+              >
+                {t.register.termsLinkText}
+              </Link>
+              <Label
+                htmlFor="termsAccepted"
+                className="cursor-pointer text-xs font-normal leading-5 text-muted-foreground inline"
+              >
+                {t.register.termsSuffix}
+              </Label>
+            </span>
           </div>
           <FieldError message={fe.termsAccepted} />
         </div>

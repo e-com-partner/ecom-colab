@@ -38,13 +38,19 @@ export default auth((req) => {
   // it authenticates with its own shared secret inside the route handler, so it
   // MUST stay reachable here or Telegram deliveries get a login redirect.
   const isPublic =
+    pathname === "/" ||
     pathname === "/login" ||
     pathname === "/register" ||
     pathname === "/devenir-partenaire" ||
+    pathname === "/conditions-utilisation" ||
     pathname === "/mot-de-passe-oublie" ||
     pathname === "/reinitialiser-mot-de-passe" ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/firebase-messaging-sw.js" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/robots.txt" ||
+    pathname === "/opengraph-image" ||
+    pathname === "/twitter-image" ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/cron") ||
     pathname.startsWith("/api/telegram") ||

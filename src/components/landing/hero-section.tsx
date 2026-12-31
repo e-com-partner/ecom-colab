@@ -48,9 +48,9 @@ export function HeroSection() {
         {/* Hero Title & Subtitle */}
         <div className="mx-auto max-w-4xl text-center">
           <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl lg:text-7xl">
-            {dict.landing.tagline}{" "}
+            {dict.landing.tagline.replace(/(\p{L})-(\p{L})/gu, "$1\u2011$2")}{" "}
             <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-lime-300 bg-clip-text text-transparent">
-              {dict.landing.taglineGradient}
+              {dict.landing.taglineGradient.replace(/(\p{L})-(\p{L})/gu, "$1\u2011$2")}
             </span>
           </h1>
 

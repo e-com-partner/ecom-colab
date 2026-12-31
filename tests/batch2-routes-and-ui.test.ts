@@ -1,0 +1,130 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import sitemap, { getCanonicalBaseUrl } from "@/app/sitemap";
+import robots from "@/app/robots";
+import { alt, contentType, size } from "@/app/opengraph-image";
+import { fr } from "@/lib/i18n/dictionaries/fr";
+import { en } from "@/lib/i18n/dictionaries/en";
+import { ar } from "@/lib/i18n/dictionaries/ar";
+import { AUTH_DICTIONARY } from "@/components/auth/auth-i18n";
+
+function readSource(relPath: string): string {
+  return fs.readFileSync(path.join(process.cwd(), relPath), "utf8");
+}
+
+describe("Batch 2 — SEO, sitemap, og:image, and public routing", () => {
+  it("exposes public homepage, terms, og:image, and sitemap rules in middleware", () => {
+    const mw = readSource("src/middleware.ts");
+    expect(mw).toContain('pathname === "/"');
+    expect(mw).toContain('pathname === "/conditions-utilisation"');
+    expect(mw).toContain('pathname === "/sitemap.xml"');
+    expect(mw).toContain('pathname === "/opengraph-image"');
+    expect(mw).toContain("if (!user && !isPublic)");
+  });
+
+  it("generates a valid sitemap with public entry points", () => {
+    const base = getCanonicalBaseUrl();
+    expect(base).toMatch(/^https?:\/\//);
+
+    const entries = sitemap();
+    const urls = entries.map((e) => e.url);
+    expect(urls).toContain(`${base}/`);
+    expect(urls).toContain(`${base}/devenir-partenaire`);
+    expect(urls).toContain(`${base}/conditions-utilisation`);
+    expect(urls).toContain(`${base}/login`);
+    expect(urls).toContain(`${base}/register`);
+    expect(urls.some((u) => u.includes("/dashboard"))).toBe(false);
+    expect(urls.some((u) => u.includes("/finance"))).toBe(false);
+  });
+
+  it("generates robots.txt pointing to sitemap and disallowing private routes", () => {
+    const res = robots();
+    expect(res.sitemap).toBe(`${getCanonicalBaseUrl()}/sitemap.xml`);
+    const rule = Array.isArray(res.rules) ? res.rules[0] : res.rules;
+    expect(rule.disallow).toContain("/dashboard");
+    expect(rule.disallow).toContain("/parametres");
+  });
+
+  it("configures og:image dimensions, contentType, and layout OpenGraph metadata", () => {
+    expect(size).toEqual({ width: 1200, height: 630 });
+    expect(contentType).toBe("image/png");
+    expect(alt).toContain("EcomPartner");
+
+    const layout = readSource("src/app/layout.tsx");
+    expect(layout).toContain("metadataBase:");
+    expect(layout).toContain("openGraph:");
+    expect(layout).toContain('url: "/opengraph-image"');
+    expect(layout).toContain("twitter:");
+  });
+});
+
+describe("Batch 2 — Terms of Use and registration link", () => {
+  it("provides FR/EN/AR terms links in auth-i18n and links /conditions-utilisation in registration & footer", () => {
+    for (const lang of ["fr", "en", "ar"] as const) {
+      expect(AUTH_DICTIONARY[lang].register.termsPrefix.length).toBeGreaterThan(0);
+      expect(AUTH_DICTIONARY[lang].register.termsLinkText.length).toBeGreaterThan(0);
+      expect(AUTH_DICTIONARY[lang].register.termsSuffix.length).toBeGreaterThan(0);
+    }
+
+    const regForm = readSource("src/app/(auth)/register/register-form.tsx");
+    expect(regForm).toContain('href="/conditions-utilisation"');
+
+    const footer = readSource("src/components/landing/footer.tsx");
+    expect(footer).toContain('href="/conditions-utilisation"');
+  });
+});
+
+describe("Batch 2 — Settings System Health link & English/Arabic/French Hub Strings", () => {
+  it("links /parametres/system from Settings hub and restricts Telegram settings inside system page to SUPER_ADMIN", () => {
+    const settingsHub = readSource("src/app/(admin)/parametres/page.tsx");
+    expect(settingsHub).toContain('href="/parametres/system"');
+    expect(settingsHub).toContain("dict.settingsHub.systemStatusTitle");
+
+    const sysPage = readSource("src/app/(admin)/parametres/system/page.tsx");
+    expect(sysPage).toContain('requireSession(["SUPER_ADMIN", "ADMIN"])');
+    expect(sysPage).toContain('session.role === "SUPER_ADMIN"');
+  });
+
+  it("has complete non-empty English, French, and Arabic strings for adminReferralHub and settingsHub", () => {
+    const frKeys = Object.keys(fr.adminReferralHub).sort();
+    const enKeys = Object.keys(en.adminReferralHub).sort();
+    const arKeys = Object.keys(ar.adminReferralHub).sort();
+    expect(enKeys).toEqual(frKeys);
+    expect(arKeys).toEqual(frKeys);
+
+    for (const key of frKeys) {
+      const k = key as keyof typeof en.adminReferralHub;
+      expect(en.adminReferralHub[k].trim().length).toBeGreaterThan(0);
+      expect(fr.adminReferralHub[k].trim().length).toBeGreaterThan(0);
+      expect(ar.adminReferralHub[k].trim().length).toBeGreaterThan(0);
+    }
+
+    expect(en.adminReferralHub.title).toBe("Referral & Commissions Hub");
+    expect(en.adminReferralHub.activeLinks).toBe("Active Links");
+    expect(en.settingsHub.systemStatusTitle).toBe("System Status");
+    expect(en.settingsHub.systemStatusDesc.length).toBeGreaterThan(10);
+  });
+
+  it("localizes ShipmentCard and AdminReferralHub page without French-only date/field strings", () => {
+    const shipmentCard = readSource("src/app/(admin)/commandes/[id]/shipment-card.tsx");
+    expect(shipmentCard).toContain("useI18n");
+    expect(shipmentCard).toContain("Delivery / Parcel");
+    expect(shipmentCard).toContain("Carrier");
+    expect(shipmentCard).toContain("Tracking number");
+    expect(shipmentCard).toContain('locale === "ar"');
+
+    const parrainagePage = readSource("src/app/(admin)/partenaires/parrainage/page.tsx");
+    expect(parrainagePage).toContain("dict.adminReferralHub");
+    expect(parrainagePage).not.toContain(">Liens actifs<");
+    expect(parrainagePage).not.toContain('toLocaleDateString("fr-FR"');
+  });
+
+  it("prevents desktop headline hyphen wrapping in AuthMarketingShowcase and LoginHeroVisual", () => {
+    const showcase = readSource("src/components/auth/auth-marketing-showcase.tsx");
+    expect(showcase).toContain("\\u2011");
+
+    const heroVisual = readSource("src/components/auth/login-hero-visual.tsx");
+    expect(heroVisual).toContain("\\u2011");
+  });
+});

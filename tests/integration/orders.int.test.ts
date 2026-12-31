@@ -147,12 +147,15 @@ afterAll(async () => {
 describe("Order lifecycle integration (spec §33)", () => {
   let orderId = "";
 
-  it("#1 partner creates a CONFIRMED order with a frozen snapshot", async () => {
+  it("#1 partner creates a CONFIRMED order with a frozen catalog snapshot", async () => {
     const before = await prisma.product.findUniqueOrThrow({ where: { id: productId } });
-    const order = await createOrder(orderInput(), {
-      partnerId: partnerAId,
-      actorId: partnerAUserId,
-    });
+    const order = await createOrder(
+      orderInput({ sellingPrice: undefined }),
+      {
+        partnerId: partnerAId,
+        actorId: partnerAUserId,
+      },
+    );
     orderId = order.id;
 
     expect(order.status).toBe("CONFIRMED");
@@ -164,9 +167,9 @@ describe("Order lifecycle integration (spec §33)", () => {
     // revenue 100 − product 40 − packaging 2 − delivery 7 = 51
     expect(order.unitSellingPrice.toFixed(3)).toBe("50.000");
     expect(order.contribution.toFixed(3)).toBe("51.000");
-    // Partner default commission =60% (model default)
-    expect(order.partnerEarning.toFixed(3)).toBe("30.600");
-    expect(order.platformShare.toFixed(3)).toBe("20.400");
+    // Global default commission = 30%
+    expect(order.partnerEarning.toFixed(3)).toBe("15.300");
+    expect(order.platformShare.toFixed(3)).toBe("35.700");
     expect(order.partnerEarning.plus(order.platformShare).toFixed(3)).toBe(
       order.contribution.toFixed(3),
     );

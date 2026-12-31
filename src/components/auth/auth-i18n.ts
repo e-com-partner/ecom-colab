@@ -88,6 +88,9 @@ export interface AuthDictionary {
     experienceIntermediaire: string;
     experienceExpert: string;
     termsLabel: string;
+    termsPrefix: string;
+    termsLinkText: string;
+    termsSuffix: string;
     submitButton: string;
     submitting: string;
     alreadyRegistered: string;
@@ -224,6 +227,9 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       experienceIntermediaire: "Intermédiaire",
       experienceExpert: "Expert",
       termsLabel: "J'accepte les conditions d'utilisation de la plateforme.",
+      termsPrefix: "J'accepte les ",
+      termsLinkText: "conditions d'utilisation de la plateforme",
+      termsSuffix: ".",
       submitButton: "Créer mon compte partenaire",
       submitting: "Création en cours…",
       alreadyRegistered: "Déjà inscrit ?",
@@ -368,6 +374,9 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       experienceIntermediaire: "متوسط",
       experienceExpert: "خبير",
       termsLabel: "أوافق على شروط استخدام المنصة.",
+      termsPrefix: "أوافق على ",
+      termsLinkText: "شروط استخدام المنصة",
+      termsSuffix: ".",
       submitButton: "إنشاء حساب الشريك",
       submitting: "جاري إنشاء الحساب…",
       alreadyRegistered: "لديك حساب بالفعل؟",
@@ -512,6 +521,9 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       experienceIntermediaire: "Intermediate",
       experienceExpert: "Expert",
       termsLabel: "I agree to the platform terms of service.",
+      termsPrefix: "I agree to the platform ",
+      termsLinkText: "Terms of Use",
+      termsSuffix: ".",
       submitButton: "Create my partner account",
       submitting: "Creating account…",
       alreadyRegistered: "Already registered?",

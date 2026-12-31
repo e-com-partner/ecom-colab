@@ -73,7 +73,7 @@ export default async function LogisticsPage({
   const currentLaneLabel = LANE_LABELS_I18N[lane.key]?.[locale] ?? lane.label;
 
   const table = (
-    <div className="rounded-xl border bg-card">
+    <div className="overflow-x-auto rounded-xl border bg-card">
       <Table>
         <TableHeader>
           <TableRow>

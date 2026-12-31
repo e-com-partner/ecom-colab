@@ -30,7 +30,7 @@ export function LoginHeroVisual() {
       {/* Hero Headline & Subtitle */}
       <div className="space-y-3">
         <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl text-white leading-tight">
-          {t.hero.loginTitle}
+          {t.hero.loginTitle.replace(/(\p{L})-(\p{L})/gu, "$1\u2011$2")}
         </h2>
         <p className="text-sm text-slate-300/90 leading-relaxed max-w-md">
           {t.hero.loginSubtitle}
