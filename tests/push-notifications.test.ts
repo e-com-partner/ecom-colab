@@ -104,6 +104,44 @@ describe("Push Notification System (FCM)", () => {
     expect(mockSendEachForMulticast).not.toHaveBeenCalled();
   });
 
+  it("reuses existing PENDING transactional notification row without creating a duplicate", async () => {
+    mockPrisma.notification.findUnique.mockResolvedValueOnce({
+      id: "tx_notif_1",
+      deliveryStatus: "PENDING",
+    });
+    mockPrisma.pushNotificationPreference.findMany.mockResolvedValue([]);
+    mockPrisma.pushDevice.findMany.mockResolvedValue([
+      { fcmToken: "partner_valid_token_1234567890" },
+    ]);
+    mockSendEachForMulticast.mockResolvedValue({
+      successCount: 1,
+      failureCount: 0,
+      responses: [{ success: true }],
+    });
+
+    const res = await dispatchPushToUsers(
+      [{ id: "partner_u1", role: "PARTNER" }],
+      {
+        eventType: "ORDER_SHIPPED",
+        title: "📦 Commande #123 — Expédiée",
+        body: "Votre commande est en transit.",
+        link: "/mes-commandes/ord_123",
+        idempotencyKey: "order-status:ord_123:SHIPPED:1:partner",
+        reuseExistingNotification: true,
+      },
+    );
+
+    expect(res.notifiedUsers).toBe(1);
+    expect(res.pushSentDevices).toBe(1);
+    expect(mockPrisma.notification.create).not.toHaveBeenCalled();
+    expect(mockPrisma.notification.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "tx_notif_1" },
+        data: expect.objectContaining({ deliveryStatus: "SENT" }),
+      }),
+    );
+  });
+
   it("delivers multicast push to multiple active devices and deactivates invalid tokens", async () => {
     mockPrisma.notification.findUnique.mockResolvedValue(null);
     mockPrisma.pushNotificationPreference.findMany.mockResolvedValue([]);

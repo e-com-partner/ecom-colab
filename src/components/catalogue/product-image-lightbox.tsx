@@ -60,29 +60,53 @@ export function ProductImageLightbox({
   const t = dict.partnerPortal.catalogue;
   const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
 
-  const [currentIndex, setCurrentIndex] = useState(initialIndex);
-  const [isZoomed, setIsZoomed] = useState(false);
+  const clampedInitial = Math.max(0, Math.min(initialIndex, images.length - 1));
+  const syncKey = `${open}:${initialIndex}:${images.length}`;
+  const [viewState, setViewState] = useState({
+    syncKey,
+    index: clampedInitial,
+    zoomed: false,
+  });
 
-  // Sync index when initialIndex changes or modal opens
-  useEffect(() => {
-    if (open) {
-      setCurrentIndex(Math.max(0, Math.min(initialIndex, images.length - 1)));
-      setIsZoomed(false);
-    }
-  }, [open, initialIndex, images.length]);
+  const currentIndex = viewState.syncKey === syncKey ? viewState.index : clampedInitial;
+  const isZoomed = viewState.syncKey === syncKey ? viewState.zoomed : false;
 
   const hasMultiple = images.length > 1;
   const currentImage = images[currentIndex];
 
   const handleNext = useCallback(() => {
-    setIsZoomed(false);
-    setCurrentIndex((prev) => (prev + 1) % images.length);
-  }, [images.length]);
+    setViewState((prev) => {
+      const current = prev.syncKey === syncKey ? prev.index : clampedInitial;
+      return {
+        syncKey,
+        index: (current + 1) % images.length,
+        zoomed: false,
+      };
+    });
+  }, [images.length, syncKey, clampedInitial]);
 
   const handlePrev = useCallback(() => {
-    setIsZoomed(false);
-    setCurrentIndex((prev) => (prev - 1 + images.length) % images.length);
-  }, [images.length]);
+    setViewState((prev) => {
+      const current = prev.syncKey === syncKey ? prev.index : clampedInitial;
+      return {
+        syncKey,
+        index: (current - 1 + images.length) % images.length,
+        zoomed: false,
+      };
+    });
+  }, [images.length, syncKey, clampedInitial]);
+
+  const toggleZoom = () => {
+    setViewState((prev) => {
+      const activeIndex = prev.syncKey === syncKey ? prev.index : clampedInitial;
+      const activeZoomed = prev.syncKey === syncKey ? prev.zoomed : false;
+      return {
+        syncKey,
+        index: activeIndex,
+        zoomed: !activeZoomed,
+      };
+    });
+  };
 
   // Keyboard navigation
   useEffect(() => {
@@ -173,7 +197,7 @@ export function ProductImageLightbox({
               {/* Zoom toggle button */}
               <button
                 type="button"
-                onClick={() => setIsZoomed((prev) => !prev)}
+                onClick={toggleZoom}
                 className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition-colors text-white/90"
                 title={isZoomed ? t.zoomOut : t.zoomIn}
               >
@@ -212,7 +236,7 @@ export function ProductImageLightbox({
               className={`relative max-h-full max-w-full flex items-center justify-center transition-all duration-300 ${
                 isZoomed ? "cursor-zoom-out scale-150 overflow-auto" : "cursor-zoom-in scale-100"
               }`}
-              onClick={() => setIsZoomed((prev) => !prev)}
+              onClick={toggleZoom}
             >
               {currentImage?.url ? (
                 <Image
@@ -256,8 +280,7 @@ export function ProductImageLightbox({
                       key={img.id}
                       type="button"
                       onClick={() => {
-                        setIsZoomed(false);
-                        setCurrentIndex(idx);
+                        setViewState({ syncKey, index: idx, zoomed: false });
                       }}
                       className={`relative h-12 w-12 sm:h-14 sm:w-14 rounded-lg overflow-hidden border-2 transition-all shrink-0 bg-neutral-900 ${
                         isSelected

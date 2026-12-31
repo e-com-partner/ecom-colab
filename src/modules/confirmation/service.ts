@@ -549,9 +549,14 @@ export async function confirmServiceOrder(
       // Partner notification
       await notifyPartnerAccount(tx, order.partnerId, {
         type: "CONFIRMATION",
+        eventType: "ORDER_CONFIRMED",
         title: `Commande #${order.orderNumber} confirmée`,
         body: `Votre commande #${order.orderNumber} a été confirmée par notre service (${snapshotServiceFee.toFixed(3)} DT déduits) et transmise à la logistique.`,
         link: `/mes-commandes/${order.id}`,
+        relatedEntityType: "Order",
+        relatedEntityId: order.id,
+        idempotencyKey: `confirmation-confirmed:${order.id}`,
+        deliveryStatus: "PENDING",
       });
 
       // Logistics / Operations notification
@@ -579,6 +584,7 @@ export async function confirmServiceOrder(
     relatedEntityType: "Order",
     relatedEntityId: confirmed.id,
     idempotencyKey: `confirmation-confirmed:${confirmed.id}`,
+    reuseExistingNotification: true,
   });
 
   return confirmed;
@@ -693,9 +699,14 @@ export async function markServiceOrderNegative(
 
     await notifyPartnerAccount(tx, order.partnerId, {
       type: "CONFIRMATION",
+      eventType: "ORDER_CANCELLED",
       title: `Commande #${order.orderNumber} — ${input.outcome === "REFUSED" ? "Refusée" : "Injoignable"}`,
       body: `Service de confirmation : ${outcomeLabel}. Aucun frais de confirmation n'a été facturé. Motif : ${reason}.`,
       link: `/mes-commandes/${order.id}`,
+      relatedEntityType: "Order",
+      relatedEntityId: order.id,
+      idempotencyKey: `confirmation-negative:${order.id}:${input.outcome}`,
+      deliveryStatus: "PENDING",
     });
 
     return tx.order.findUniqueOrThrow({ where: { id: order.id } });
@@ -709,6 +720,7 @@ export async function markServiceOrderNegative(
     relatedEntityType: "Order",
     relatedEntityId: updated.id,
     idempotencyKey: `confirmation-negative:${updated.id}:${input.outcome}`,
+    reuseExistingNotification: true,
   });
 
   return updated;

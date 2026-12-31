@@ -89,6 +89,7 @@ export function buildStatusBody(
   to: OrderStatus,
   from: OrderStatus,
   reason?: string,
+  options?: { restocked?: boolean },
 ): string {
   const move = `Statut : ${ORDER_STATUS_LABELS[from] ?? from} → ${ORDER_STATUS_LABELS[to] ?? to}.`;
 
@@ -103,7 +104,9 @@ export function buildStatusBody(
     case "ON_HOLD":
       return `${move} La commande est suspendue par l'opérateur.${reason ? ` Motif : ${reason}.` : ""}`;
     case "CANCELLED":
-      return `${move} Le stock a été réintégré.${reason ? ` Motif : ${reason}.` : ""}`;
+      return options?.restocked === false
+        ? `${move} Annulée après expédition (aucune remise en stock automatique).${reason ? ` Motif : ${reason}.` : ""}`
+        : `${move} Le stock a été réintégré.${reason ? ` Motif : ${reason}.` : ""}`;
     case "SHIPPED":
       return `${move} Le colis a été pris en charge par le transporteur.`;
     default:

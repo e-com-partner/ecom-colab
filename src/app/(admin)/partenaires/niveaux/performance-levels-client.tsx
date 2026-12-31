@@ -155,7 +155,10 @@ export function PerformanceLevelsClient({
   const [assignTargetLevelId, setAssignTargetLevelId] = useState<string>("");
   const [assignReason, setAssignReason] = useState("");
   const [historyPartner, setHistoryPartner] = useState<PartnerPerformanceOverviewDTO | null>(null);
-  const [historyLogs, setHistoryLogs] = useState<any[]>([]);
+  type PartnerHistoryEntry = NonNullable<
+    Awaited<ReturnType<typeof getPartnerHistoryAction>>["history"]
+  >[number];
+  const [historyLogs, setHistoryLogs] = useState<PartnerHistoryEntry[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
 
   // Level Form state
@@ -1656,7 +1659,7 @@ export function PerformanceLevelsClient({
               </div>
             ) : (
               <div className="space-y-3">
-                {historyLogs.map((log: any) => (
+                {historyLogs.map((log) => (
                   <div
                     key={log.id}
                     className="p-3 border rounded-lg bg-muted/20 space-y-1.5"

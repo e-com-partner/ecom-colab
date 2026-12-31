@@ -126,9 +126,14 @@ export async function requestWithdrawal(opts: {
     // never needs to be told about their own submission.
     await notifyBackOffice(tx, {
       type: "WITHDRAWAL",
+      eventType: "WITHDRAWAL_REQUESTED",
       title: `Demande de retrait — ${partner.code}`,
       body: `Retrait de ${amount.toFixed(3)} DT demandé via ${opts.paymentMethod}.`,
       link: "/finance",
+      relatedEntityType: "Withdrawal",
+      relatedEntityId: withdrawal.id,
+      idempotencyKey: `withdrawal-req:${withdrawal.id}`,
+      deliveryStatus: "PENDING",
     });
 
     return withdrawal;
@@ -143,6 +148,7 @@ export async function requestWithdrawal(opts: {
     relatedEntityId: withdrawal.id,
     idempotencyKey: `withdrawal-req:${withdrawal.id}`,
     requiredPermission: "MANAGE_FINANCE",
+    reuseExistingNotification: true,
   });
 
   return withdrawal;
@@ -234,9 +240,14 @@ export async function approveWithdrawal(opts: {
     });
     await notifyPartnerAccount(tx, withdrawal.partnerId, {
       type: "WITHDRAWAL",
+      eventType: "WITHDRAWAL_APPROVED",
       title: "Retrait approuvé",
       body: `Votre demande de ${withdrawal.amount.toFixed(3)} DT est approuvée et en attente de paiement.`,
       link: "/portefeuille",
+      relatedEntityType: "Withdrawal",
+      relatedEntityId: withdrawal.id,
+      idempotencyKey: `withdrawal-approved:${withdrawal.id}:partner`,
+      deliveryStatus: "PENDING",
     });
     return updated;
   });
@@ -250,6 +261,7 @@ export async function approveWithdrawal(opts: {
       relatedEntityType: "Withdrawal",
       relatedEntityId: withdrawal.id,
       idempotencyKey: `withdrawal-approved:${withdrawal.id}:partner`,
+      reuseExistingNotification: true,
     }),
     dispatchAdminPushEvent({
       eventType: "WITHDRAWAL_APPROVED",
@@ -306,9 +318,14 @@ export async function rejectWithdrawal(opts: {
     });
     await notifyPartnerAccount(tx, withdrawal.partnerId, {
       type: "WITHDRAWAL",
+      eventType: "WITHDRAWAL_REJECTED",
       title: "Retrait rejeté",
       body: `Votre demande de ${withdrawal.amount.toFixed(3)} DT a été rejetée. Motif : ${opts.reason}`,
       link: "/portefeuille",
+      relatedEntityType: "Withdrawal",
+      relatedEntityId: withdrawal.id,
+      idempotencyKey: `withdrawal-rejected:${withdrawal.id}:partner`,
+      deliveryStatus: "PENDING",
     });
     return updated;
   });
@@ -322,6 +339,7 @@ export async function rejectWithdrawal(opts: {
       relatedEntityType: "Withdrawal",
       relatedEntityId: withdrawal.id,
       idempotencyKey: `withdrawal-rejected:${withdrawal.id}:partner`,
+      reuseExistingNotification: true,
     }),
     dispatchAdminPushEvent({
       eventType: "WITHDRAWAL_REJECTED",
@@ -384,9 +402,14 @@ export async function payWithdrawal(opts: {
     });
     await notifyPartnerAccount(tx, withdrawal.partnerId, {
       type: "WITHDRAWAL",
+      eventType: "WITHDRAWAL_PAID",
       title: "Retrait payé",
       body: `Le retrait de ${withdrawal.amount.toFixed(3)} DT a été viré (réf. ${opts.transactionReference}).`,
       link: "/portefeuille",
+      relatedEntityType: "Withdrawal",
+      relatedEntityId: withdrawal.id,
+      idempotencyKey: `withdrawal-paid:${withdrawal.id}:partner`,
+      deliveryStatus: "PENDING",
     });
     return updated;
   });
@@ -400,6 +423,7 @@ export async function payWithdrawal(opts: {
       relatedEntityType: "Withdrawal",
       relatedEntityId: withdrawal.id,
       idempotencyKey: `withdrawal-paid:${withdrawal.id}:partner`,
+      reuseExistingNotification: true,
     }),
     dispatchAdminPushEvent({
       eventType: "WITHDRAWAL_PAID",

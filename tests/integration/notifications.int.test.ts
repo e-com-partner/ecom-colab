@@ -186,16 +186,29 @@ describe("notifications — emitters fire on real business events", () => {
     });
     await changeOrderStatus({ orderId: order.id, to: "VALIDATED", actorId: adminId, role: "ADMIN" });
 
-    const forA = await prisma.notification.findMany({ where: { userId: partnerAUserId } });
-    expect(forA).toHaveLength(1);
-    expect(forA[0].type).toBe("ORDER_STATUS");
-    expect(forA[0].title).toContain(String(order.orderNumber));
-    expect(forA[0].link).toBe(`/mes-commandes/${order.id}`);
+    const forA = await prisma.notification.findMany({
+      where: { userId: partnerAUserId },
+      orderBy: { createdAt: "asc" },
+    });
+    // Order creation (ORDER_CREATED) + 1 status update (ORDER_STATUS_CHANGED), zero duplicates.
+    expect(forA).toHaveLength(2);
+    expect(forA.every((n) => n.type === "ORDER_STATUS")).toBe(true);
+    expect(forA.every((n) => n.link === `/mes-commandes/${order.id}`)).toBe(true);
+    const createdNotice = forA.find((n) => n.eventType === "ORDER_CREATED");
+    const statusNotice = forA.find((n) => n.eventType === "ORDER_STATUS_CHANGED");
+    expect(createdNotice?.body).toContain(String(order.orderNumber));
+    expect(statusNotice?.title).toContain(String(order.orderNumber));
 
     // Data isolation: partner B is untouched.
     expect(await prisma.notification.count({ where: { userId: partnerBUserId } })).toBe(0);
-    // The operator who acted is not spammed about it.
-    expect(await prisma.notification.count({ where: { userId: adminId } })).toBe(0);
+    // Back-office admin receives at most one notification per distinct event (no duplicates).
+    const forAdmin = await prisma.notification.findMany({
+      where: { userId: adminId },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(forAdmin).toHaveLength(2);
+    expect(forAdmin.filter((n) => n.eventType === "ORDER_CREATED")).toHaveLength(1);
+    expect(forAdmin.filter((n) => n.eventType === "ORDER_STATUS_CHANGED")).toHaveLength(1);
 
     await prisma.order.delete({ where: { id: order.id } });
   });
@@ -242,32 +255,56 @@ describe("notifications — emitters fire on real business events", () => {
   });
 
   it("a refund/return that reverses the earning tells the partner about the money", async () => {
+    const prevRule = await prisma.systemSetting.findUnique({
+      where: { key: "finance.return_cost_rule" },
+    });
+    await prisma.systemSetting.upsert({
+      where: { key: "finance.return_cost_rule" },
+      create: {
+        key: "finance.return_cost_rule",
+        value: "REVERSE_PLUS_DELIVERY",
+        category: "finance",
+        description: "Test rule for return charge notification",
+      },
+      update: { value: "REVERSE_PLUS_DELIVERY" },
+    });
+
     const order = await createOrder(orderInput(), {
       partnerId: partnerAId,
       actorId: partnerAUserId,
     });
-    for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY", "DELIVERED"] as const) {
-      await changeOrderStatus({ orderId: order.id, to: hop, actorId: adminId, role: "ADMIN" });
+    try {
+      for (const hop of ["VALIDATED", "PREPARING", "PACKAGED", "SHIPPED", "IN_DELIVERY"] as const) {
+        await changeOrderStatus({ orderId: order.id, to: hop, actorId: adminId, role: "ADMIN" });
+      }
+      await prisma.notification.deleteMany({ where: { userId: partnerAUserId } });
+
+      await changeOrderStatus({
+        orderId: order.id,
+        to: "RETURNED",
+        actorId: adminId,
+        role: "ADMIN",
+        reason: "integration return",
+      });
+
+      const types = await prisma.notification.findMany({
+        where: { userId: partnerAUserId },
+        select: { type: true, title: true },
+      });
+      // Exactly one status notice + one explicit return-fee/earning notice (no duplicates).
+      expect(types.map((t) => t.type).sort()).toEqual(["EARNING", "ORDER_STATUS"]);
+    } finally {
+      await prisma.financialTransaction.deleteMany({ where: { orderId: order.id } });
+      await prisma.order.delete({ where: { id: order.id } });
+      if (prevRule) {
+        await prisma.systemSetting.update({
+          where: { key: "finance.return_cost_rule" },
+          data: { value: prevRule.value as never },
+        });
+      } else {
+        await prisma.systemSetting.deleteMany({ where: { key: "finance.return_cost_rule" } });
+      }
     }
-    await prisma.notification.deleteMany({ where: { userId: partnerAUserId } });
-
-    await changeOrderStatus({
-      orderId: order.id,
-      to: "RETURNED",
-      actorId: adminId,
-      role: "ADMIN",
-      reason: "integration return",
-    });
-
-    const types = await prisma.notification.findMany({
-      where: { userId: partnerAUserId },
-      select: { type: true, title: true },
-    });
-    // One status notice + one explicit financial reversal notice.
-    expect(types.map((t) => t.type).sort()).toEqual(["EARNING", "ORDER_STATUS"]);
-
-    await prisma.financialTransaction.deleteMany({ where: { orderId: order.id } });
-    await prisma.order.delete({ where: { id: order.id } });
   });
 
   it("a withdrawal request notifies the back office, not the partner", async () => {

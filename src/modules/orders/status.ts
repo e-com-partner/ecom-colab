@@ -22,7 +22,20 @@ import {
 } from "@/modules/orders/labels";
 import { checkAndQualifyOrder } from "@/modules/referrals/qualification";
 import { ensureOrderReferralCommission } from "@/modules/finance/referral-commissions";
-import { checkTransition } from "./transitions";
+import { checkTransition, isPostShipmentOrder } from "./transitions";
+
+const ORDER_STATUS_EVENT_MAP: Partial<Record<OrderStatus, PushEventKey>> = {
+  CONFIRMED: "ORDER_CONFIRMED",
+  CANCELLED: "ORDER_CANCELLED",
+  REFUSED: "ORDER_REJECTED",
+  PREPARING: "ORDER_READY_FOR_PROCESSING",
+  PACKAGED: "ORDER_READY_FOR_PROCESSING",
+  SHIPPED: "ORDER_SHIPPED",
+  IN_DELIVERY: "ORDER_SHIPPED",
+  DELIVERY_FAILED: "ORDER_STATUS_CHANGED",
+  DELIVERED: "ORDER_DELIVERED",
+  RETURNED: "ORDER_RETURNED",
+};
 
 export class StatusError extends Error {}
 
@@ -44,7 +57,7 @@ export async function changeOrderStatus(opts: {
   const { orderId, to, reason, actorId, role, isBulk } = opts;
   const trimmedReason = reason?.trim() || undefined;
 
-  const { updated, deliveryFailedNotice } = await prisma.$transaction(async (tx) => {
+  const { updated, deliveryFailedNotice, eventKey, idempotencyBase } = await prisma.$transaction(async (tx) => {
     let deliveryFailedNotice: ReturnType<typeof buildDeliveryFailedNotification> | null = null;
     const order = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
@@ -119,7 +132,11 @@ export async function changeOrderStatus(opts: {
       });
     }
 
-    const shouldRestock = transition !== "RESUME" && transition.restock === true;
+    const shippedOrder = isPostShipmentOrder(order);
+    const shouldRestock =
+      transition !== "RESUME" &&
+      transition.restock === true &&
+      !shippedOrder;
     if (shouldRestock) {
       for (const item of order.items) {
         await tx.product.update({
@@ -173,12 +190,7 @@ export async function changeOrderStatus(opts: {
       };
     }
 
-    const wasShippedBeforeHold =
-      order.status === "ON_HOLD" &&
-      (Boolean(order.shipment?.shippedAt) ||
-        order.statusBeforeHold === "SHIPPED" ||
-        order.statusBeforeHold === "IN_DELIVERY" ||
-        order.statusBeforeHold === "DELIVERY_FAILED");
+    const wasShippedBeforeHold = order.status === "ON_HOLD" && shippedOrder;
 
     if (to === "REFUSED" || to === "RETURNED" || (to === "CANCELLED" && wasShippedBeforeHold)) {
       const cost = await applyReturnCostRule(tx, {
@@ -306,38 +318,35 @@ export async function changeOrderStatus(opts: {
       });
     }
 
+    const refreshedOrder = await tx.order.findUniqueOrThrow({
+      where: { id: orderId },
+      include: { items: true },
+    });
+    const eventKey: PushEventKey =
+      ORDER_STATUS_EVENT_MAP[to as OrderStatus] ?? "ORDER_STATUS_CHANGED";
+    const idempotencyBase = `order-status:${refreshedOrder.id}:${to}:${refreshedOrder.updatedAt?.getTime() ?? now.getTime()}`;
+
     await notifyPartnerAccount(tx, order.partnerId, {
       type: "ORDER_STATUS",
+      eventType: eventKey,
       title:
         deliveryFailedNotice?.title ??
         `Commande #${order.orderNumber} — ${ORDER_STATUS_LABELS[to as OrderStatus] ?? to}`,
       body:
         deliveryFailedNotice?.body ??
-        buildStatusBody(to as OrderStatus, order.status, trimmedReason),
+        buildStatusBody(to as OrderStatus, order.status, trimmedReason, {
+          restocked: shouldRestock,
+        }),
       link: `/mes-commandes/${orderId}`,
+      relatedEntityType: "Order",
+      relatedEntityId: orderId,
+      idempotencyKey: `${idempotencyBase}:partner`,
+      deliveryStatus: "PENDING",
     });
 
-    const refreshedOrder = await tx.order.findUniqueOrThrow({
-      where: { id: orderId },
-      include: { items: true },
-    });
-    return { updated: refreshedOrder, deliveryFailedNotice };
+    return { updated: refreshedOrder, deliveryFailedNotice, eventKey, idempotencyBase };
   });
 
-  const statusEventMap: Partial<Record<OrderStatus, PushEventKey>> = {
-    CONFIRMED: "ORDER_CONFIRMED",
-    CANCELLED: "ORDER_CANCELLED",
-    REFUSED: "ORDER_REJECTED",
-    PREPARING: "ORDER_READY_FOR_PROCESSING",
-    PACKAGED: "ORDER_READY_FOR_PROCESSING",
-    SHIPPED: "ORDER_SHIPPED",
-    IN_DELIVERY: "ORDER_SHIPPED",
-    DELIVERY_FAILED: "ORDER_STATUS_CHANGED",
-    DELIVERED: "ORDER_DELIVERED",
-    RETURNED: "ORDER_RETURNED",
-  };
-  const eventKey: PushEventKey =
-    statusEventMap[to as OrderStatus] ?? "ORDER_STATUS_CHANGED";
   const statusLabel = ORDER_STATUS_LABELS[to as OrderStatus] ?? to;
   const emoji =
     to === "DELIVERED"
@@ -351,7 +360,6 @@ export async function changeOrderStatus(opts: {
             : to === "DELIVERY_FAILED"
               ? "⚠️"
               : "📦";
-  const idempotencyBase = `order-status:${updated.id}:${to}:${updated.updatedAt?.getTime() ?? Date.now()}`;
 
   await Promise.all([
     dispatchAdminPushEvent({
@@ -376,6 +384,7 @@ export async function changeOrderStatus(opts: {
       relatedEntityType: "Order",
       relatedEntityId: updated.id,
       idempotencyKey: `${idempotencyBase}:partner`,
+      reuseExistingNotification: true,
     }),
   ]);
 

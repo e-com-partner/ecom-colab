@@ -631,10 +631,10 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         id: "admin-user-1",
         role: "ADMIN",
         status: "ACTIVE",
-      } as any);
+      } as unknown as Awaited<ReturnType<typeof prisma.user.findFirst>>);
       const userUniqueSpy = vi.spyOn(prisma.user, "findUnique").mockResolvedValue(null);
-      const txSpy = vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) =>
-        cb({
+      const txSpy = vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: unknown) =>
+        (cb as (tx: Record<string, unknown>) => Promise<unknown>)({
           user: { create: vi.fn().mockResolvedValue({ id: "user-new", email: validAdminPayload.email }) },
           partner: { create: vi.fn().mockResolvedValue({ id: "partner-new" }) },
           auditLog: { create: vi.fn().mockResolvedValue({}) },
@@ -693,7 +693,9 @@ describe("Milestone 2: Referral Permissions, Code Generation, Attribution & Regi
         isActive: true,
         partner: activeReferrer,
       } as unknown as ReferralLinkWithPartner);
-      const partnerSpy = vi.spyOn(prisma.partner, "findUnique").mockResolvedValue(activeReferrer as any);
+      const partnerSpy = vi.spyOn(prisma.partner, "findUnique").mockResolvedValue(
+        activeReferrer as unknown as Awaited<ReturnType<typeof prisma.partner.findUnique>>,
+      );
       const regPassword = randomTestPassword();
 
       const res = await registerPartner({

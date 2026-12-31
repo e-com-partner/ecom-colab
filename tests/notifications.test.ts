@@ -114,6 +114,15 @@ describe("buildStatusBody — partner notification wording", () => {
     expect(buildStatusBody("RETURNED", "IN_DELIVERY")).not.toContain("Motif");
   });
 
+  it("states non-restock accurately when cancelling after shipment", () => {
+    const preShip = buildStatusBody("CANCELLED", "ON_HOLD", "Client annulé", { restocked: true });
+    expect(preShip).toContain("Le stock a été réintégré");
+    const postShip = buildStatusBody("CANCELLED", "ON_HOLD", "Client annulé", { restocked: false });
+    expect(postShip).not.toContain("Le stock a été réintégré");
+    expect(postShip).toContain("Annulée après expédition");
+    expect(postShip).toContain("Client annulé");
+  });
+
   it("includes the failure reason and no-fee retry note on DELIVERY_FAILED", () => {
     const body = buildStatusBody("DELIVERY_FAILED", "IN_DELIVERY", "client ne répond pas");
     expect(body).toContain("Échec de livraison");

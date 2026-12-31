@@ -184,20 +184,27 @@ describe("Order lifecycle integration (spec §33)", () => {
     expect(history?.reason).toContain("Je confirme que le client a accepté");
   });
 
-  it("#1b ignores a client-supplied sellingPrice (price tampering)", async () => {
-    // Spec §42/§47: never trust client-supplied money. A partner posting
-    // sellingPrice: 9999 must still be billed at the product price, so they
-    // cannot manufacture a fake profit pool / earning for themselves.
+  it("#1b applies partner-chosen sellingPrice, rejects prices below min contribution, and computes amounts server-side", async () => {
+    // 1) Custom sellingPrice above threshold is honored and amounts are calculated server-side:
+    // quantity 2 × 75 = 150 revenue − 40 product − 2 packaging − 7 delivery = 101 contribution;
+    // default 30% commission => 30.300 DT partner earning, 70.700 DT platform share.
     const order = await createOrder(
-      orderInput({ sellingPrice: 9999, phone: "22998877" }),
+      orderInput({ sellingPrice: 75, phone: "22998877" }),
       { partnerId: partnerAId, actorId: partnerAUserId },
     );
 
-    expect(order.unitSellingPrice.toFixed(3)).toBe("50.000");
-    // 50 × 2 = 100 revenue − 40 product − 2 packaging − 7 delivery = 51
-    expect(order.contribution.toFixed(3)).toBe("51.000");
-    // A tampered price must not produce a bigger earning than the real one.
-    expect(Number(order.partnerEarning.toFixed(3))).toBe(30.6);
+    expect(order.unitSellingPrice.toFixed(3)).toBe("75.000");
+    expect(order.contribution.toFixed(3)).toBe("101.000");
+    expect(order.partnerEarning.toFixed(3)).toBe("30.300");
+    expect(order.platformShare.toFixed(3)).toBe("70.700");
+
+    // 2) SellingPrice yielding contribution <= minimum threshold is rejected server-side.
+    await expect(
+      createOrder(orderInput({ sellingPrice: 25, phone: "22998878" }), {
+        partnerId: partnerAId,
+        actorId: partnerAUserId,
+      }),
+    ).rejects.toThrow(OrderError);
 
     await prisma.order.delete({ where: { id: order.id } });
   });

@@ -19,11 +19,16 @@ export type DispatchPushInput = {
    * appended automatically so one event never duplicates per recipient.
    */
   idempotencyKey?: string;
+  /**
+   * When true, reuse an existing PENDING notification written inside a business
+   * transaction (matched by per-user idempotencyKey) instead of creating a second row.
+   */
+  reuseExistingNotification?: boolean;
 };
 
 /**
  * Core server-side dispatcher:
- * 1. Creates Notification history rows (idempotent per recipient when idempotencyKey is provided).
+ * 1. Creates Notification history rows (or reuses existing PENDING rows when `reuseExistingNotification` is true).
  * 2. Evaluates global, role, and per-user preferences.
  * 3. Fetches active FCM device tokens for eligible recipients.
  * 4. Sends multicast push via Firebase Admin SDK and updates delivery status.
@@ -56,13 +61,20 @@ export async function dispatchPushToUsers(
         ? `${input.idempotencyKey}:${recipient.id}`
         : undefined;
 
+      let notificationId: string | null = null;
+      let existingDeliveryStatus: string | null = null;
+
       if (perUserKey) {
         const existing = await prisma.notification.findUnique({
           where: { idempotencyKey: perUserKey },
-          select: { id: true },
+          select: { id: true, deliveryStatus: true },
         });
         if (existing) {
-          continue; // Idempotent: already dispatched for this recipient
+          if (!input.reuseExistingNotification || existing.deliveryStatus !== "PENDING") {
+            continue; // Idempotent: already dispatched for this recipient
+          }
+          notificationId = existing.id;
+          existingDeliveryStatus = existing.deliveryStatus;
         }
       }
 
@@ -72,25 +84,36 @@ export async function dispatchPushToUsers(
         eventType: input.eventType,
       });
 
-      const created = await prisma.notification.create({
-        data: {
-          userId: recipient.id,
-          type: notificationType,
-          eventType: input.eventType,
-          title: input.title,
-          body: input.body,
-          link: input.link ?? null,
-          relatedEntityType: input.relatedEntityType ?? null,
-          relatedEntityId: input.relatedEntityId ?? null,
-          idempotencyKey: perUserKey ?? null,
-          deliveryStatus: enabled ? "PENDING" : "SKIPPED",
-        },
-        select: { id: true },
-      });
-      notifiedUsers += 1;
+      if (notificationId && existingDeliveryStatus === "PENDING") {
+        if (!enabled) {
+          await prisma.notification.update({
+            where: { id: notificationId },
+            data: { deliveryStatus: "SKIPPED" },
+          });
+          continue;
+        }
+      } else {
+        const created = await prisma.notification.create({
+          data: {
+            userId: recipient.id,
+            type: notificationType,
+            eventType: input.eventType,
+            title: input.title,
+            body: input.body,
+            link: input.link ?? null,
+            relatedEntityType: input.relatedEntityType ?? null,
+            relatedEntityId: input.relatedEntityId ?? null,
+            idempotencyKey: perUserKey ?? null,
+            deliveryStatus: enabled ? "PENDING" : "SKIPPED",
+          },
+          select: { id: true },
+        });
+        notificationId = created.id;
+        notifiedUsers += 1;
 
-      if (!enabled) {
-        continue;
+        if (!enabled) {
+          continue;
+        }
       }
 
       const devices = await prisma.pushDevice.findMany({
@@ -100,9 +123,12 @@ export async function dispatchPushToUsers(
 
       if (devices.length === 0) {
         await prisma.notification.update({
-          where: { id: created.id },
+          where: { id: notificationId },
           data: { deliveryStatus: "IN_APP_ONLY" },
         });
+        if (existingDeliveryStatus === "PENDING") {
+          notifiedUsers += 1;
+        }
         continue;
       }
 
@@ -113,8 +139,8 @@ export async function dispatchPushToUsers(
         body: input.body,
         link: input.link ?? "/",
         imageUrl: input.imageUrl ?? undefined,
-        tag: perUserKey ?? created.id,
-        notificationId: created.id,
+        tag: perUserKey ?? notificationId,
+        notificationId,
       });
 
       if (result.invalidTokens.length > 0) {
@@ -126,6 +152,9 @@ export async function dispatchPushToUsers(
 
       pushSentDevices += result.successCount;
       pushFailedDevices += result.failureCount;
+      if (existingDeliveryStatus === "PENDING") {
+        notifiedUsers += 1;
+      }
 
       const deliveryStatus =
         result.successCount > 0 && result.failureCount === 0
@@ -135,7 +164,7 @@ export async function dispatchPushToUsers(
             : "FAILED";
 
       await prisma.notification.update({
-        where: { id: created.id },
+        where: { id: notificationId },
         data: {
           deliveryStatus,
           deliveryError: result.errors.length > 0 ? result.errors.slice(0, 3).join(" | ") : null,

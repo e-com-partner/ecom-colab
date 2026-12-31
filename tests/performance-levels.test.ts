@@ -243,7 +243,7 @@ describe("assignPerformanceLevel — Automatic Level Upgrade Alerts & Idempotenc
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await assignPerformanceLevel("partner-1", "lvl-silver", "admin-1");
 
@@ -285,7 +285,7 @@ describe("assignPerformanceLevel — Automatic Level Upgrade Alerts & Idempotenc
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     const updated = await assignPerformanceLevel("partner-1", "lvl-gold", "admin-1");
     expect(updated.performanceLevelId).toBe("lvl-gold");
@@ -320,7 +320,7 @@ describe("assignPerformanceLevel — Automatic Level Upgrade Alerts & Idempotenc
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await assignPerformanceLevel("partner-1", "lvl-silver", "admin-1");
     expect(txMock.notification.create).not.toHaveBeenCalled();
@@ -356,7 +356,7 @@ describe("assignPerformanceLevel — Automatic Level Upgrade Alerts & Idempotenc
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await assignPerformanceLevel("partner-1", "lvl-silver", "admin-1");
     // Downgrade: no upgrade notification or popup
@@ -389,7 +389,7 @@ describe("assignPerformanceLevel — Automatic Level Upgrade Alerts & Idempotenc
       notification: { create: vi.fn() },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await assignPerformanceLevel("partner-1", "lvl-gold", "admin-1", {
       reason: "Promotion manuelle exceptionnelle",
@@ -705,7 +705,7 @@ describe("Level Service Lifecycle Operations (Reorder, Unique Order, Delete Reas
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await expect(
       createPerformanceLevel(
@@ -728,7 +728,7 @@ describe("Level Service Lifecycle Operations (Reorder, Unique Order, Delete Reas
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await expect(
       updatePerformanceLevel(
@@ -751,7 +751,7 @@ describe("Level Service Lifecycle Operations (Reorder, Unique Order, Delete Reas
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await expect(deletePerformanceLevel("lvl-active", "admin-1")).rejects.toThrow(
       PerformanceLevelError,
@@ -781,7 +781,7 @@ describe("Level Service Lifecycle Operations (Reorder, Unique Order, Delete Reas
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await deletePerformanceLevel("lvl-old", "admin-1", { reassignToLevelId: "lvl-target" });
 
@@ -822,7 +822,7 @@ describe("Level Service Lifecycle Operations (Reorder, Unique Order, Delete Reas
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     const res = await togglePerformanceLevelActive("lvl-1", "admin-1");
     expect(res.isActive).toBe(false);
@@ -850,7 +850,7 @@ describe("Level Service Lifecycle Operations (Reorder, Unique Order, Delete Reas
       },
     };
 
-    vi.spyOn(prisma, "$transaction").mockImplementation(async (cb: any) => cb(txMock));
+    vi.spyOn(prisma, "$transaction").mockImplementation((async (cb: (tx: typeof txMock) => Promise<unknown>) => cb(txMock)) as never);
 
     await reorderPerformanceLevels(
       [
