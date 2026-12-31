@@ -8,6 +8,7 @@ import { fr } from "@/lib/i18n/dictionaries/fr";
 import { en } from "@/lib/i18n/dictionaries/en";
 import { ar } from "@/lib/i18n/dictionaries/ar";
 import { AUTH_DICTIONARY } from "@/components/auth/auth-i18n";
+import { LANES } from "@/modules/logistics/queries";
 
 function readSource(relPath: string): string {
   return fs.readFileSync(path.join(process.cwd(), relPath), "utf8");
@@ -196,5 +197,28 @@ describe("Batch 2 — Settings System Health link & English/Arabic/French Hub St
     expect(tg).toContain("getServerLocale");
     expect(tg).toContain("Telegram Integration");
     expect(tg).toContain("تكامل تيليجرام (Telegram)");
+
+    expect(fr.statuses.order.DELIVERY_FAILED).toBe("Échec de livraison");
+    expect(en.statuses.order.DELIVERY_FAILED).toBe("Delivery Failed");
+    expect(ar.statuses.order.DELIVERY_FAILED).toBe("فشل التوصيل");
+
+    const commissionForm = readSource("src/app/(admin)/parametres/commission/commission-form.tsx");
+    expect(commissionForm).toContain("resolveReturnCostRuleSelection");
+    expect(commissionForm).toContain("RETURN_COST_RULE_OPTIONS");
+    expect(commissionForm).not.toContain('"REVERSE_PENDING_EARNING"');
+
+    const inDeliveryLane = LANES.find((l) => l.key === "IN_DELIVERY");
+    const failedLane = LANES.find((l) => l.key === "DELIVERY_FAILED");
+    expect(inDeliveryLane?.statuses).toEqual(["IN_DELIVERY"]);
+    expect(failedLane).toMatchObject({
+      key: "DELIVERY_FAILED",
+      statuses: ["DELIVERY_FAILED"],
+      next: "IN_DELIVERY",
+      tone: "warning",
+    });
+
+    const trackingView = readSource("src/app/(partner)/suivi-commandes/tracking-view.tsx");
+    expect(trackingView).toContain('order.status === "DELIVERY_FAILED"');
+    expect(trackingView).toContain('? "warning"');
   });
 });

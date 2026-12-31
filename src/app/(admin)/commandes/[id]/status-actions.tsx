@@ -74,10 +74,10 @@ export function OrderStatusActions({
         : "Motif (optionnel)";
   const reasonPlaceholder =
     locale === "ar"
-      ? "مثال: عنوان غير صحيح، الحريف لا يرد…"
+      ? "مثال: الحريف لا يرد، عنوان غير صحيح…"
       : locale === "en"
-        ? "E.g. incorrect address, customer unreachable…"
-        : "Ex : adresse incorrecte, client injoignable…";
+        ? "E.g. customer not answering, incorrect address…"
+        : "Ex : client ne répond pas, adresse incorrecte…";
   const applyLabel = dict.common.apply;
 
   return (

@@ -235,7 +235,7 @@ export default async function OrderDetailPage({
                       ? "success"
                       : h.newStatus === "REFUSED" || h.newStatus === "RETURNED"
                         ? "destructive"
-                        : h.newStatus === "ON_HOLD"
+                        : h.newStatus === "ON_HOLD" || h.newStatus === "DELIVERY_FAILED"
                           ? "warning"
                           : "default",
                 }))}

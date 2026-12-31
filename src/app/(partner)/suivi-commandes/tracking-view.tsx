@@ -112,6 +112,7 @@ const DICTIONARY: Record<Lang, TrackingDictionary> = {
       PACKAGED: "Emballée",
       SHIPPED: "Expédiée",
       IN_DELIVERY: "En livraison",
+      DELIVERY_FAILED: "Échec de livraison",
       DELIVERED: "Livrée",
       ON_HOLD: "En attente",
       REFUSED: "Refusée",
@@ -156,6 +157,7 @@ const DICTIONARY: Record<Lang, TrackingDictionary> = {
       PACKAGED: "مغلفة",
       SHIPPED: "تم الشحن",
       IN_DELIVERY: "قيد التوصيل",
+      DELIVERY_FAILED: "فشل التوصيل",
       DELIVERED: "تم التوصيل",
       ON_HOLD: "معلقة",
       REFUSED: "مرفوضة",
@@ -200,6 +202,7 @@ const DICTIONARY: Record<Lang, TrackingDictionary> = {
       PACKAGED: "Packaged",
       SHIPPED: "Shipped",
       IN_DELIVERY: "In Delivery",
+      DELIVERY_FAILED: "Delivery Failed",
       DELIVERED: "Delivered",
       ON_HOLD: "On Hold",
       REFUSED: "Refused",
@@ -229,7 +232,12 @@ export function PartnerTrackingView({ initialOrders }: { initialOrders: Tracking
   // Filter orders
   const filteredOrders = initialOrders.filter((order) => {
     // Tab filter
-    if (filterTab === "TRANSIT" && order.status !== "SHIPPED" && order.status !== "IN_DELIVERY") {
+    if (
+      filterTab === "TRANSIT" &&
+      order.status !== "SHIPPED" &&
+      order.status !== "IN_DELIVERY" &&
+      order.status !== "DELIVERY_FAILED"
+    ) {
       return false;
     }
     if (filterTab === "DELIVERED" && order.status !== "DELIVERED") {
@@ -275,7 +283,10 @@ export function PartnerTrackingView({ initialOrders }: { initialOrders: Tracking
   // Calculate KPIs
   const totalCount = initialOrders.length;
   const inTransitCount = initialOrders.filter(
-    (o) => o.status === "SHIPPED" || o.status === "IN_DELIVERY",
+    (o) =>
+      o.status === "SHIPPED" ||
+      o.status === "IN_DELIVERY" ||
+      o.status === "DELIVERY_FAILED",
   ).length;
   const deliveredCount = initialOrders.filter((o) => o.status === "DELIVERED").length;
   const returnsCount = initialOrders.filter(
@@ -299,6 +310,7 @@ export function PartnerTrackingView({ initialOrders }: { initialOrders: Tracking
       case "SHIPPED":
         return 3;
       case "IN_DELIVERY":
+      case "DELIVERY_FAILED":
         return 4;
       case "DELIVERED":
         return 5;
@@ -505,6 +517,8 @@ export function PartnerTrackingView({ initialOrders }: { initialOrders: Tracking
                             ? "success"
                             : order.status === "SHIPPED" || order.status === "IN_DELIVERY"
                             ? "info"
+                            : order.status === "DELIVERY_FAILED" || order.status === "ON_HOLD"
+                            ? "warning"
                             : order.status === "REFUSED" || order.status === "RETURNED"
                             ? "destructive"
                             : "secondary"

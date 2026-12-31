@@ -104,4 +104,27 @@ describe("order state machine — spec §4", () => {
     expect(checkTransition("DELIVERED", "REFUSED", "PARTNER", null).ok).toBe(false);
     expect(checkTransition("DELIVERED", "RETURNED", "PARTNER", null).ok).toBe(false);
   });
+
+  it("supports DELIVERY_FAILED with mandatory reason and allows retry or resolution in delivery flow", () => {
+    const fail = checkTransition("IN_DELIVERY", "DELIVERY_FAILED", "ADMIN", null);
+    expect(fail.ok).toBe(true);
+    expect(reasonOf(fail)).toBe("REQUIRED");
+
+    expect(availableTransitions("IN_DELIVERY", "ADMIN", null).map((t) => t.to)).toEqual([
+      "DELIVERED",
+      "DELIVERY_FAILED",
+      "REFUSED",
+      "RETURNED",
+      "ON_HOLD",
+    ]);
+
+    expect(TERMINAL_STATUSES).not.toContain("DELIVERY_FAILED");
+    expect(checkTransition("DELIVERY_FAILED", "IN_DELIVERY", "ADMIN", null).ok).toBe(true);
+    expect(reasonOf(checkTransition("DELIVERY_FAILED", "IN_DELIVERY", "ADMIN", null))).toBe("NONE");
+    expect(checkTransition("DELIVERY_FAILED", "DELIVERED", "ADMIN", null).ok).toBe(true);
+    expect(checkTransition("DELIVERY_FAILED", "REFUSED", "ADMIN", null).ok).toBe(true);
+    expect(checkTransition("DELIVERY_FAILED", "RETURNED", "ADMIN", null).ok).toBe(true);
+    expect(checkTransition("DELIVERY_FAILED", "CANCELLED", "ADMIN", null).ok).toBe(false);
+    expect(checkTransition("IN_DELIVERY", "DELIVERY_FAILED", "PARTNER", null).ok).toBe(false);
+  });
 });

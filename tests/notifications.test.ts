@@ -7,9 +7,11 @@ import {
   NOTIFICATION_TYPE_TONES,
 } from "@/modules/notifications/labels";
 import {
+  buildDeliveryFailedNotification,
   buildEarningReversalBody,
   buildReturnCostDebitBody,
   buildStatusBody,
+  localizeDeliveryFailedNotification,
 } from "@/modules/orders/labels";
 import {
   buildLowStockBody,
@@ -111,6 +113,13 @@ describe("buildStatusBody — partner notification wording", () => {
   it("never leaks an empty 'Motif :' when no reason was given", () => {
     expect(buildStatusBody("RETURNED", "IN_DELIVERY")).not.toContain("Motif");
   });
+
+  it("includes the failure reason and no-fee retry note on DELIVERY_FAILED", () => {
+    const body = buildStatusBody("DELIVERY_FAILED", "IN_DELIVERY", "client ne répond pas");
+    expect(body).toContain("Échec de livraison");
+    expect(body).toContain("client ne répond pas");
+    expect(body).toContain("aucuns frais");
+  });
 });
 
 describe("shouldAlertLowStock — anti-flooding rule", () => {
@@ -196,5 +205,68 @@ describe("buildReturnCostDebitBody", () => {
     expect(buildReturnCostDebitBody("1.200", "SHARED_4_DT")).toContain("1.200 DT");
     expect(buildReturnCostDebitBody("1.200", "SHARED_4_DT")).toContain("4.000 DT");
     expect(buildReturnCostDebitBody("7.000", "REVERSE_PLUS_DELIVERY")).toContain("7.000 DT");
+  });
+});
+
+describe("DELIVERY_FAILED localized partner notifications (FR/AR/EN)", () => {
+  it("builds localized title, body (with zero-fee note & exact reason), and push strings in FR, AR, and EN", () => {
+    const frMsg = buildDeliveryFailedNotification({
+      locale: "fr",
+      orderNumber: 4201,
+      reason: "client ne répond pas",
+    });
+    expect(frMsg.title).toBe("Commande #4201 — Échec de livraison");
+    expect(frMsg.body).toContain("aucuns frais");
+    expect(frMsg.body).toContain("client ne répond pas");
+    expect(frMsg.pushTitle).toContain("Échec de livraison");
+    expect(frMsg.pushBody).toContain("aucuns frais");
+    expect(frMsg.pushBody).toContain("client ne répond pas");
+
+    const enMsg = buildDeliveryFailedNotification({
+      locale: "en",
+      orderNumber: 4201,
+      reason: "customer did not answer",
+    });
+    expect(enMsg.title).toBe("Order #4201 — Delivery Failed");
+    expect(enMsg.body).toContain("no return fees applied");
+    expect(enMsg.body).toContain("customer did not answer");
+    expect(enMsg.pushTitle).toContain("Delivery Failed");
+    expect(enMsg.pushBody).toContain("no return fees applied");
+    expect(enMsg.pushBody).toContain("customer did not answer");
+
+    const arMsg = buildDeliveryFailedNotification({
+      locale: "ar",
+      orderNumber: 4201,
+      reason: "الحريف لا يرد",
+    });
+    expect(arMsg.title).toBe("طلب #4201 — فشل التوصيل");
+    expect(arMsg.body).toContain("لم يتم احتساب أي رسوم إرجاع");
+    expect(arMsg.body).toContain("الحريف لا يرد");
+    expect(arMsg.pushTitle).toContain("فشل التوصيل");
+    expect(arMsg.pushBody).toContain("بدون أي رسوم إرجاع");
+    expect(arMsg.pushBody).toContain("الحريف لا يرد");
+  });
+
+  it("re-localizes stored DELIVERY_FAILED notifications across FR/AR/EN while keeping reason and order #", () => {
+    const storedFr = buildDeliveryFailedNotification({
+      locale: "fr",
+      orderNumber: "TEST-000",
+      reason: "client ne répond pas",
+    });
+    const viewedAr = localizeDeliveryFailedNotification(storedFr, "ar");
+    expect(viewedAr.title).toBe("طلب #TEST-000 — فشل التوصيل");
+    expect(viewedAr.body).toContain("لم يتم احتساب أي رسوم إرجاع");
+    expect(viewedAr.body).toContain("client ne répond pas");
+
+    const viewedEn = localizeDeliveryFailedNotification(storedFr, "en");
+    expect(viewedEn.title).toBe("Order #TEST-000 — Delivery Failed");
+    expect(viewedEn.body).toContain("no return fees applied");
+    expect(viewedEn.body).toContain("client ne répond pas");
+
+    const untouched = localizeDeliveryFailedNotification(
+      { title: "Gains débloqués", body: "1 gain est désormais disponible." },
+      "ar",
+    );
+    expect(untouched.title).toBe("Gains débloqués");
   });
 });

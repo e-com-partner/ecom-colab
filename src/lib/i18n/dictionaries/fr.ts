@@ -132,6 +132,7 @@ export const fr = {
       PACKAGED: "Emballée",
       SHIPPED: "Expédiée",
       IN_DELIVERY: "En livraison",
+      DELIVERY_FAILED: "Échec de livraison",
       DELIVERED: "Livrée",
       REFUSED: "Refusée",
       RETURNED: "Retournée",

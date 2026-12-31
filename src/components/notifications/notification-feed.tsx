@@ -10,6 +10,7 @@ import {
   NOTIFICATION_TYPE_LABELS,
   NOTIFICATION_TYPE_TONES,
 } from "@/modules/notifications/labels";
+import { localizeDeliveryFailedNotification } from "@/modules/orders/labels";
 import { cn } from "@/lib/utils";
 import { MarkAllReadButton, MarkReadButton } from "./actions-buttons";
 import type { NotificationType } from "@prisma/client";
@@ -148,6 +149,10 @@ export function NotificationFeed({
           const typeLabel = (mappedKey && dict.notifications.types[mappedKey]) || NOTIFICATION_TYPE_LABELS[n.type] || n.type;
           const { Icon, bgColor } = getFeedIcon(n);
           const relTime = formatRelativeTime(n.createdAt, nowDate, locale);
+          const displayCopy =
+            n.type === "ORDER_STATUS"
+              ? localizeDeliveryFailedNotification(n, locale)
+              : { title: n.title, body: n.body };
 
           return (
             <li key={n.id}>
@@ -187,9 +192,9 @@ export function NotificationFeed({
                   </div>
 
                   <p className={cn("mt-1.5 text-sm", isUnread ? "font-semibold text-foreground" : "font-medium text-foreground/80")}>
-                    {n.title}
+                    {displayCopy.title}
                   </p>
-                  <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">{n.body}</p>
+                  <p className="mt-0.5 text-sm text-muted-foreground leading-relaxed">{displayCopy.body}</p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2 self-center sm:self-start">

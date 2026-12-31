@@ -55,6 +55,55 @@ export type ReturnCostRule =
   | "REVERSE_PLUS_DELIVERY" // legacy: reverse earning + charge delivery cost
   | "NO_COST"; // platform absorbs everything
 
+export const RETURN_COST_RULE_OPTIONS: {
+  value: ReturnCostRule;
+  labels: { fr: string; en: string; ar: string };
+}[] = [
+  {
+    value: "SHARED_4_DT",
+    labels: {
+      ar: "رسوم إرجاع 4 د.ت مقسمة حسب نسبة العمولة (المعتمد)",
+      en: "4 DT return fee split by order commission ratio (approved default)",
+      fr: "Frais de retour 4 DT partagé selon la commission (défaut approuvé)",
+    },
+  },
+  {
+    value: "REVERSE_PENDING_EARNING",
+    labels: {
+      ar: "إلغاء الربح المعلق (تتحمل المنصة الشحن)",
+      en: "Reverse pending earning (platform covers delivery)",
+      fr: "Réverser le gain en attente (livraison à la plateforme)",
+    },
+  },
+  {
+    value: "REVERSE_PLUS_DELIVERY",
+    labels: {
+      ar: "إلغاء الربح + احتساب الشحن على الشريك",
+      en: "Reverse earning + charge delivery to partner",
+      fr: "Réverser le gain + facturer la livraison au partenaire",
+    },
+  },
+  {
+    value: "NO_COST",
+    labels: {
+      ar: "لا توجد تكلفة على الشريك",
+      en: "No cost to partner",
+      fr: "Aucun coût partenaire",
+    },
+  },
+];
+
+/** Resolves a persisted `finance.return_cost_rule` value, keeping any valid rule or defaulting to SHARED_4_DT. */
+export function resolveReturnCostRuleSelection(rawValue: unknown): ReturnCostRule {
+  if (
+    typeof rawValue === "string" &&
+    RETURN_COST_RULE_OPTIONS.some((opt) => opt.value === rawValue)
+  ) {
+    return rawValue as ReturnCostRule;
+  }
+  return "SHARED_4_DT";
+}
+
 export const SETTING_DEFAULTS = {
   [SETTING_KEYS.SETTLEMENT_PERIOD_HOURS]: 48,
   [SETTING_KEYS.MIN_WITHDRAWAL_AMOUNT]: 100,

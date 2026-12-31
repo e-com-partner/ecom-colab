@@ -16,6 +16,10 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { saveCommissionSettings, type CommissionSettingsState } from "./actions";
+import {
+  RETURN_COST_RULE_OPTIONS,
+  resolveReturnCostRuleSelection,
+} from "@/modules/settings/defaults";
 
 type SettingDTO = {
   key: string;
@@ -119,32 +123,16 @@ export function CommissionRulesForm({
             <NativeSelect
               id="returnCostRule"
               name="returnCostRule"
-              defaultValue={String(
-                getValue("finance.return_cost_rule") ?? "REVERSE_PENDING_EARNING",
+              defaultValue={resolveReturnCostRuleSelection(
+                getValue("finance.return_cost_rule"),
               )}
               disabled={!canEdit}
             >
-              <option value="REVERSE_PENDING_EARNING">
-                {locale === "ar"
-                  ? "إلغاء الربح المعلق (تتحمل المنصة الشحن)"
-                  : locale === "en"
-                    ? "Reverse pending earning (platform covers delivery)"
-                    : "Réverser le gain en attente (défaut, livraison à la plateforme)"}
-              </option>
-              <option value="REVERSE_PLUS_DELIVERY">
-                {locale === "ar"
-                  ? "إلغاء الربح + احتساب الشحن على الشريك"
-                  : locale === "en"
-                    ? "Reverse earning + charge delivery to partner"
-                    : "Réverser le gain + facturer la livraison au partenaire"}
-              </option>
-              <option value="NO_COST">
-                {locale === "ar"
-                  ? "لا توجد تكلفة على الشريك"
-                  : locale === "en"
-                    ? "No cost to partner"
-                    : "Aucun coût partenaire"}
-              </option>
+              {RETURN_COST_RULE_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.labels[locale] ?? opt.labels.fr}
+                </option>
+              ))}
             </NativeSelect>
             <p className="text-xs text-muted-foreground">
               {locale === "ar"
