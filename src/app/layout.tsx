@@ -86,17 +86,25 @@ export default async function RootLayout({
 
                 // Language & Direction early detection
                 var qLang = new URLSearchParams(window.location.search).get('lang');
-                var storedLang = localStorage.getItem('ep_lang') || localStorage.getItem('ep_auth_lang');
-                var activeLang = qLang || storedLang || '${locale}';
-                if (activeLang === 'ar') {
-                  document.documentElement.lang = 'ar';
-                  document.documentElement.dir = 'rtl';
-                } else if (activeLang === 'en') {
+                var validLang = function(v) { return v === 'ar' || v === 'en' || v === 'fr'; };
+                var storedEpLang = localStorage.getItem('ep_lang');
+                var storedAuthLang = localStorage.getItem('ep_auth_lang');
+                var storedLang = validLang(storedEpLang) ? storedEpLang : (validLang(storedAuthLang) ? storedAuthLang : null);
+                var hasCookie = /(?:^|;\s*)ep_lang=(fr|en|ar)(?:;|$)/.test(document.cookie);
+                if (!hasCookie && storedLang) {
+                  document.cookie = 'ep_lang=' + storedLang + '; path=/; max-age=31536000; SameSite=Lax';
+                  if (!storedEpLang) localStorage.setItem('ep_lang', storedLang);
+                }
+                var activeLang = validLang(qLang) ? qLang : (storedLang || '${locale}');
+                if (activeLang === 'en') {
                   document.documentElement.lang = 'en';
                   document.documentElement.dir = 'ltr';
-                } else {
+                } else if (activeLang === 'fr') {
                   document.documentElement.lang = 'fr';
                   document.documentElement.dir = 'ltr';
+                } else {
+                  document.documentElement.lang = 'ar';
+                  document.documentElement.dir = 'rtl';
                 }
               } catch (_) {}
             `,

@@ -12,6 +12,7 @@ import {
   Activity,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DEFAULT_LOCALE } from "@/lib/i18n/types";
 import {
   DEFAULT_AUTH_MARKETING_FR,
   DEFAULT_AUTH_PAGES_DESIGN,
@@ -36,11 +37,12 @@ export function AuthMarketingShowcase({
   forcedLang,
 }: AuthMarketingShowcaseProps) {
   const { lang: contextLang, isRtl: contextIsRtl } = useAuthLanguage();
-  const currentLang = forcedLang || contextLang || "fr";
+  const currentLang = forcedLang || contextLang || DEFAULT_LOCALE;
   const isRtl = forcedLang ? forcedLang === "ar" : contextIsRtl;
 
   const content: AuthMarketingContent =
     authDesign.content[currentLang] ||
+    authDesign.content[DEFAULT_LOCALE] ||
     authDesign.content.fr ||
     DEFAULT_AUTH_MARKETING_FR;
 

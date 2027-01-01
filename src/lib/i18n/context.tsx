@@ -91,13 +91,28 @@ export function I18nProvider({
     document.documentElement.dir = isRTL(locale) ? "rtl" : "ltr";
 
     const handleStorage = () => {
-      const stored = localStorage.getItem("ep_lang") as Locale | null;
+      const stored = (localStorage.getItem("ep_lang") || localStorage.getItem("ep_auth_lang")) as Locale | null;
       if (stored && LOCALES.includes(stored)) {
         setLocaleState(stored);
         document.documentElement.lang = stored;
         document.documentElement.dir = isRTL(stored) ? "rtl" : "ltr";
       }
     };
+
+    try {
+      const hasCookie = /(?:^|;\s*)ep_lang=(fr|en|ar)(?:;|$)/.test(document.cookie);
+      if (!hasCookie) {
+        const legacy = localStorage.getItem("ep_auth_lang") as Locale | null;
+        if (legacy && LOCALES.includes(legacy)) {
+          document.cookie = `ep_lang=${legacy}; path=/; max-age=31536000; SameSite=Lax`;
+          if (!localStorage.getItem("ep_lang")) {
+            localStorage.setItem("ep_lang", legacy);
+          }
+        }
+      }
+    } catch {
+      // Ignore storage or cookie errors
+    }
 
     window.addEventListener("storage", handleStorage);
     window.addEventListener("ep-lang-change", handleStorage);
@@ -228,18 +243,23 @@ export function useI18n(): I18nContextValue {
   if (!ctx) {
     // Provide a resilient fallback if rendered outside provider (e.g. testing)
     const fallbackDict = {} as TranslationDictionary;
+    const fallbackIsRtl = isRTL(DEFAULT_LOCALE);
+    const fallbackIntlLocale =
+      DEFAULT_LOCALE === "ar" ? "ar-TN" : DEFAULT_LOCALE === "en" ? "en-US" : "fr-FR";
+    const fallbackCurrency =
+      DEFAULT_LOCALE === "ar" ? "د.ت" : DEFAULT_LOCALE === "en" ? "TND" : "DT";
     return {
       locale: DEFAULT_LOCALE,
       setLocale: () => {},
-      dir: "ltr",
-      isRtl: false,
+      dir: fallbackIsRtl ? "rtl" : "ltr",
+      isRtl: fallbackIsRtl,
       dict: fallbackDict,
       localeInfo: LOCALE_INFOS[DEFAULT_LOCALE],
       t: (path: string, params?: Record<string, string | number>) =>
         translateKey(fallbackDict, path, params),
-      formatMoney: (a) => `${parseFloat(String(a)).toFixed(3)} DT`,
-      formatDate: (d) => new Date(d).toLocaleDateString("fr-FR"),
-      formatNumber: (n) => String(n),
+      formatMoney: (a) => `${parseFloat(String(a)).toFixed(3)} ${fallbackCurrency}`,
+      formatDate: (d) => new Date(d).toLocaleDateString(fallbackIntlLocale),
+      formatNumber: (n) => new Intl.NumberFormat(fallbackIntlLocale).format(n),
     };
   }
   return ctx;

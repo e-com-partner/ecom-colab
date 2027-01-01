@@ -3,6 +3,7 @@
 import React from "react";
 import dynamic from "next/dynamic";
 import { AuthLanguageProvider, useAuthLanguage } from "./auth-language-context";
+import { DEFAULT_LOCALE } from "@/lib/i18n/types";
 import { AuthLanguageToggle } from "./auth-language-toggle";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { DynamicBrandLogo } from "@/components/brand/dynamic-brand-logo";
@@ -54,7 +55,11 @@ function AuthSplitShellInner({
     () => false,
   );
   const authDesign = propAuthDesign || DEFAULT_AUTH_PAGES_DESIGN;
-  const content = authDesign.content[lang] || DEFAULT_AUTH_PAGES_DESIGN.content[lang] || authDesign.content.fr;
+  const content =
+    authDesign.content[lang] ||
+    DEFAULT_AUTH_PAGES_DESIGN.content[lang] ||
+    authDesign.content[DEFAULT_LOCALE] ||
+    authDesign.content.fr;
 
   const showMarketing = authDesign.layout?.showMarketingPanel ?? true;
   const marketingBg = authDesign.colors?.marketingBg || "#0B0F19";

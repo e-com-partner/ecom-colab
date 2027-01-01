@@ -20,7 +20,7 @@ import {
 describe("Multilingual System — Dictionaries & Types", () => {
   it("defines the supported locales correctly", () => {
     expect(LOCALES).toEqual(["fr", "en", "ar"]);
-    expect(DEFAULT_LOCALE).toBe("fr");
+    expect(DEFAULT_LOCALE).toBe("ar");
   });
 
   it("identifies RTL correctly", () => {

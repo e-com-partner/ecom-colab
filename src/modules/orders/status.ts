@@ -8,6 +8,7 @@ import {
 import { recoverPartnerLiabilities } from "@/modules/confirmation/liability-service";
 import { getSettlementPeriodHours } from "@/modules/settings/service";
 import { getUserLocale, notifyPartnerAccount } from "@/modules/notifications/service";
+import { DEFAULT_LOCALE } from "@/lib/i18n/types";
 import {
   dispatchAdminPushEvent,
   dispatchPartnerPushEvent,
@@ -319,7 +320,7 @@ export async function changeOrderStatus(opts: {
               select: { userId: true },
             })
           : null;
-      const partnerLocale = partnerRow ? await getUserLocale(partnerRow.userId, tx) : "fr";
+      const partnerLocale = partnerRow ? await getUserLocale(partnerRow.userId, tx) : DEFAULT_LOCALE;
       deliveryFailedNotice = buildDeliveryFailedNotification({
         locale: partnerLocale,
         orderNumber: order.orderNumber,

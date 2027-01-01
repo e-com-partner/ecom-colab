@@ -2,6 +2,7 @@
 
 import { useAuthLanguage } from "./auth-language-context";
 import { type AuthLang } from "./auth-i18n";
+import { DEFAULT_LOCALE } from "@/lib/i18n/types";
 import { Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +29,7 @@ export function AuthLanguageToggle({ className }: { className?: string }) {
       </div>
       <div className="flex items-center gap-0.5">
         {OPTIONS.map((opt) => {
-          const isActive = mounted ? lang === opt.id : opt.id === "fr";
+          const isActive = mounted ? lang === opt.id : opt.id === DEFAULT_LOCALE;
           return (
             <button
               key={opt.id}
