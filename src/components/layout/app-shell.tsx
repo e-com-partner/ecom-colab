@@ -418,15 +418,13 @@ export function AppShell({
             )}
           >
             <Dialog.Title className="sr-only">{t("nav.mobileNav")}</Dialog.Title>
-            <div className="relative">
-              <Brand scope={scope} branding={branding} />
+            <div className="flex items-center gap-2 border-b border-sidebar-border">
+              <Brand scope={scope} branding={branding} inDrawer />
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  className={cn(
-                    "absolute top-4 rounded-lg p-2 text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground",
-                    isRtl ? "left-3" : "right-3",
-                  )}
+                  data-testid="mobile-drawer-close"
+                  className="me-3 shrink-0 rounded-lg p-2 text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-foreground"
                   aria-label={t("common.close")}
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
@@ -671,10 +669,12 @@ function Brand({
   scope,
   compact = false,
   branding,
+  inDrawer = false,
 }: {
   scope: "admin" | "partenaire" | "confirmation";
   compact?: boolean;
   branding?: ResolvedBranding | null;
+  inDrawer?: boolean;
 }) {
   const homeHref =
     scope === "admin"
@@ -698,12 +698,20 @@ function Brand({
   return (
     <Link
       href={homeHref}
-      className="flex h-16 shrink-0 items-center justify-between border-b border-sidebar-border px-4 transition-opacity hover:opacity-95"
+      className={cn(
+        "flex items-center justify-between gap-x-2 gap-y-1.5 transition-opacity hover:opacity-95",
+        inDrawer
+          ? "min-h-16 min-w-0 flex-1 flex-wrap py-2.5 ps-4 pe-1"
+          : "h-16 shrink-0 border-b border-sidebar-border px-4",
+      )}
     >
-      <div className="flex items-center gap-2.5 min-w-0">
+      <div className={cn("flex items-center gap-2.5", inDrawer ? "shrink-0" : "min-w-0")}>
         <DynamicBrandLogo variant="compact" theme="dark" branding={branding} />
       </div>
-      <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20 uppercase tracking-wider shrink-0">
+      <span
+        data-testid={inDrawer ? "mobile-drawer-role-badge" : undefined}
+        className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20 uppercase tracking-wider shrink-0"
+      >
         {scope === "admin" ? "Ops" : scope === "confirmation" ? "Confirmatrice" : "Partner"}
       </span>
     </Link>

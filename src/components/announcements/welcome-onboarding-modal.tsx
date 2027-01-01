@@ -173,8 +173,9 @@ export function WelcomeOnboardingModal({
 
       {/* Modal Dialog Card */}
       <div
+        data-testid="welcome-modal-card"
         className={cn(
-          "relative z-10 w-full max-w-[680px] max-h-[92vh] overflow-y-auto transform rounded-3xl sm:rounded-[32px] border border-purple-100/80 dark:border-purple-900/40 bg-white dark:bg-slate-900 p-5 sm:p-8 shadow-2xl shadow-purple-950/20 transition-all duration-200",
+          "relative z-10 flex w-full max-w-[680px] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden transform rounded-3xl sm:rounded-[32px] border border-purple-100/80 dark:border-purple-900/40 bg-white dark:bg-slate-900 shadow-2xl shadow-purple-950/20 transition-all duration-200",
           isClosing ? "scale-95 opacity-0" : "scale-100 opacity-100 animate-in fade-in zoom-in-95"
         )}
       >
@@ -182,11 +183,18 @@ export function WelcomeOnboardingModal({
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 left-4 sm:top-6 sm:left-6 rounded-full p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
+          data-testid="welcome-modal-close-x"
+          className="absolute top-3.5 left-3.5 sm:top-6 sm:left-6 z-20 rounded-full bg-white/85 dark:bg-slate-900/85 p-2 text-slate-400 backdrop-blur-xs hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500"
           aria-label={t("common.close")}
         >
           <X className="h-5 w-5" />
         </button>
+
+        {/* Scrollable Middle Body */}
+        <div
+          data-testid="welcome-modal-body"
+          className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-3 sm:px-8 sm:pt-8 sm:pb-4"
+        >
 
         {/* ── Top Festive Sprinkle & Green Checkmark ── */}
         <div className="relative flex flex-col items-center pt-1 text-center">
@@ -336,11 +344,14 @@ export function WelcomeOnboardingModal({
           </div>
         </div>
 
-        {/* ── Prominent CTA Button (dynamically configurable text & theme) ── */}
-        <div className="mt-5 sm:mt-6">
+        </div>
+
+        {/* ── Pinned Prominent CTA Button (always reachable without scrolling) ── */}
+        <div className="shrink-0 border-t border-slate-100/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 px-5 py-3.5 sm:px-8 sm:pt-4 sm:pb-8">
           <button
             type="button"
             onClick={onAction}
+            data-testid="welcome-modal-action-btn"
             className={cn(
               "w-full flex items-center justify-center gap-2 rounded-2xl py-3.5 sm:py-4 px-6 text-sm sm:text-base font-bold text-white shadow-lg transition-all duration-200 hover:scale-[1.008] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2",
               buttonThemeClass

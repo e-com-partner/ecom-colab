@@ -47,7 +47,6 @@ import { changePartnerLevel } from "../../parametres/performance-actions";
 import { AssignProductForm } from "./assign-product-form";
 import { PartnerPresenceBadge } from "@/components/presence/partner-presence-ui";
 import { getServerLocale } from "@/lib/i18n/server";
-import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export const metadata: Metadata = { title: "Partenaire" };
 
@@ -111,10 +110,6 @@ export default async function PartnerDetailPage({
 }) {
   const { id } = await params;
   const locale = await getServerLocale();
-  const dict = getDictionary(locale);
-  const t = dict.partners;
-  const cDict = dict.common;
-  const currencySymbol = locale === "ar" ? "د.ت" : locale === "en" ? "TND" : "DT";
   const intlLocale = locale === "ar" ? "ar-TN" : locale === "en" ? "en-US" : "fr-FR";
   const user = await requireSession(["SUPER_ADMIN", "ADMIN"]);
   const [partner, productOptions, finance, levels] = await Promise.all([
