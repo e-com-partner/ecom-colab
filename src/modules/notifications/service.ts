@@ -3,6 +3,7 @@ import type { NotificationType, PrismaClient, Role } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hasPermission } from "@/lib/permissions";
 import { LOCALES, type Locale } from "@/lib/i18n/types";
+import { DEFAULT_LOCALE } from "@/lib/i18n/types";
 
 type Db = PrismaClient | Prisma.TransactionClient;
 
@@ -102,7 +103,7 @@ export async function pushNotification(input: NotificationInput) {
   return notify(prisma, input);
 }
 
-/** Looks up the saved language preference of a user from system settings (default: "fr"). */
+/** Looks up the saved language preference of a user from system settings (default: DEFAULT_LOCALE). */
 export async function getUserLocale(
   userId: string,
   db: Db = prisma,
@@ -122,7 +123,7 @@ export async function getUserLocale(
   } catch {
     // Non-blocking fallback
   }
-  return "fr";
+  return DEFAULT_LOCALE;
 }
 
 /**

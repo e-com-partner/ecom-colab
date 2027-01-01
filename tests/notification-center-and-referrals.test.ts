@@ -109,7 +109,7 @@ describe("Notification Center & Referral Notifications", () => {
       expect(locale).toBe("ar");
     });
 
-    it("defaults to 'fr' when setting is absent or invalid", async () => {
+    it("defaults to 'ar' when setting is absent or invalid", async () => {
       const mockDb = {
         systemSetting: {
           findUnique: vi.fn().mockResolvedValue(null),
@@ -117,7 +117,7 @@ describe("Notification Center & Referral Notifications", () => {
       } as unknown as PrismaClient;
 
       const locale = await getUserLocale("user-unknown", mockDb);
-      expect(locale).toBe("fr");
+      expect(locale).toBe("ar");
     });
   });
 

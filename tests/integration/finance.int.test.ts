@@ -750,7 +750,7 @@ describe("return cost rule variants (system setting)", () => {
         orderBy: { createdAt: "desc" },
       });
       expect(failStatusNotices.length).toBeGreaterThanOrEqual(1);
-      expect(failStatusNotices.every((n) => n.title.includes("Échec de livraison"))).toBe(true);
+      expect(failStatusNotices.every((n) => n.title.includes("فشل التوصيل"))).toBe(true);
       expect(failStatusNotices.every((n) => n.body.includes("client ne répond pas"))).toBe(true);
 
       // Verify AR partner preference persists native Arabic DELIVERY_FAILED notification too

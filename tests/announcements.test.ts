@@ -469,7 +469,7 @@ describe("Performance Level Upgrade Notification & Idempotency", () => {
         create: expect.objectContaining({
           type: "LEVEL_UP",
           eventKey: "PERF_UPGRADE:Bronze->Silver",
-          title: expect.stringContaining("Félicitations"),
+          title: expect.stringContaining("مبروك"),
           message: expect.stringContaining("Silver"),
           buttonUrl: "/mes-performances",
           metadata: expect.objectContaining({
@@ -485,7 +485,7 @@ describe("Performance Level Upgrade Notification & Idempotency", () => {
         data: expect.objectContaining({
           userId: "user-1",
           link: "/mes-performances",
-          title: expect.stringContaining("Félicitations"),
+          title: expect.stringContaining("مبروك"),
         }),
       }),
     );
