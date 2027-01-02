@@ -63,6 +63,11 @@ describe("Batch 12 — RTL dir=auto, password-reset lang=fr & Arabic UI translat
 
     const hero = readRepoFile("src/components/landing/hero-section.tsx");
     expect(hero).toContain("{dict.common.currency}");
+    expect(hero).not.toContain("--.-- DT");
     expect(hero).toContain("#CMD-0001");
+
+    const appShell = readRepoFile("src/components/layout/app-shell.tsx");
+    expect(appShell).toContain("flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 py-2.5");
+    expect(appShell).toContain("flex items-center gap-2.5 shrink-0");
   });
 });

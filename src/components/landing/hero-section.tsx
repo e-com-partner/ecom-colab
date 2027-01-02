@@ -198,7 +198,9 @@ export function HeroSection() {
                       <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
                         {dict.statuses.order.IN_DELIVERY}
                       </span>
-                      <span className="font-bold text-white">--.-- DT</span>
+                      <span className="font-bold text-white whitespace-nowrap">
+                        <bdi dir="ltr">--.--</bdi> {dict.common.currency}
+                      </span>
                     </div>
                   </div>
                 </div>

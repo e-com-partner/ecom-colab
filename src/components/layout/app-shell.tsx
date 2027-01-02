@@ -700,13 +700,13 @@ function Brand({
     <Link
       href={homeHref}
       className={cn(
-        "flex items-center justify-between gap-x-2 gap-y-1.5 transition-opacity hover:opacity-95",
+        "flex min-h-16 flex-wrap items-center justify-between gap-x-2 gap-y-1.5 py-2.5 transition-opacity hover:opacity-95",
         inDrawer
-          ? "min-h-16 min-w-0 flex-1 flex-wrap py-2.5 ps-4 pe-1"
-          : "h-16 shrink-0 border-b border-sidebar-border px-4",
+          ? "min-w-0 flex-1 ps-4 pe-1"
+          : "shrink-0 border-b border-sidebar-border px-4",
       )}
     >
-      <div className={cn("flex items-center gap-2.5", inDrawer ? "shrink-0" : "min-w-0")}>
+      <div className="flex items-center gap-2.5 shrink-0">
         <DynamicBrandLogo variant="compact" theme="dark" branding={branding} />
       </div>
       <span
