@@ -164,7 +164,7 @@ export function NotificationPreviewModal({
               </Badge>
             )}
 
-            <Dialog.Title className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+            <Dialog.Title dir="auto" className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               {interpolatedTitle}
             </Dialog.Title>
 
@@ -216,6 +216,7 @@ export function NotificationPreviewModal({
             {/* Body Message */}
             <p
               id="preview-modal-description"
+              dir="auto"
               className="mt-3 text-sm sm:text-base leading-relaxed text-muted-foreground"
             >
               {interpolatedMessage}

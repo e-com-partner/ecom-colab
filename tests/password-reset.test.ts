@@ -96,6 +96,13 @@ describe("password-reset config & link building", () => {
     expect(url).toBe(
       "https://e-com-partner.vercel.app/reinitialiser-mot-de-passe?token=abc_token-123&lang=ar",
     );
+
+    expect(buildPasswordResetUrl(cfg!.appBaseUrl, "abc_token-123", "fr")).toBe(
+      "https://e-com-partner.vercel.app/reinitialiser-mot-de-passe?token=abc_token-123&lang=fr",
+    );
+    expect(buildPasswordResetUrl(cfg!.appBaseUrl, "abc_token-123", "en")).toBe(
+      "https://e-com-partner.vercel.app/reinitialiser-mot-de-passe?token=abc_token-123&lang=en",
+    );
   });
 });
 

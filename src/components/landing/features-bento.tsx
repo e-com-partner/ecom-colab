@@ -9,8 +9,12 @@ import {
   ArrowUpRight,
   Sparkles,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 export function FeaturesBento() {
+  const { dict } = useI18n();
+  const l = dict.landing;
+
   return (
     <section id="features" className="relative overflow-x-clip py-20 bg-slate-950 text-white border-t border-white/[0.08]">
       {/* Background ambient light */}
@@ -28,17 +32,16 @@ export function FeaturesBento() {
         <div className="mx-auto max-w-3xl text-center mb-16">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-400 mb-4">
             <Sparkles className="h-3.5 w-3.5" />
-            Écosystème B2B Intégré
+            {l.bentoBadge}
           </div>
           <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
-            Tout ce dont vous avez besoin pour{" "}
+            {l.bentoTitle}
             <span className="bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
-              scaler vos revenus
+              {l.bentoTitleHighlight}
             </span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate-400">
-            Une infrastructure complète conçue pour éliminer les complexités logistiques,
-            financières et techniques du commerce électronique.
+            {l.bentoSubtitle}
           </p>
         </div>
 
@@ -51,18 +54,16 @@ export function FeaturesBento() {
                 <Truck className="h-6 w-6" />
               </div>
               <span className="flex items-center text-xs font-medium text-blue-400">
-                Suivi logistique <ArrowUpRight className="ml-1 h-3.5 w-3.5" />
+                {l.bentoLogisticsTag} <ArrowUpRight className="ms-1 h-3.5 w-3.5" />
               </span>
             </div>
 
             <div className="mt-6">
               <h3 className="text-xl sm:text-2xl font-bold text-white">
-                Dispatching &amp; Suivi Logistique Automatisé
+                {l.bentoLogisticsTitle}
               </h3>
               <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-xl">
-                Suivi des commandes et des statuts de livraison, gestion des
-                retours et notifications aux partenaires à chaque changement de
-                statut de leurs commandes.
+                {l.bentoLogisticsDesc}
               </p>
             </div>
 
@@ -70,23 +71,23 @@ export function FeaturesBento() {
             <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/[0.08]">
               <div className="rounded-lg bg-white/[0.03] p-3 border border-white/05">
                 <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> 1. Prise en charge
+                  <CheckCircle2 className="h-3.5 w-3.5" /> {l.bentoStep1Title}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">Confirmation de commande</p>
+                <p className="mt-1 text-[11px] text-slate-400">{l.bentoStep1Desc}</p>
               </div>
 
               <div className="rounded-lg bg-white/[0.03] p-3 border border-white/05">
                 <div className="flex items-center gap-2 text-xs font-semibold text-blue-400">
-                  <Truck className="h-3.5 w-3.5" /> 2. Expédition
+                  <Truck className="h-3.5 w-3.5" /> {l.bentoStep2Title}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">Suivi du transport</p>
+                <p className="mt-1 text-[11px] text-slate-400">{l.bentoStep2Desc}</p>
               </div>
 
               <div className="rounded-lg bg-white/[0.03] p-3 border border-white/05">
                 <div className="flex items-center gap-2 text-xs font-semibold text-purple-400">
-                  <Wallet className="h-3.5 w-3.5" /> 3. Encaissement
+                  <Wallet className="h-3.5 w-3.5" /> {l.bentoStep3Title}
                 </div>
-                <p className="mt-1 text-[11px] text-slate-400">Commission créditée</p>
+                <p className="mt-1 text-[11px] text-slate-400">{l.bentoStep3Desc}</p>
               </div>
             </div>
           </div>
@@ -98,12 +99,10 @@ export function FeaturesBento() {
             </div>
 
             <h3 className="mt-6 text-xl font-bold text-white">
-              Portefeuille &amp; Retraits Sécurisés
+              {l.bentoWalletTitle}
             </h3>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-              Consultez votre solde, suivez vos commissions en attente et
-              demandez vos virements bancaires directement depuis votre
-              espace partenaire.
+              {l.bentoWalletDesc}
             </p>
           </div>
 
@@ -114,12 +113,10 @@ export function FeaturesBento() {
             </div>
 
             <h3 className="mt-6 text-xl font-bold text-white">
-              Programme de Parrainage à 5 Paliers
+              {l.bentoReferralTitle}
             </h3>
             <p className="mt-2 text-sm text-slate-400 leading-relaxed">
-              Multipliez vos sources de revenus en parrainant d&apos;autres
-              partenaires. 5 paliers de taux (3 % à 30 %) appliqués aux
-              commandes livrées de vos filleuls directs avec attribution vérifiée.
+              {l.bentoReferralDesc}
             </p>
           </div>
 
@@ -130,36 +127,35 @@ export function FeaturesBento() {
                 <PackageCheck className="h-6 w-6" />
               </div>
               <span className="rounded-full bg-blue-500/10 px-2.5 py-1 text-[11px] font-semibold text-blue-400 border border-blue-500/20">
-                Produits vérifiés
+                {l.bentoCatalogBadge}
               </span>
             </div>
 
             <div className="mt-6">
               <h3 className="text-xl sm:text-2xl font-bold text-white">
-                Catalogue de Produits Prêts à la Vente
+                {l.bentoCatalogTitle}
               </h3>
               <p className="mt-2 text-sm text-slate-400 leading-relaxed max-w-xl">
-                Accédez à un inventaire constamment réapprovisionné en produits gagnants.
-                Photos haute définition, vidéos publicitaires optimisées et fiches produits complètes prêtes à être publiées sur vos campagnes.
+                {l.bentoCatalogDesc}
               </p>
             </div>
 
             <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
               <div className="rounded-lg bg-white/[0.03] p-2.5 border border-white/05">
-                <span className="font-bold text-white block">Électronique</span>
-                <span className="text-[10px] text-slate-400">Disponible</span>
+                <span className="font-bold text-white block">{l.bentoCatElectronics}</span>
+                <span className="text-[10px] text-slate-400">{l.bentoCatAvailable}</span>
               </div>
               <div className="rounded-lg bg-white/[0.03] p-2.5 border border-white/05">
-                <span className="font-bold text-white block">Beauté &amp; Soins</span>
-                <span className="text-[10px] text-slate-400">Disponible</span>
+                <span className="font-bold text-white block">{l.bentoCatBeauty}</span>
+                <span className="text-[10px] text-slate-400">{l.bentoCatAvailable}</span>
               </div>
               <div className="rounded-lg bg-white/[0.03] p-2.5 border border-white/05">
-                <span className="font-bold text-white block">Maison &amp; Déco</span>
-                <span className="text-[10px] text-slate-400">Disponible</span>
+                <span className="font-bold text-white block">{l.bentoCatHome}</span>
+                <span className="text-[10px] text-slate-400">{l.bentoCatAvailable}</span>
               </div>
               <div className="rounded-lg bg-white/[0.03] p-2.5 border border-white/05">
-                <span className="font-bold text-white block">Fitness</span>
-                <span className="text-[10px] text-slate-400">Disponible</span>
+                <span className="font-bold text-white block">{l.bentoCatFitness}</span>
+                <span className="text-[10px] text-slate-400">{l.bentoCatAvailable}</span>
               </div>
             </div>
           </div>

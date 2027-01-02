@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface ThemeToggleProps {
   className?: string;
@@ -30,6 +31,7 @@ const getMountedSnapshot = () => true;
 const getServerMountedSnapshot = () => false;
 
 export function ThemeToggle({ className, variant = "ghost" }: ThemeToggleProps) {
+  const { t } = useI18n();
   const mounted = useSyncExternalStore(
     emptySubscribe,
     getMountedSnapshot,
@@ -84,8 +86,8 @@ export function ThemeToggle({ className, variant = "ghost" }: ThemeToggleProps) 
         variant === "outline" && "border border-border bg-card shadow-soft",
         className,
       )}
-      aria-label={isDark ? "Passer en mode clair" : "Passer en mode sombre"}
-      title={isDark ? "Mode clair" : "Mode sombre"}
+      aria-label={isDark ? t("common.switchToLight") : t("common.switchToDark")}
+      title={isDark ? t("common.lightMode") : t("common.darkMode")}
     >
       {isDark ? (
         <Sun className="h-4 w-4 transition-transform duration-200 rotate-0 hover:rotate-45 text-amber-400" />
@@ -93,7 +95,7 @@ export function ThemeToggle({ className, variant = "ghost" }: ThemeToggleProps) 
         <Moon className="h-4 w-4 transition-transform duration-200 rotate-0 hover:-rotate-12 text-slate-700 dark:text-slate-300" />
       )}
       <span className="sr-only">
-        {isDark ? "Passer en mode clair" : "Passer en mode sombre"}
+        {isDark ? t("common.switchToLight") : t("common.switchToDark")}
       </span>
     </button>
   );

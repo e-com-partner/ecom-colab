@@ -73,7 +73,7 @@ export function buildPasswordResetUrl(
 ): string {
   const url = new URL("/reinitialiser-mot-de-passe", `${appBaseUrl}/`);
   url.searchParams.set("token", rawToken);
-  if (lang && lang !== "fr") {
+  if (lang) {
     url.searchParams.set("lang", lang);
   }
   return url.toString();

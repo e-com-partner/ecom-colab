@@ -5,6 +5,8 @@ import { countUnread } from "@/modules/notifications/queries";
 import { resolveBrandingContext } from "@/modules/branding/service";
 import { AppShell } from "@/components/layout/app-shell";
 import { ChatWorkspace } from "@/components/chat/chat-workspace";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export const metadata: Metadata = { title: "Chat · EcomPartner" };
 export const dynamic = "force-dynamic";
@@ -19,13 +21,15 @@ export default async function ChatPage({
   const initialConversationId = typeof sp.c === "string" ? sp.c : null;
   const isAdmin = isAdminRole(user.role);
 
-  const [unreadCount, branding] = await Promise.all([
+  const [unreadCount, branding, locale] = await Promise.all([
     countUnread(user.id),
     resolveBrandingContext({
       scope: isAdmin ? "admin" : "partenaire",
       partnerId: user.partnerId ?? null,
     }),
+    getServerLocale(),
   ]);
+  const dict = getDictionary(locale);
 
   return (
     <AppShell
@@ -38,10 +42,10 @@ export default async function ChatPage({
         lastName: user.lastName,
         role:
           user.role === "SUPER_ADMIN"
-            ? "Super Admin"
+            ? dict.nav.roleSuperAdmin
             : user.role === "ADMIN"
-              ? "Admin / Ops"
-              : "Partenaire",
+              ? dict.nav.roleAdminOps
+              : dict.nav.rolePartner,
       }}
     >
       <div className="space-y-4">

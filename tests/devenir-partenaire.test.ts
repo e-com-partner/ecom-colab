@@ -99,7 +99,12 @@ describe("devenir-partenaire content and ref preservation", () => {
       path.resolve(process.cwd(), "src/app/(auth)/login/login-form.tsx"),
       "utf8",
     );
-    expect(loginSrc).toContain("كيفاش تولّي شريك؟");
+    const authI18nSrc = fs.readFileSync(
+      path.resolve(process.cwd(), "src/components/auth/auth-i18n.ts"),
+      "utf8",
+    );
+    expect(loginSrc).toContain("howToBecomePartner");
+    expect(authI18nSrc).toContain("كيفاش تولّي شريك؟");
     expect(loginSrc).toContain("/devenir-partenaire");
   });
 });

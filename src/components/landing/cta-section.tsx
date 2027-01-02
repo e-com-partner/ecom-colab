@@ -3,8 +3,12 @@
 import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 
 export function CTASection() {
+  const { dict } = useI18n();
+  const l = dict.landing;
+
   return (
     <section id="cta" className="relative py-20 bg-slate-950 text-white border-t border-white/[0.08] overflow-hidden">
       {/* Background ambient glow */}
@@ -20,12 +24,10 @@ export function CTASection() {
       <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 z-10">
         <div className="text-center">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl text-white mb-6">
-            Prêt à développer votre activité e-commerce ?
+            {l.ctaTitle}
           </h2>
           <p className="text-lg sm:text-xl text-slate-300/90 leading-relaxed mb-10 max-w-2xl mx-auto">
-            Rejoignez un environnement conçu pour structurer vos collaborations,
-            suivre vos performances et développer votre activité sur la base de
-            résultats concrets.
+            {l.ctaDesc}
           </p>
 
           <Button
@@ -38,9 +40,9 @@ export function CTASection() {
             }}
           >
             <Link href="/register">
-              <Sparkles className="mr-2 h-4 w-4 text-blue-200" />
-              Rejoindre la plateforme
-              <ArrowRight className="ml-2 h-4 w-4" />
+              <Sparkles className="me-2 h-4 w-4 text-blue-200" />
+              {l.joinPlatform}
+              <ArrowRight className="ms-2 h-4 w-4" />
             </Link>
           </Button>
         </div>

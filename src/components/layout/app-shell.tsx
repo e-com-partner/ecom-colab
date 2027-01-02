@@ -101,7 +101,7 @@ function getAdminNav(t: (k: string) => string): NavGroup[] {
       items: [
         { href: "/dashboard", label: t("nav.dashboard"), icon: LayoutDashboard },
         { href: "/commandes", label: t("nav.orders"), icon: ShoppingCart },
-        { href: "/confirmation-service", label: "Confirmation", icon: PhoneCall },
+        { href: "/confirmation-service", label: t("nav.confirmation"), icon: PhoneCall },
         { href: "/logistique", label: t("nav.logistics"), icon: Truck },
         { href: "/clients", label: t("nav.clients"), icon: Contact },
       ],
@@ -137,9 +137,9 @@ function getAdminNav(t: (k: string) => string): NavGroup[] {
       label: t("nav.system"),
       items: [
         { href: "/notifications", label: t("nav.notifications"), icon: Bell },
-        { href: "/chat", label: "Chat", icon: MessageSquare },
-        { href: "/notifications/envoyer", label: "Envoyer une annonce", icon: Megaphone },
-        { href: "/parametres/notifications", label: "Push Notifications", icon: Bell },
+        { href: "/chat", label: t("nav.chat"), icon: MessageSquare },
+        { href: "/notifications/envoyer", label: t("nav.sendAnnouncement"), icon: Megaphone },
+        { href: "/parametres/notifications", label: t("nav.pushNotifications"), icon: Bell },
         { href: "/parametres", label: t("nav.settings"), icon: Settings },
         { href: "/parametres/administrateurs", label: t("nav.administrators"), icon: Users, superAdminOnly: true },
         { href: "/parametres/compte", label: t("nav.myAccount"), icon: User },
@@ -174,7 +174,7 @@ function getPartnerNav(t: (k: string) => string): NavGroup[] {
         { href: "/mon-entreprise", label: t("nav.myCompany"), icon: Building2 },
         { href: "/mon-compte", label: t("nav.myAccount"), icon: User },
         { href: "/mes-notifications", label: t("nav.myNotifications"), icon: Bell },
-        { href: "/chat", label: "Chat", icon: MessageSquare },
+        { href: "/chat", label: t("nav.chat"), icon: MessageSquare },
         { href: "/aide", label: t("nav.helpCenter"), icon: HelpCircle },
         {
           href: WHATSAPP_SUPPORT.href,
@@ -395,7 +395,7 @@ export function AppShell({
             )}
           </button>
           <p className={cn("mt-2 text-center text-[10px] text-sidebar-faint", collapsed && "hidden")}>
-            {branding?.name || "EcomPartner"} · {branding?.tagline || "Operating System"}
+            {branding?.name || "EcomPartner"} · {branding?.tagline || t("nav.operatingSystem")}
           </p>
         </div>
       </aside>
@@ -443,7 +443,7 @@ export function AppShell({
               ))}
             </nav>
             <div className="border-t border-sidebar-border p-3">
-              <p className="px-3 text-[10px] text-sidebar-faint">EcomPartner v1.0 · Operating System</p>
+              <p className="px-3 text-[10px] text-sidebar-faint">EcomPartner v1.0 · {t("nav.operatingSystem")}</p>
             </div>
           </Dialog.Content>
         </Dialog.Portal>
@@ -676,6 +676,7 @@ function Brand({
   branding?: ResolvedBranding | null;
   inDrawer?: boolean;
 }) {
+  const { t } = useI18n();
   const homeHref =
     scope === "admin"
       ? "/dashboard"
@@ -712,7 +713,11 @@ function Brand({
         data-testid={inDrawer ? "mobile-drawer-role-badge" : undefined}
         className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20 uppercase tracking-wider shrink-0"
       >
-        {scope === "admin" ? "Ops" : scope === "confirmation" ? "Confirmatrice" : "Partner"}
+        {scope === "admin"
+          ? t("nav.roleBadgeOps") || "Ops"
+          : scope === "confirmation"
+            ? "Confirmatrice"
+            : t("nav.roleBadgePartner") || "Partner"}
       </span>
     </Link>
   );
