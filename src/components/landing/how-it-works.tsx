@@ -10,61 +10,60 @@ import {
   Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const steps = [
-  {
-    number: 1,
-    icon: Zap,
-    title: "Découvrir et s'inscrire",
-    description:
-      "Créez votre compte partenaire sur la plateforme. L'inscription est gratuite et votre demande est soumise à validation administrative.",
-    iconColor: "text-blue-400",
-    bgColor: "bg-blue-500/10",
-    borderColor: "border-blue-500/30",
-  },
-  {
-    number: 2,
-    icon: Users2,
-    title: "Collaborer avec des partenaires",
-    description:
-      "Rejoignez un réseau de marques et de vendeurs e-commerce. Vous accédez au catalogue produits et aux outils de gestion partagés.",
-    iconColor: "text-purple-400",
-    bgColor: "bg-purple-500/10",
-    borderColor: "border-purple-500/30",
-  },
-  {
-    number: 3,
-    icon: Settings,
-    title: "Gérer les opérations",
-    description:
-      "Suivez vos commandes, organisez vos responsabilités et coordonnez la logistique depuis votre espace partenaire dédié.",
-    iconColor: "text-emerald-400",
-    bgColor: "bg-emerald-500/10",
-    borderColor: "border-emerald-500/30",
-  },
-  {
-    number: 4,
-    icon: TrendingUp,
-    title: "Suivre les performances",
-    description:
-      "Consultez vos commissions, vos ventes et vos indicateurs de performance en temps réel depuis votre tableau de bord.",
-    iconColor: "text-blue-400",
-    bgColor: "bg-blue-500/10",
-    borderColor: "border-blue-500/30",
-  },
-  {
-    number: 5,
-    icon: CheckCircle2,
-    title: "Développer votre activité",
-    description:
-      "Réinvestissez vos gains, parrainez de nouveaux partenaires et faites grandir votre collaboration sur des résultats mesurables.",
-    iconColor: "text-emerald-400",
-    bgColor: "bg-emerald-500/10",
-    borderColor: "border-emerald-500/30",
-  },
-];
+import { useI18n } from "@/lib/i18n";
 
 export function HowItWorks() {
+  const { dict } = useI18n();
+  const l = dict.landing;
+
+  const steps = [
+    {
+      number: 1,
+      icon: Zap,
+      title: l.howStep1Title,
+      description: l.howStep1Desc,
+      iconColor: "text-blue-400",
+      bgColor: "bg-blue-500/10",
+      borderColor: "border-blue-500/30",
+    },
+    {
+      number: 2,
+      icon: Users2,
+      title: l.howStep2Title,
+      description: l.howStep2Desc,
+      iconColor: "text-purple-400",
+      bgColor: "bg-purple-500/10",
+      borderColor: "border-purple-500/30",
+    },
+    {
+      number: 3,
+      icon: Settings,
+      title: l.howStep3Title,
+      description: l.howStep3Desc,
+      iconColor: "text-emerald-400",
+      bgColor: "bg-emerald-500/10",
+      borderColor: "border-emerald-500/30",
+    },
+    {
+      number: 4,
+      icon: TrendingUp,
+      title: l.howStep4Title,
+      description: l.howStep4Desc,
+      iconColor: "text-blue-400",
+      bgColor: "bg-blue-500/10",
+      borderColor: "border-blue-500/30",
+    },
+    {
+      number: 5,
+      icon: CheckCircle2,
+      title: l.howStep5Title,
+      description: l.howStep5Desc,
+      iconColor: "text-emerald-400",
+      bgColor: "bg-emerald-500/10",
+      borderColor: "border-emerald-500/30",
+    },
+  ];
+
   return (
     <section
       id="how-it-works"
@@ -85,17 +84,16 @@ export function HowItWorks() {
         <div className="mx-auto max-w-3xl text-center mb-16">
           <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-semibold text-blue-400 mb-4">
             <CheckCircle2 className="h-3.5 w-3.5" />
-            Processus de collaboration
+            {l.howBadge}
           </div>
           <h2 className="text-3xl font-bold tracking-tight sm:text-5xl">
-            Comment fonctionne la{" "}
+            {l.howTitlePrefix}
             <span className="bg-gradient-to-r from-blue-400 via-sky-300 to-indigo-300 bg-clip-text text-transparent">
-              collaboration
+              {l.howTitleHighlight}
             </span>
           </h2>
           <p className="mt-4 text-base sm:text-lg text-slate-400">
-            Un parcours structuré en cinq étapes, de l&apos;inscription au
-            développement de votre activité e-commerce.
+            {l.howSubtitle}
           </p>
         </div>
 
@@ -146,8 +144,8 @@ export function HowItWorks() {
             }}
           >
             <Link href="/register">
-              <ArrowRight className="mr-2 h-4 w-4" />
-              Rejoindre la plateforme
+              <ArrowRight className="me-2 h-4 w-4" />
+              {l.joinPlatform}
             </Link>
           </Button>
         </div>

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Maximize2, MessageSquare, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
 
 const ChatWorkspace = dynamic(
   () => import("./chat-workspace").then((m) => m.ChatWorkspace),
@@ -19,6 +20,7 @@ const ChatWorkspace = dynamic(
  * - Hidden on the full `/chat` route to avoid duplicate UI.
  */
 export function FloatingChatWidget() {
+  const { t } = useI18n();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -60,13 +62,13 @@ export function FloatingChatWidget() {
           <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-2.5">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <MessageSquare className="h-4 w-4 text-primary" />
-              <span>Chat EcomPartner</span>
+              <span>{t("nav.chatTitle")}</span>
             </div>
             <div className="flex items-center gap-1">
               <Link
                 href="/chat"
                 className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                title="Ouvrir en plein écran"
+                title={t("nav.openFullscreen")}
                 onClick={() => setOpen(false)}
               >
                 <Maximize2 className="h-3.5 w-3.5" />
@@ -92,12 +94,12 @@ export function FloatingChatWidget() {
         <Button
           type="button"
           size="lg"
-          aria-label="Chat"
+          aria-label={t("nav.chat")}
           className="relative h-11 w-11 rounded-full p-0 shadow-lg lg:h-12 lg:w-auto lg:px-4"
           onClick={() => setOpen(true)}
         >
           <MessageSquare className="h-5 w-5 lg:me-2" />
-          <span className="hidden text-sm font-medium lg:inline">Chat</span>
+          <span className="hidden text-sm font-medium lg:inline">{t("nav.chat")}</span>
           {unreadCount > 0 && (
             <Badge
               variant="destructive"

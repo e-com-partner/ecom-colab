@@ -134,7 +134,7 @@ export function HeroSection() {
                     <Wallet className="h-4 w-4 text-emerald-400" />
                   </div>
                   <div className="mt-2 text-xl sm:text-2xl font-bold text-white">
-                    --.-- <span className="text-xs font-normal text-slate-400">DT</span>
+                    --.-- <span className="text-xs font-normal text-slate-400">{dict.common.currency}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-emerald-400 font-medium">
                     {dict.landing.dependsOnActivity}
@@ -173,7 +173,7 @@ export function HeroSection() {
                     <Sparkles className="h-4 w-4 text-purple-400" />
                   </div>
                   <div className="mt-2 text-xl sm:text-2xl font-bold text-white">
-                    --.-- <span className="text-xs font-normal text-slate-400">DT</span>
+                    --.-- <span className="text-xs font-normal text-slate-400">{dict.common.currency}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-purple-400 font-medium">
                     {dict.landing.upTo4Levels}
@@ -192,13 +192,15 @@ export function HeroSection() {
                     <div className="flex items-center gap-3">
                       <span className="font-mono text-slate-400">#CMD-0001</span>
                       <span className="text-white font-medium">{dict.landing.sampleProduct}</span>
-                      <span className="text-slate-400 hidden sm:inline">Tunisie</span>
+                      <span className="text-slate-400 hidden sm:inline">{dict.landing.countryTunisia}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/20">
                         {dict.statuses.order.IN_DELIVERY}
                       </span>
-                      <span className="font-bold text-white">--.-- DT</span>
+                      <span className="font-bold text-white whitespace-nowrap">
+                        <bdi dir="ltr">--.--</bdi> {dict.common.currency}
+                      </span>
                     </div>
                   </div>
                 </div>

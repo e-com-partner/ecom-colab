@@ -20,6 +20,7 @@ export interface AuthDictionary {
     pendingAlertText: string;
     invalidCredentialsError: string;
     forgotPassword: string;
+    howToBecomePartner: string;
   };
   forgotPassword: {
     title: string;
@@ -150,6 +151,7 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       invalidCredentialsError:
         "Identifiants invalides. Vérifiez votre e-mail et votre mot de passe.",
       forgotPassword: "Mot de passe oublié ?",
+      howToBecomePartner: "Comment devenir partenaire ?",
     },
     forgotPassword: {
       title: "Mot de passe oublié",
@@ -298,6 +300,7 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       invalidCredentialsError:
         "بيانات الدخول غير صحيحة. يرجى التحقق من البريد وكلمة المرور.",
       forgotPassword: "نسيت كلمة المرور؟",
+      howToBecomePartner: "كيفاش تولّي شريك؟",
     },
     forgotPassword: {
       title: "نسيت كلمة المرور",
@@ -445,6 +448,7 @@ export const AUTH_DICTIONARY: Record<AuthLang, AuthDictionary> = {
       invalidCredentialsError:
         "Invalid credentials. Please verify your email and password.",
       forgotPassword: "Forgot password?",
+      howToBecomePartner: "How to become a partner?",
     },
     forgotPassword: {
       title: "Forgot password",

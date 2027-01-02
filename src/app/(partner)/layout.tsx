@@ -5,6 +5,8 @@ import { getPendingPartnerPopup } from "@/modules/announcements/service";
 import { FullscreenPopupModal } from "@/components/announcements/fullscreen-popup-modal";
 import { PresenceHeartbeat } from "@/components/presence/presence-heartbeat";
 import { resolveBrandingContext } from "@/modules/branding/service";
+import { getServerLocale } from "@/lib/i18n/server";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export default async function PartnerLayout({
   children,
@@ -12,11 +14,13 @@ export default async function PartnerLayout({
   children: React.ReactNode;
 }) {
   const user = await requireSession(["PARTNER"]);
-  const [unreadCount, pendingPopup, branding] = await Promise.all([
+  const [unreadCount, pendingPopup, branding, locale] = await Promise.all([
     countUnread(user.id),
     getPendingPartnerPopup(user.partnerId!, user),
     resolveBrandingContext({ scope: "partenaire", partnerId: user.partnerId }),
+    getServerLocale(),
   ]);
+  const dict = getDictionary(locale);
 
   return (
     <AppShell
@@ -26,7 +30,7 @@ export default async function PartnerLayout({
       user={{
         firstName: user.firstName,
         lastName: user.lastName,
-        role: "Partenaire",
+        role: dict.nav.rolePartner,
       }}
     >
       <PresenceHeartbeat />

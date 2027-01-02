@@ -95,6 +95,7 @@ export function WelcomeSettingsForm({ initialSettings }: { initialSettings: Welc
               <Input
                 id="welcome-title"
                 name="title"
+                dir="auto"
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
@@ -109,6 +110,7 @@ export function WelcomeSettingsForm({ initialSettings }: { initialSettings: Welc
               <textarea
                 id="welcome-message"
                 name="message"
+                dir="auto"
                 required
                 rows={3}
                 value={message}
@@ -122,6 +124,7 @@ export function WelcomeSettingsForm({ initialSettings }: { initialSettings: Welc
               <Input
                 id="welcome-banner"
                 name="bannerText"
+                dir="auto"
                 value={bannerText}
                 onChange={(e) => setBannerText(e.target.value)}
                 placeholder="🚀 Bien plus qu’une simple plateforme de dropshipping !"
@@ -136,6 +139,7 @@ export function WelcomeSettingsForm({ initialSettings }: { initialSettings: Welc
               <Input
                 id="welcome-btnText"
                 name="buttonText"
+                dir="auto"
                 required
                 value={buttonText}
                 onChange={(e) => setButtonText(e.target.value)}
@@ -158,6 +162,7 @@ export function WelcomeSettingsForm({ initialSettings }: { initialSettings: Welc
               <Input
                 id="welcome-badge"
                 name="badgeText"
+                dir="auto"
                 value={badgeText}
                 onChange={(e) => setBadgeText(e.target.value)}
               />

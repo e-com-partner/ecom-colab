@@ -2,9 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { formatDistanceToNow } from "date-fns";
-import { fr } from "date-fns/locale";
+import { arTN, enUS, fr } from "date-fns/locale";
 import { Users } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { DEFAULT_LOCALE, useI18n, type Locale } from "@/lib/i18n";
+import { getDictionary } from "@/lib/i18n/dictionaries";
 import type {
   PartnerPresenceItem,
   PartnersPresenceResponse,
@@ -76,13 +78,16 @@ function getPresenceSnapshot() {
 export function formatPresenceLabel(
   status: "online" | "offline",
   lastSeenAt: string | null,
+  locale: Locale = DEFAULT_LOCALE,
 ): string {
-  if (status === "online") return "En ligne";
-  if (!lastSeenAt) return "Jamais connecté";
+  const labels = getDictionary(locale).presence;
+  if (status === "online") return labels.statusOnline;
+  if (!lastSeenAt) return labels.neverConnected;
   const parsed = new Date(lastSeenAt);
-  if (Number.isNaN(parsed.getTime())) return "Jamais connecté";
-  const distance = formatDistanceToNow(parsed, { locale: fr });
-  return `Hors ligne depuis il y a ${distance}`;
+  if (Number.isNaN(parsed.getTime())) return labels.neverConnected;
+  const dateFnsLocale = locale === "ar" ? arTN : locale === "en" ? enUS : fr;
+  const distance = formatDistanceToNow(parsed, { locale: dateFnsLocale });
+  return labels.offlineSince.replace("{distance}", distance);
 }
 
 function usePartnersPresencePolling(initialData?: PartnersPresenceResponse | null) {
@@ -106,6 +111,7 @@ export function PartnerPresenceSummaryCard({
 }: {
   initialData?: PartnersPresenceResponse | null;
 }) {
+  const { t, isRtl } = useI18n();
   const data = usePartnersPresencePolling(initialData);
   const onlineCount = data?.onlineCount ?? 0;
   const totalCount = data?.totalCount ?? 0;
@@ -124,12 +130,17 @@ export function PartnerPresenceSummaryCard({
                   onlineCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground/40"
                 }`}
               />
-              <span className="text-base font-semibold text-foreground">
-                {onlineCount} {onlineCount <= 1 ? "partenaire en ligne" : "partenaires en ligne"}
+              <span
+                dir={isRtl ? "rtl" : "ltr"}
+                className="text-base font-semibold text-foreground"
+              >
+                {onlineCount <= 1
+                  ? t("presence.onlineSingular", { count: onlineCount })
+                  : t("presence.onlinePlural", { count: onlineCount })}
               </span>
             </div>
-            <p className="text-xs text-muted-foreground">
-              Présence en temps réel sur {totalCount} partenaire(s) actif(s)
+            <p dir={isRtl ? "rtl" : "ltr"} className="text-xs text-muted-foreground">
+              {t("presence.activePartnersSummary", { total: totalCount })}
             </p>
           </div>
         </div>
@@ -145,12 +156,13 @@ export function PartnerPresenceBadge({
   partnerId: string;
   initialItem?: PartnerPresenceItem | null;
 }) {
+  const { locale } = useI18n();
   const data = usePartnersPresencePolling();
   const live = data?.partners.find((p) => p.partnerId === partnerId) ?? initialItem;
 
   const status = live?.status ?? "offline";
   const lastSeenAt = live?.lastSeenAt ?? null;
-  const label = formatPresenceLabel(status, lastSeenAt);
+  const label = formatPresenceLabel(status, lastSeenAt, locale);
 
   return (
     <div className="inline-flex items-center gap-1.5 text-xs">

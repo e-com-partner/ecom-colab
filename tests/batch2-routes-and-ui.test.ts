@@ -226,8 +226,9 @@ describe("Batch 2 — Settings System Health link & English/Arabic/French Hub St
     expect(ar.landing.footerDesc).toContain("مربح ومستدام");
 
     const featuresBento = readSource("src/components/landing/features-bento.tsx");
-    expect(featuresBento).not.toContain("clients informés");
-    expect(featuresBento).toContain("notifications aux partenaires");
+    expect(featuresBento).toContain("l.bentoLogisticsDesc");
+    expect(fr.landing.bentoLogisticsDesc).not.toContain("clients informés");
+    expect(fr.landing.bentoLogisticsDesc).toContain("notifications aux partenaires");
 
     const bellDropdown = readSource("src/components/notifications/notification-center-dropdown.tsx");
     expect(bellDropdown).toContain("localizeDeliveryFailedNotification");

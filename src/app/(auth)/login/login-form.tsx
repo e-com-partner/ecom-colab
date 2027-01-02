@@ -273,11 +273,11 @@ export function LoginForm({ authDesign }: LoginFormProps) {
           <p className="text-center pt-1">
             <Link
               href={devenirPartenaireHref}
-              dir="rtl"
-              lang="ar"
+              dir={isRtl ? "rtl" : "ltr"}
+              lang={isRtl ? "ar" : undefined}
               className="inline-flex items-center text-xs font-medium text-muted-foreground underline-offset-4 transition-colors hover:text-primary hover:underline"
             >
-              كيفاش تولّي شريك؟
+              {t.login.howToBecomePartner}
             </Link>
           </p>
         </form>

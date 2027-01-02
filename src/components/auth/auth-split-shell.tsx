@@ -152,7 +152,7 @@ function AuthSplitShellInner({
 
             {/* Bottom Trust Signoff */}
             <div className="relative z-10 flex items-center justify-between text-xs text-slate-400 border-t border-white/10 pt-4">
-              <span className="font-mono text-[11px] tracking-wider uppercase text-slate-400">
+              <span dir="auto" className="font-mono text-[11px] tracking-wider uppercase text-slate-400">
                 {content.footerText || `${brandName} Platform · Tous droits réservés.`}
               </span>
               <span>&copy; {new Date().getFullYear()}</span>
